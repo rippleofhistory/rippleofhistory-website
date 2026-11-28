@@ -14,13 +14,12 @@
     this.score = WOW.SCORE.tank;
     this.alive = true;
     this.cool = 0.6 + Math.random() * 0.8;
-    this.flash = 0;
+    this.hitFlash = 0;
   }
 
   Ground.prototype.update = function (dt, game) {
     if (!this.alive) return;
     this.y += this.vy * dt;
-    if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 4);
     if (this.y > WOW.H + 50) {
       this.alive = false;
       return;
@@ -43,24 +42,21 @@
   Ground.prototype.hurt = function (amount, game) {
     if (!this.alive) return;
     this.hp -= amount;
-    this.flash = 1;
+    this.hitFlash = 2;
     if (this.hp > 0) return;
     this.hp = 0;
     this.alive = false;
-    game.score += this.score;
+    game.award(this.score, this.x, this.y, 'ground');
     game.fx.explode(this.x, this.y, 'big');
-    game.fx.float(this.x, this.y - 12, String(this.score), '#ffe08a');
-    game.shake = Math.min(12, game.shake + 4);
     WOW.audio.explode(false);
   };
 
   Ground.prototype.draw = function (ctx) {
     ctx.save();
-    if (this.flash > 0.4) ctx.filter = 'brightness(2.1)';
     WOW.shadow(ctx, this.x, this.y + 4, 14);
     /* Plate nose points up. Half a turn aims the gun down the road. */
-    WOW.blit(ctx, 'tank', this.x, this.y, 52, Math.PI, 1);
-    ctx.filter = 'none';
+    if (this.hitFlash > 0) WOW.blitTint(ctx, 'tank', this.x, this.y, 52, Math.PI, 1, 'white');
+    else WOW.blit(ctx, 'tank', this.x, this.y, 52, Math.PI, 1);
     const bw = 28;
     const hp = Math.max(0, this.hp / this.maxHp);
     ctx.fillStyle = 'rgba(0,0,0,0.45)';

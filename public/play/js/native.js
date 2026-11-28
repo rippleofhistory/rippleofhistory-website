@@ -680,6 +680,101 @@
     }
   });
 
+  // node_modules/@capgo/native-purchases/dist/esm/web.js
+  var web_exports5 = {};
+  __export(web_exports5, {
+    NativePurchasesWeb: () => NativePurchasesWeb
+  });
+  var NativePurchasesWeb;
+  var init_web5 = __esm({
+    "node_modules/@capgo/native-purchases/dist/esm/web.js"() {
+      init_dist();
+      NativePurchasesWeb = class extends WebPlugin {
+        async configure(options) {
+          void options;
+        }
+        async getUnfinishedTransactions(options) {
+          void options;
+          console.error("getUnfinishedTransactions only mocked in web");
+          return { transactions: [] };
+        }
+        async finishTransaction(options) {
+          void options;
+          console.error("finishTransaction only mocked in web");
+        }
+        async restorePurchases() {
+          console.error("restorePurchases only mocked in web");
+        }
+        async getProducts(options) {
+          console.error("getProducts only mocked in web " + options);
+          return { products: [] };
+        }
+        async getProduct(options) {
+          console.error("getProduct only mocked in web " + options);
+          return { product: {} };
+        }
+        async purchaseProduct(options) {
+          console.error("purchaseProduct only mocked in web" + options);
+          return { transactionId: "transactionId" };
+        }
+        async isSubscriptionReplacementSupported() {
+          console.warn("isSubscriptionReplacementSupported only mocked in web");
+          return { supported: false };
+        }
+        async isBillingSupported() {
+          console.error("isBillingSupported only mocked in web");
+          return { isBillingSupported: false };
+        }
+        async getPluginVersion() {
+          console.warn("Cannot get plugin version in web");
+          return { version: "default" };
+        }
+        async getPurchases(options) {
+          console.error("getPurchases only mocked in web " + options);
+          return { purchases: [] };
+        }
+        async manageSubscriptions() {
+          console.error("manageSubscriptions only mocked in web");
+        }
+        async presentOfferCodeRedeemSheet() {
+          console.error("presentOfferCodeRedeemSheet only mocked in web");
+        }
+        async acknowledgePurchase(options) {
+          void options;
+          console.error("acknowledgePurchase only mocked in web");
+        }
+        async consumePurchase(options) {
+          void options;
+          throw new Error("consumePurchase is only available on Android");
+        }
+        async getStorefront() {
+          console.error("getStorefront only mocked in web");
+          return { countryCode: "" };
+        }
+        async getAppTransaction() {
+          console.error("getAppTransaction only mocked in web");
+          return {
+            appTransaction: {
+              originalAppVersion: "1.0.0",
+              originalPurchaseDate: (/* @__PURE__ */ new Date()).toISOString(),
+              bundleId: "com.example.app",
+              appVersion: "1.0.0",
+              environment: null
+            }
+          };
+        }
+        async isEntitledToOldBusinessModel(options) {
+          void options;
+          console.error("isEntitledToOldBusinessModel only mocked in web");
+          return {
+            isOlderVersion: false,
+            originalAppVersion: "1.0.0"
+          };
+        }
+      };
+    }
+  });
+
   // js/native-entry.js
   init_dist();
 
@@ -707,6 +802,64 @@
     web: () => Promise.resolve().then(() => (init_web4(), web_exports4)).then((m) => new m.SplashScreenWeb())
   });
 
+  // node_modules/@capgo/native-purchases/dist/esm/index.js
+  init_dist();
+
+  // node_modules/@capgo/native-purchases/dist/esm/definitions.js
+  var ATTRIBUTION_NETWORK;
+  (function(ATTRIBUTION_NETWORK2) {
+    ATTRIBUTION_NETWORK2[ATTRIBUTION_NETWORK2["APPLE_SEARCH_ADS"] = 0] = "APPLE_SEARCH_ADS";
+    ATTRIBUTION_NETWORK2[ATTRIBUTION_NETWORK2["ADJUST"] = 1] = "ADJUST";
+    ATTRIBUTION_NETWORK2[ATTRIBUTION_NETWORK2["APPSFLYER"] = 2] = "APPSFLYER";
+    ATTRIBUTION_NETWORK2[ATTRIBUTION_NETWORK2["BRANCH"] = 3] = "BRANCH";
+    ATTRIBUTION_NETWORK2[ATTRIBUTION_NETWORK2["TENJIN"] = 4] = "TENJIN";
+    ATTRIBUTION_NETWORK2[ATTRIBUTION_NETWORK2["FACEBOOK"] = 5] = "FACEBOOK";
+  })(ATTRIBUTION_NETWORK || (ATTRIBUTION_NETWORK = {}));
+  var PURCHASE_TYPE;
+  (function(PURCHASE_TYPE2) {
+    PURCHASE_TYPE2["INAPP"] = "inapp";
+    PURCHASE_TYPE2["SUBS"] = "subs";
+  })(PURCHASE_TYPE || (PURCHASE_TYPE = {}));
+  var BILLING_FEATURE;
+  (function(BILLING_FEATURE2) {
+    BILLING_FEATURE2[BILLING_FEATURE2["SUBSCRIPTIONS"] = 0] = "SUBSCRIPTIONS";
+    BILLING_FEATURE2[BILLING_FEATURE2["SUBSCRIPTIONS_UPDATE"] = 1] = "SUBSCRIPTIONS_UPDATE";
+    BILLING_FEATURE2[BILLING_FEATURE2["IN_APP_ITEMS_ON_VR"] = 2] = "IN_APP_ITEMS_ON_VR";
+    BILLING_FEATURE2[BILLING_FEATURE2["SUBSCRIPTIONS_ON_VR"] = 3] = "SUBSCRIPTIONS_ON_VR";
+    BILLING_FEATURE2[BILLING_FEATURE2["PRICE_CHANGE_CONFIRMATION"] = 4] = "PRICE_CHANGE_CONFIRMATION";
+  })(BILLING_FEATURE || (BILLING_FEATURE = {}));
+  var PRORATION_MODE;
+  (function(PRORATION_MODE2) {
+    PRORATION_MODE2[PRORATION_MODE2["UNKNOWN_SUBSCRIPTION_UPGRADE_DOWNGRADE_POLICY"] = 0] = "UNKNOWN_SUBSCRIPTION_UPGRADE_DOWNGRADE_POLICY";
+    PRORATION_MODE2[PRORATION_MODE2["IMMEDIATE_WITH_TIME_PRORATION"] = 1] = "IMMEDIATE_WITH_TIME_PRORATION";
+    PRORATION_MODE2[PRORATION_MODE2["IMMEDIATE_AND_CHARGE_PRORATED_PRICE"] = 2] = "IMMEDIATE_AND_CHARGE_PRORATED_PRICE";
+    PRORATION_MODE2[PRORATION_MODE2["IMMEDIATE_WITHOUT_PRORATION"] = 3] = "IMMEDIATE_WITHOUT_PRORATION";
+    PRORATION_MODE2[PRORATION_MODE2["DEFERRED"] = 4] = "DEFERRED";
+  })(PRORATION_MODE || (PRORATION_MODE = {}));
+  var PACKAGE_TYPE;
+  (function(PACKAGE_TYPE2) {
+    PACKAGE_TYPE2["UNKNOWN"] = "UNKNOWN";
+    PACKAGE_TYPE2["CUSTOM"] = "CUSTOM";
+    PACKAGE_TYPE2["LIFETIME"] = "LIFETIME";
+    PACKAGE_TYPE2["ANNUAL"] = "ANNUAL";
+    PACKAGE_TYPE2["SIX_MONTH"] = "SIX_MONTH";
+    PACKAGE_TYPE2["THREE_MONTH"] = "THREE_MONTH";
+    PACKAGE_TYPE2["TWO_MONTH"] = "TWO_MONTH";
+    PACKAGE_TYPE2["MONTHLY"] = "MONTHLY";
+    PACKAGE_TYPE2["WEEKLY"] = "WEEKLY";
+  })(PACKAGE_TYPE || (PACKAGE_TYPE = {}));
+  var INTRO_ELIGIBILITY_STATUS;
+  (function(INTRO_ELIGIBILITY_STATUS2) {
+    INTRO_ELIGIBILITY_STATUS2[INTRO_ELIGIBILITY_STATUS2["INTRO_ELIGIBILITY_STATUS_UNKNOWN"] = 0] = "INTRO_ELIGIBILITY_STATUS_UNKNOWN";
+    INTRO_ELIGIBILITY_STATUS2[INTRO_ELIGIBILITY_STATUS2["INTRO_ELIGIBILITY_STATUS_INELIGIBLE"] = 1] = "INTRO_ELIGIBILITY_STATUS_INELIGIBLE";
+    INTRO_ELIGIBILITY_STATUS2[INTRO_ELIGIBILITY_STATUS2["INTRO_ELIGIBILITY_STATUS_ELIGIBLE"] = 2] = "INTRO_ELIGIBILITY_STATUS_ELIGIBLE";
+  })(INTRO_ELIGIBILITY_STATUS || (INTRO_ELIGIBILITY_STATUS = {}));
+
+  // node_modules/@capgo/native-purchases/dist/esm/index.js
+  var NativePurchases = registerPlugin("NativePurchases", {
+    web: () => Promise.resolve().then(() => (init_web5(), web_exports5)).then((m) => new m.NativePurchasesWeb())
+  });
+
   // js/native-entry.js
   function isNative() {
     try {
@@ -722,10 +875,6 @@
       if (SystemBars && typeof SystemBars.hide === "function") {
         await SystemBars.hide();
       }
-    } catch (err) {
-    }
-    try {
-      await ScreenOrientation.lock({ orientation: "landscape" });
     } catch (err) {
     }
     try {
@@ -753,7 +902,14 @@
     isNative,
     boot,
     openUrl,
-    handleBack: null
+    handleBack: null,
+    // Optional helpers for the orientation guard; failures are harmless.
+    lockOrientation: (orientation) => ScreenOrientation.lock({ orientation }).catch(() => {
+    }),
+    unlockOrientation: () => ScreenOrientation.unlock().catch(() => {
+    }),
+    // Google Play Billing (js/billing.js falls back to Capacitor.Plugins when this bundle is older)
+    purchases: NativePurchases
   };
 })();
 /*! Bundled license information:

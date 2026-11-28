@@ -16,7 +16,7 @@
   const MAX_LEVEL = 100;
   const SAVE_KEY = "roh.save";
 
-  const XP_DIFF = (R.ENEMY && R.ENEMY.difficulty) || { easy: 0.4, medium: 1, hard: 1.7, insane: 3 };
+  const XP_DIFF = (R.ENEMY && R.ENEMY.difficulty) || { easy: 0.8, medium: 1, hard: 1.7, insane: 3 };
 
   /**
    * Player combat scaling. Tune these anchors only.
@@ -46,8 +46,11 @@
     { lv: 100, xp: 25000 },
   ];
 
+  // Front-loaded: the first ten levels give about twice the old per-level gain, so early
+  // level-ups are felt. L25 / 50 / 75 / 100 are unchanged.
   const HP_CURVE = [
     { lv: 1, hp: SCALING.hpL1 },
+    { lv: 10, hp: SCALING.hpL1 + (SCALING.hpL25 - SCALING.hpL1) * 0.66 },
     { lv: 25, hp: SCALING.hpL25 },
     { lv: 50, hp: SCALING.hpL50 },
     { lv: 75, hp: SCALING.hpL75 },
@@ -113,7 +116,7 @@
     return steps[steps.length - 1][key];
   }
 
-  // Piecewise through XP_CURVE. Easy 0.4× stalls once farmMul cuts in (gap > 4 vs the foe).
+  // Piecewise through XP_CURVE. Easy 0.8× stalls once farmMul cuts in (gap > 4 vs the foe).
   function xpToNext(level) {
     return Math.round(lerpSteps(level, XP_CURVE, "xp"));
   }
@@ -123,7 +126,13 @@
   }
 
   function attackAt(level) {
-    return 1 + SCALING.atkPerLevel * (clamp(level, 1, MAX_LEVEL) - 1);
+    const lv = clamp(level | 0, 1, MAX_LEVEL);
+    const linear = 1 + SCALING.atkPerLevel * (lv - 1);
+    if (lv >= 25) return linear;
+    const at25 = 1 + SCALING.atkPerLevel * 24;
+    const at10 = 1 + (at25 - 1) * 0.66;
+    if (lv <= 10) return 1 + (at10 - 1) * (lv - 1) / 9;
+    return at10 + (at25 - at10) * (lv - 10) / 15;
   }
 
   /**

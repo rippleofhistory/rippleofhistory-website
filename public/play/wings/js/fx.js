@@ -1,8 +1,21 @@
 /**
  * Explosions, muzzle sparks, floating score, and screen shake.
- * Particles are pooled by splicing dead ones. Cap keeps a dense wave cheap.
+ * Dead particles are compacted in place. Cap keeps a dense wave cheap.
  */
 (function (WOW) {
+  function livePart(p) { return p.life > 0; }
+
+  /* Drop dead entries in place. No new array per frame, so no GC churn on phones. */
+  WOW.compact = function (list, keep) {
+    let n = 0;
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      if (keep(item)) list[n++] = item;
+    }
+    list.length = n;
+    return list;
+  };
+
   function Fx() {
     this.parts = [];
     this.floats = [];
@@ -80,6 +93,23 @@
     this.flash = 1;
   };
 
+  /* Dark trail behind a plane that is under 40% HP. Capped so a boss cannot flood the pool. */
+  Fx.prototype.damageSmoke = function (x, y, vx, vy) {
+    if (this.parts.length > 340) return;
+    const life = 0.5 + Math.random() * 0.22;
+    this.parts.push({
+      x: x,
+      y: y,
+      vx: vx,
+      vy: vy,
+      life: life,
+      max: life,
+      size: 5 + Math.random() * 3.5,
+      kind: 'smoke',
+      dark: true,
+    });
+  };
+
   Fx.prototype.update = function (dt) {
     for (let i = 0; i < this.parts.length; i++) {
       const p = this.parts[i];
@@ -87,20 +117,23 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       if (p.kind === 'smoke') {
-        p.vy -= 10 * dt;
-        p.size += 18 * dt;
+        if (p.dark) p.size += 7 * dt;
+        else {
+          p.vy -= 10 * dt;
+          p.size += 18 * dt;
+        }
       } else if (p.kind === 'debris') {
         p.vy += 90 * dt;
         p.rot += p.spin * dt;
       }
     }
-    this.parts = this.parts.filter(function (p) { return p.life > 0; });
+    WOW.compact(this.parts, livePart);
     for (let i = 0; i < this.floats.length; i++) {
       const f = this.floats[i];
       f.life -= dt;
       f.y -= 36 * dt;
     }
-    this.floats = this.floats.filter(function (f) { return f.life > 0; });
+    WOW.compact(this.floats, livePart);
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 1.6);
   };
 
@@ -110,7 +143,9 @@
       const a = Math.max(0, p.life / p.max);
       ctx.globalAlpha = a;
       if (p.kind === 'smoke') {
-        ctx.fillStyle = 'rgba(210,210,210,' + (0.18 * a) + ')';
+        ctx.fillStyle = p.dark
+          ? 'rgba(18,18,20,' + (0.62 * a) + ')'
+          : 'rgba(210,210,210,' + (0.18 * a) + ')';
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();

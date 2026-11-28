@@ -11,7 +11,7 @@
   <meta name="description" content="Side-scrolling fighter across seven eras, from Alexander the Great through Vietnam to today. Ripple of History presents The Rip in History." />
   <title>THE RIP IN HISTORY</title>
   <base href="/play/" />
-  <link rel="canonical" href="https://www.rippleofhistory.com/play/" />
+  <link rel="canonical" href="https://rippleofhistory.com/play/" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%230a1424' width='32' height='32'/%3E%3Ctext x='5' y='23' font-size='15' font-family='Georgia,serif' font-style='italic' font-weight='700' fill='%23b01028' stroke='%23e6c35c' stroke-width='0.7' paint-order='stroke fill'%3ER%3C/text%3E%3Cpath d='M16 0 L18 8 L15 14 L19 22 L16 32 L13 22 L17 14 L14 8 Z' fill='%23e6c35c'/%3E%3Ctext x='20' y='23' font-size='15' font-family='Georgia,serif' font-style='italic' font-weight='700' fill='%23b01028' stroke='%23e6c35c' stroke-width='0.7' paint-order='stroke fill'%3EP%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
@@ -32,6 +32,14 @@
       </svg>
       <div class="embers" aria-hidden="true"></div>
       <p class="credit-count" id="credit-count">CREDITS  0</p>
+      <button type="button" id="btn-shop" class="corner-btn shop-corner" aria-label="Shop">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1.2 12H7.2z" fill="#6e2440" stroke="#e6c35c" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="#e6c35c" stroke-width="1.4"/><circle cx="12" cy="14.5" r="2.4" fill="#ffe27a"/></svg>
+        <span>SHOP</span>
+      </button>
+      <button type="button" id="btn-profile" class="corner-btn profile-corner" aria-label="Profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4" fill="#6e2440" stroke="#e6c35c" stroke-width="1.4"/><path d="M4.5 20.5c.8-4.2 3.8-6.3 7.5-6.3s6.7 2.1 7.5 6.3z" fill="#6e2440" stroke="#e6c35c" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <span>PROFILE</span>
+      </button>
       <div class="title-col">
         <p class="series">
           <span class="presents-line">RIPPLE OF HISTORY</span>
@@ -43,11 +51,19 @@
           <button type="button" id="btn-eras" class="gold-btn ghost">ERA SELECT</button>
           <button type="button" id="btn-how" class="gold-btn ghost">HOW TO PLAY</button>
           <button type="button" id="btn-board" class="gold-btn ghost">LEADERBOARD</button>
-          <button type="button" id="btn-mute" class="gold-btn ghost">SOUND ON</button>
         </div>
       </div>
       <div class="title-dock">
-        <button type="button" id="btn-share" class="play-share" aria-label="Share on Google Play">
+        <div class="dock-row">
+          <button type="button" id="btn-mute" class="speaker-btn" aria-label="Sound on">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="spk" d="M4 9.2h3.6L13 5.2v13.6L7.6 14.8H4z" fill="#6e2440" stroke="#e6c35c" stroke-width="1.4" stroke-linejoin="round"/>
+              <path class="wave" d="M16.2 9.2c1.1.9 1.7 2 1.7 2.8s-.6 1.9-1.7 2.8" fill="none" stroke="#e6c35c" stroke-width="1.4" stroke-linecap="round"/>
+              <path class="wave" d="M18.6 7c1.8 1.6 2.8 3.4 2.8 5s-1 3.4-2.8 5" fill="none" stroke="#e6c35c" stroke-width="1.4" stroke-linecap="round"/>
+              <path class="slash" d="M5.2 5.2l13.6 13.6" fill="none" stroke="#e6c35c" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-share" class="play-share" aria-label="Share on Google Play">
           <svg class="play-mark" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M3.2 2.4 14 12 3.2 21.6z"/>
             <path fill="#34A853" d="M14 12 3.2 21.6 18.6 14.4z"/>
@@ -55,7 +71,8 @@
             <path fill="#EA4335" d="M18.6 9.6 21.4 11.1c.8.5.8 1.3 0 1.8l-2.8 1.5L14 12z"/>
           </svg>
           <span>SHARE</span>
-        </button>
+          </button>
+        </div>
         <nav class="social-row" aria-label="Ripple of History on social">
           <a class="social-link" id="link-tiktok" href="https://www.tiktok.com/@rippleofhistory" target="_blank" rel="noopener" aria-label="TikTok">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.2 3h2.1A5.5 5.5 0 0 0 21 7.6v2.1a7.6 7.6 0 0 1-4.7-1.6V16a6.4 6.4 0 1 1-6.5-6.4h.9v2.3h-.9A4.1 4.1 0 1 0 16 16V3z"/></svg>
@@ -79,13 +96,13 @@
         </div>
       </div>
       <a class="privacy-link" id="btn-privacy" href="https://www.rippleofhistory.com/privacy.html" target="_blank" rel="noopener">Privacy</a>
-      <p class="ver" id="game-ver">v 0.2</p>
+      <p class="ver" id="game-ver">v 1.0</p>
     </div>
 
     <div id="diff-screen" class="screen">
       <div class="card">
         <h2>CHOOSE DIFFICULTY</h2>
-        <p class="hint">How hard should this war be?</p>
+        <p class="hint">Easy: 5 lives, softer hits. Medium: 3 lives, the war as built. Hard: tougher foes, more XP, 3 lives max. Beat Hard to unlock ??????: one life, and a hit kills until level 50.</p>
         <div class="btn-col" role="group" aria-label="Difficulty">
           <button type="button" class="gold-btn ghost" data-diff="easy" id="diff-easy">EASY</button>
           <button type="button" class="gold-btn ghost on" data-diff="medium" id="diff-medium">MEDIUM</button>
@@ -125,17 +142,20 @@
           <div><dt>HEAVY</dt><dd>K or X — spear, bash, or cleave. Napoleon: blunderbuss. World War II: bazooka. Vietnam: LAW. Today: shotgun</dd></div>
           <div><dt>MEGA</dt><dd>Light, Light, then Heavy — tap Heavy during the second swing; a 150ms buffer keeps the queue clean. A cannon shot or a rocket in the gun eras</dd></div>
           <div><dt>COVER</dt><dd>Stand behind crates, sandbags, or wrecks. Enemy shots stop on the block</dd></div>
-          <div><dt>GUARD</dt><dd>L, C, or GUARD — hold to block; tap early to parry for a white-gold flash</dd></div>
-          <div><dt>MOUNT</dt><dd>Space or MOUNT — fill the steed bar with kills, then swap into the vehicle. The hull is its own HP. When it hits zero the mount wrecks and Kael drops back on foot. Era V starts you in the SAS jeep; light or heavy fires the twin Vickers. Era VI calls a Huey: light is the door minigun raking the trail, heavy is rockets, and troops fire machine guns and rockets up at the ship. Bail out before it hits the trees. A gold tear in the desert drops you into the Jurassic</dd></div>
-          <div><dt>FLIGHT</dt><dd>Era V opens in a Spitfire over the white cliffs. BINDING THE TETHER unloads the sword eras and loads WASD flight, guns, and bombs</dd></div>
-          <div><dt>MUTE</dt><dd>M, menu SOUND, or on-screen ♪</dd></div>
+          <div><dt>GUARD</dt><dd>L or C, gamepad B, or G on touch — hold to block; tap early to parry for a white-gold flash</dd></div>
+          <div data-how="mount"><dt>MOUNT</dt><dd>Space or MOUNT — fill the steed bar with kills, then swap into the vehicle. The hull is its own HP. When it hits zero the mount wrecks and Kael drops back on foot. Era V starts you in the SAS jeep; light or heavy fires the twin Vickers. Era VI calls a Huey: light is the door minigun raking the trail, heavy is rockets, and troops fire machine guns and rockets up at the ship. Bail out before it hits the trees. A gold tear in the desert drops you into the Jurassic</dd></div>
+          <div data-how="flight"><dt>FLIGHT</dt><dd>Era V opens in a Spitfire over the white cliffs. BINDING THE TETHER unloads the sword eras and loads WASD flight, guns, and bombs</dd></div>
+          <div><dt>MUTE</dt><dd>M, the speaker on the title, pause SOUND, or on-screen ♪</dd></div>
           <div><dt>PAUSE</dt><dd>Esc or II</dd></div>
           <div><dt>KEYS</dt><dd>On PC, the list sits on screen. H or HIDE KEYS turns it off</dd></div>
           <div><dt>DIFF</dt><dd>After Start: Easy, Medium, or Hard. Beat Hard to unlock ??????</dd></div>
-          <div><dt>CREDITS</dt><dd>A daily 100-credit tether at midnight GMT. On the title, tap COLLECT to claim it. Never mid-fight. The Play SHARE button at the bottom sends the Google Play listing. The mini icons open Ripple of History on TikTok, Facebook, YouTube, and X</dd></div>
+          <div><dt>CREDITS</dt><dd>Foes sometimes drop a gold coin, bosses burst into a purse of 10 to 50, and a daily 100-credit tether waits on the title at midnight GMT (tap COLLECT). Coins fly to Kael when he's close. The Play SHARE button at the bottom sends the Google Play listing; the mini icons open Ripple of History on TikTok, Facebook, YouTube, and X</dd></div>
+          <div><dt>CONTINUE</dt><dd>Lose the last tether and a 10-second CONTINUE? count starts. Pay credits to get back up where you fell with full health and your score: 50 the first time in a run, then 100, 150… Pause or leave the app and the count holds. GIVE UP goes to the score screen</dd></div>
+          <div><dt>SHOP</dt><dd>Top right of the title, or from pause and the continue screen. Weapons: a bow, pistol, musket, AK-47 or flamethrower takes over HEAVY on foot until its ammo runs out (hold for the AK-47 and flamethrower). Mounts: ride a steed or a machine from another era for 45 seconds, bought from pause during a run (not in the 1940 sky). In the Android app you can also buy credit packs</dd></div>
+          <div><dt>PROFILE</dt><dd>Top left of the title: your level, lifetime stats, loadout, and a saved name that fills in the leaderboard for you</dd></div>
           <div><dt>LEVEL</dt><dd>Kills grant XP. Kael levels to 100. Health and attack rise slowly. Harder difficulties pay more XP; Easy farming of early eras falls off</dd></div>
           <div><dt>PAD</dt><dd>Stick / D-pad · A jump · X light · Y special · B block · Down roll or duck</dd></div>
-          <div><dt>SCORE</dt><dd>Kills, combos, and flawless bosses. Best ten on the board.</dd></div>
+          <div><dt>SCORE</dt><dd>Kills, combos, and flawless bosses. A continue keeps your score, but runs that used a continue, a bought weapon or a bought mount carry a + mark. The board has weekly, monthly and all-time tabs per difficulty; PURE shows only runs with no help. Clear all seven eras that way for the NO HELP NEEDED achievement. Era Select stars: era cleared, flawless boss, no tether lost.</dd></div>
         </dl>
         <p class="hint">Era V opens in 1940, the Battle of Britain, in a Spitfire over the white cliffs: arrows or WASD fly, Space or J fires, X drops a bomb. Those are the same lives as the rest of the war. Clear the coast, then the SAS desert in 1942. Era VI is 1969 Vietnam: jump punji pits, flashing mines explode on contact, and NVA and VC drop from the trees with AK-47s. Duck the red aim line. Light is the M16; heavy is a LAW. Call the Huey and hose the jungle from above — minigun on light, rockets on heavy. Troops fire up at the ship; jump clear before it burns. Era VII is today. A gold aim line is a bolt you jump. A red aim line is a shot you roll or duck. Troops wind up for half a second before they fire. From Napoleon on, hold Down to duck and fire low — standing shots sit above kneeling troops and cannon. Each era locks its own weapon. Early eras stay with steel. From Napoleon on, light is a firearm and the bullet crosses the screen; heavy is a blunderbuss, a bazooka, a LAW, or a shotgun. Crates, sandbags, and wrecks stop enemy shots. Pits kill; jump the layered stones, and don’t linger on cracking planks. Fill the steed bar with kills, then call the mount; its hull is separate from Kael. Beat a boss without taking a hit on that life for a bonus tether. Kills grant XP; Kael’s level, health, and attack persist with lives and cleared eras.</p>
         <button type="button" id="btn-how-close" class="gold-btn">CLOSE</button>
@@ -151,6 +171,7 @@
           <button type="button" id="btn-pause-mute" class="gold-btn ghost">SOUND ON</button>
           <button type="button" id="btn-pause-haptics" class="gold-btn ghost">HAPTICS ON</button>
           <button type="button" id="btn-pause-keys" class="gold-btn ghost">KEYS ON</button>
+          <button type="button" id="btn-pause-shop" class="gold-btn ghost">SHOP</button>
           <button type="button" id="btn-pause-title" class="gold-btn ghost">TITLE</button>
         </div>
       </div>
@@ -161,14 +182,73 @@
         <h2>THE TETHER SNAPS</h2>
         <p class="hint">Kael is unmoored from this era.</p>
         <p class="score-line">SCORE  <strong id="dead-score">0</strong></p>
+        <p class="boost-note" id="dead-boost" hidden>BOOSTED RUN · marked on the board</p>
         <form id="dead-form" class="score-form" autocomplete="off">
           <input id="dead-name" type="text" maxlength="16" placeholder="YOUR NAME" aria-label="Name for the leaderboard" />
           <button type="submit" class="gold-btn">SAVE SCORE</button>
         </form>
         <div class="btn-col">
           <button type="button" id="btn-restart" class="gold-btn">RESTART ERA</button>
+          <button type="button" id="btn-dead-share" class="gold-btn ghost">SHARE SCORE</button>
+          <button type="button" id="btn-dead-shop" class="gold-btn ghost">SHOP</button>
           <button type="button" id="btn-dead-title" class="gold-btn ghost">TITLE</button>
         </div>
+      </div>
+    </div>
+
+    <div id="cont-screen" class="screen">
+      <div class="card dead cont-card">
+        <h2>CONTINUE?</h2>
+        <p class="cont-count" id="cont-count" aria-live="polite">10</p>
+        <p class="hint" id="cont-hint">The tether frays. Pay to hold it.</p>
+        <p class="cont-held" id="cont-held" hidden>TIME HELD · TAP TO RESUME</p>
+        <div class="btn-col">
+          <button type="button" id="btn-cont-go" class="gold-btn">CONTINUE · <span id="cont-cost">50</span> CR</button>
+          <button type="button" id="btn-cont-shop" class="gold-btn ghost">SHOP</button>
+          <button type="button" id="btn-cont-skip" class="gold-btn ghost">GIVE UP</button>
+        </div>
+        <p class="cont-wallet" id="cont-wallet">CREDITS 0</p>
+      </div>
+    </div>
+
+    <div id="shop-screen" class="screen">
+      <div class="card shop-card">
+        <div class="shop-head">
+          <h2>SHOP</h2>
+          <p class="shop-wallet"><span class="coin" aria-hidden="true"></span><span id="shop-credits">0</span> CREDITS</p>
+        </div>
+        <p class="test-badge" id="shop-test" hidden>TEST MODE · purchases are free and nothing is charged</p>
+        <div class="shop-tabs" role="tablist">
+          <button type="button" role="tab" class="shop-tab on" data-tab="credits" id="tab-credits">CREDITS</button>
+          <button type="button" role="tab" class="shop-tab" data-tab="weapons" id="tab-weapons">WEAPONS</button>
+          <button type="button" role="tab" class="shop-tab" data-tab="mounts" id="tab-mounts">MOUNTS</button>
+        </div>
+        <div class="shop-body" id="shop-body"></div>
+        <p class="shop-msg" id="shop-msg" aria-live="polite"></p>
+        <button type="button" id="btn-shop-close" class="gold-btn">BACK</button>
+      </div>
+    </div>
+
+    <div id="profile-screen" class="screen">
+      <div class="card profile-card">
+        <h2>PROFILE</h2>
+        <form id="profile-form" class="profile-name" autocomplete="off">
+          <input id="profile-name" type="text" maxlength="16" placeholder="YOUR NAME" aria-label="Player name" />
+          <button type="submit" class="gold-btn ghost">SAVE NAME</button>
+        </form>
+        <p class="profile-msg" id="profile-msg" aria-live="polite"></p>
+        <div class="profile-level">
+          <span id="profile-lv">LV 1</span>
+          <span class="profile-xp"><span id="profile-xp-fill"></span></span>
+          <span id="profile-xp">0 / 0 XP</span>
+        </div>
+        <div class="profile-grid">
+          <section><h3>LIFETIME</h3><dl id="profile-stats"></dl></section>
+          <section><h3>LOADOUT</h3><dl id="profile-loadout"></dl></section>
+          <section><h3 id="profile-periods-h">BESTS</h3><dl id="profile-periods"></dl></section>
+          <section><h3>ACHIEVEMENTS</h3><ul id="profile-ach" class="profile-ach"></ul></section>
+        </div>
+        <button type="button" id="btn-profile-close" class="gold-btn">BACK</button>
       </div>
     </div>
 
@@ -177,21 +257,44 @@
         <h2>THE RIFT OPENS</h2>
         <p class="hint">Era I — Alexander the Great — is bound.<br />Walk the gold door to the next era.</p>
         <p class="score-line">SCORE  <strong id="win-score">0</strong></p>
+        <p class="boost-note" id="win-boost" hidden>BOOSTED RUN · marked on the board</p>
         <form id="win-form" class="score-form" autocomplete="off">
           <input id="win-name" type="text" maxlength="16" placeholder="YOUR NAME" aria-label="Name for the leaderboard" />
           <button type="submit" class="gold-btn">SAVE SCORE</button>
         </form>
         <div class="btn-col">
+          <button type="button" id="btn-win-share" class="gold-btn ghost">SHARE SCORE</button>
           <button type="button" id="btn-win-title" class="gold-btn">TITLE</button>
         </div>
       </div>
     </div>
 
+    <div id="ach-toast" class="ach-toast" role="status" aria-live="polite" hidden><span>ACHIEVEMENT</span><strong id="ach-toast-name">NO HELP NEEDED</strong></div>
+
     <div id="board-screen" class="screen">
       <div class="card">
         <h2>LEADERBOARD</h2>
+        <div class="board-tabs" role="group" aria-label="Period">
+          <button type="button" class="board-tab on" data-period="week">WEEKLY</button>
+          <button type="button" class="board-tab" data-period="month">MONTHLY</button>
+          <button type="button" class="board-tab" data-period="all">ALL-TIME</button>
+        </div>
+        <div class="board-filters">
+          <span class="board-toggle" role="group" aria-label="Runs">
+            <button type="button" class="board-tab on" data-pure="1" title="No continues, bought weapons or timed mounts">PURE</button>
+            <button type="button" class="board-tab" data-pure="0">ALL</button>
+          </span>
+          <select id="board-diff" aria-label="Difficulty">
+            <option value="easy">EASY</option>
+            <option value="medium">MEDIUM</option>
+            <option value="hard">HARD</option>
+            <option value="insane" hidden>??????</option>
+          </select>
+          <span class="board-prize" id="board-prize" hidden>PRIZES COMING SOON · HARD ONLY</span>
+        </div>
         <p class="hint" id="board-hint">Best ten runs worldwide.</p>
         <ol id="board-list" class="board-list"></ol>
+        <p class="hint board-report"><a id="board-report" href="mailto:rippleofhistory@gmail.com?subject=Report%20a%20leaderboard%20name">Report a name</a></p>
         <button type="button" id="btn-board-close" class="gold-btn">CLOSE</button>
       </div>
     </div>
@@ -225,6 +328,11 @@
       </div>
       <p class="rpg-debug-hint">F3 or ` to close · Q potion</p>
     </div>
+    <div id="flight-touch" class="flight-touch" aria-hidden="true">
+      <button type="button" id="btn-flight-pause" class="flight-pause" aria-label="Pause">II</button>
+      <button type="button" id="btn-flight-bomb" class="flight-bomb" aria-label="Drop bomb">BOMB</button>
+      <p class="flight-help">DRAG TO FLY · HOLD TO FIRE</p>
+    </div>
     <div id="touch" class="touch" aria-hidden="true">
       <div class="dpad move-pad" aria-label="Move">
         <button type="button" data-act="jump-left" class="dpad-ul" aria-label="Jump left">↖</button>
@@ -238,13 +346,36 @@
       </div>
       <button type="button" data-act="mute" id="btn-play-mute" class="touch-mute" aria-label="Mute">♪</button>
       <button type="button" data-act="pause" class="touch-pause" aria-label="Pause">II</button>
-      <button type="button" data-act="jump" class="act-jump" aria-label="Jump"><span>JUMP</span></button>
-      <div class="dpad atk-pad">
-        <button type="button" data-act="heavy" class="dpad-up" aria-label="Heavy"><span>HEAVY</span></button>
-        <button type="button" data-act="block" class="dpad-left" aria-label="Guard"><span>GUARD</span></button>
-        <button type="button" data-act="light" class="dpad-right act-light" aria-label="Light"><span>LIGHT</span></button>
-        <button type="button" data-act="mount" class="dpad-down act-mount" aria-label="Mount"><span>MOUNT</span></button>
+      <!-- Right-thumb cluster: L (light, at the thumb's rest), H, J and G (guard) arced around it,
+           a large MOUNT further left. Letters are touch labels only; keyboard keys are unchanged. -->
+      <div class="atk-pad thumb-arc">
+        <button type="button" data-act="light" class="act-light" aria-label="Light attack"><span>L</span></button>
+        <button type="button" data-act="heavy" class="act-heavy" aria-label="Heavy attack"><span>H</span></button>
+        <button type="button" data-act="jump" class="act-jump" aria-label="Jump"><span>J</span></button>
+        <button type="button" data-act="block" class="act-guard" aria-label="Guard (hold to block, tap early to parry)"><span>G</span></button>
+        <button type="button" data-act="mount" class="act-mount" aria-label="Mount"><span class="mount-word">STEED</span></button>
       </div>
+    </div>
+  </div>
+  <div id="rot-screen" class="rot-screen" role="dialog" aria-modal="true" aria-labelledby="rot-title" hidden>
+    <div class="rot-box">
+      <svg class="rot-art" viewBox="0 0 64 64" width="128" height="128" shape-rendering="crispEdges" aria-hidden="true">
+        <g class="rot-arrow">
+          <rect x="44" y="6" width="4" height="4"/><rect x="48" y="10" width="4" height="4"/><rect x="52" y="14" width="4" height="8"/>
+          <rect x="48" y="22" width="12" height="4"/><rect x="52" y="26" width="4" height="4"/>
+          <rect x="34" y="4" width="10" height="4"/>
+        </g>
+        <g class="rot-phone">
+          <rect x="22" y="14" width="20" height="36" class="rot-shell"/>
+          <rect x="24" y="18" width="16" height="26" class="rot-glass"/>
+          <rect x="30" y="46" width="4" height="2" class="rot-glass"/>
+          <rect x="28" y="22" width="8" height="4" class="rot-spit"/><rect x="26" y="24" width="12" height="2" class="rot-spit"/>
+        </g>
+      </svg>
+      <div class="rot-count" id="rot-count" aria-live="polite"></div>
+      <h2 id="rot-title">TURN YOUR DEVICE</h2>
+      <p id="rot-sub">Turn your phone the other way.</p>
+      <button type="button" id="btn-rot-skip" class="rot-skip">PLAY ANYWAY</button>
     </div>
   </div>
   <script src="wings/js/config.js"></script>
@@ -260,13 +391,18 @@
   <script src="wings/js/waves.js"></script>
   <script src="wings/js/game.js"></script>
   <script src="js/cliffs.js"></script>
+  <script src="js/wingslink.js"></script>
   <script src="js/native.js"></script>
   <script src="js/eras.js"></script>
   <script src="js/entities.js"></script>
   <script src="js/enemy.js"></script>
   <script src="js/music.js"></script>
+  <script src="js/baked.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/inventory.js"></script>
+  <script src="js/economy.js"></script>
+  <script src="js/billing.js"></script>
+  <script src="js/boards.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

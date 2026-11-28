@@ -13,10 +13,7 @@
     this.x = WOW.W / 2;
     this.y = WOW.H - 110;
     this.prevX = this.x;
-    this.vx = 0;
-    this.vy = 0;
     this.bank = 0;
-    this.engineT = 0;
     this.cool = 0;
     this.podCool = 0;
     this.rocketCool = 0;
@@ -39,17 +36,64 @@
   };
 
   Player.prototype.applyCraft = function (id) {
-    const craft = WOW.CRAFT[id] || WOW.CRAFT.spitfire;
-    this.craft = craft;
-    this.speed = craft.speed;
-    this.focusSpeed = craft.focus;
-    this.hitR = craft.hitR;
-    this.drawW = craft.drawW;
-    this.minY = craft.minY;
-    this.sprite = craft.sprite;
+    let picked = null;
+    const roster = WOW.PLANES || [];
+    for (let i = 0; i < roster.length; i++) {
+      if (roster[i].id === id) picked = roster[i];
+    }
+    const base = WOW.CRAFT[id] || picked || WOW.CRAFT.spitfire;
+    const src = picked || base;
+    this.craft = {
+      id: src.id || base.id,
+      sprite: src.sprite || base.sprite,
+      speed: src.speed || base.speed,
+      focus: src.focus || base.focus,
+      hitR: src.hitR || base.hitR,
+      drawW: src.drawW || base.drawW,
+      minY: src.minY != null ? src.minY : base.minY,
+      edge: src.edge != null ? src.edge : base.edge,
+      kind: src.kind || null,
+      rate: src.rate || null,
+      dmg: src.dmg || 1,
+      shipBonus: src.shipBonus || 0,
+      hp: src.hp || 1,
+    };
+    /* Fortress and Thunderbolt are not title picks, so they keep the mission profile. */
+    if (!picked && base) {
+      this.craft.speed = base.speed;
+      this.craft.focus = base.focus;
+      this.craft.hitR = base.hitR;
+      this.craft.drawW = base.drawW;
+      this.craft.minY = base.minY;
+      this.craft.edge = base.edge;
+      this.craft.sprite = base.sprite;
+      this.craft.hp = 1;
+      this.craft.kind = null;
+      this.craft.shipBonus = 0;
+    }
+    this.speed = this.craft.speed;
+    this.focusSpeed = this.craft.focus;
+    this.hitR = this.craft.hitR;
+    this.drawW = this.craft.drawW;
+    this.minY = this.craft.minY;
+    this.sprite = this.craft.sprite;
+    this.maxHp = this.craft.hp || 1;
+    this.hp = this.maxHp;
     this.escort = 0;
     this.escortLeft = 0;
     this.escortReady = false;
+  };
+
+  /* Plane armament outranks a weaker crate. Rockets and pods still take over once earned. */
+  Player.prototype.nativeArm = function () {
+    const tier = WOW.WEAPONS[this.tier] || WOW.WEAPONS[0];
+    const craft = this.craft;
+    const rank = { single: 0, dual: 1, cannon: 2, spread: 2, pods: 3, rockets: 4 };
+    if (!craft || !craft.kind) return { kind: tier.kind, rate: tier.rate, dmg: tier.kind === 'rockets' ? 5 : 1 };
+    if ((rank[tier.kind] || 0) > (rank[craft.kind] || 0)) {
+      return { kind: tier.kind, rate: tier.rate, dmg: tier.kind === 'rockets' ? 5 : 1 };
+    }
+    return { kind: craft.kind, rate: craft.rate || tier.rate, dmg: craft.dmg || 1 };
   };
 
   Player.prototype.update = function (dt, game) {
@@ -65,23 +109,9 @@
     const speed = focus ? (this.focusSpeed || WOW.PLAYER.focus) : (this.speed || WOW.PLAYER.speed);
     const axes = input.moveAxes();
     const mag = Math.hypot(axes.x, axes.y);
-    this.engineT = (this.engineT || 0) + dt;
-    this.vx = this.vx || 0;
-    this.vy = this.vy || 0;
-    if (this.spawn <= 0) {
-      if (mag > 0) {
-        const tx = (axes.x / mag) * speed;
-        const ty = (axes.y / mag) * speed;
-        const k = Math.min(1, dt * 6.2);
-        this.vx += (tx - this.vx) * k;
-        this.vy += (ty - this.vy) * k;
-      } else {
-        const drag = Math.max(0, 1 - dt * 5.4);
-        this.vx *= drag;
-        this.vy *= drag;
-      }
-      this.x += this.vx * dt;
-      this.y += this.vy * dt;
+    if (mag > 0 && this.spawn <= 0) {
+      this.x += (axes.x / mag) * speed * dt;
+      this.y += (axes.y / mag) * speed * dt;
     }
     if (input.touchLiftPending) {
       if (this.spawn <= 0 && input.pointer.held && input.pointer.touch && input.touchOrigin) {
@@ -113,10 +143,10 @@
     this.x = WOW.clamp(this.x, 0, WOW.W);
     this.y = WOW.clamp(this.y, 0, WOW.H);
 
-    const visVx = (this.x - this.prevX) / Math.max(dt, 0.001);
+    const vx = (this.x - this.prevX) / Math.max(dt, 0.001);
     this.prevX = this.x;
-    const targetBank = WOW.clamp(visVx / 380, -0.58, 0.58);
-    this.bank += (targetBank - this.bank) * Math.min(1, dt * 5.5);
+    const targetBank = WOW.clamp(vx / 700, -0.42, 0.42);
+    this.bank += (targetBank - this.bank) * Math.min(1, dt * 8);
 
     if (this.iFrames > 0) this.iFrames -= dt;
     if (this.bombCd > 0) this.bombCd -= dt;
@@ -126,21 +156,22 @@
     if (this.rocketCool > 0) this.rocketCool -= dt;
     const shooting = this.auto || input.shootHeld();
     const isFort = this.craft && this.craft.id === 'fortress';
+    const arm = this.nativeArm();
     const kind = WOW.WEAPONS[this.tier].kind;
     if (shooting && this.spawn <= 0) {
-      if (!isFort && kind === 'rockets') {
+      if (!isFort && arm.kind === 'rockets') {
         if (this.rocketCool <= 0) {
-          this.fireRockets(game);
-          this.rocketCool = WOW.WEAPONS[this.tier].rate;
+          this.fireRockets(game, arm.dmg || 5);
+          this.rocketCool = arm.rate;
         }
       } else if (this.cool <= 0) {
         this.fire(game);
         const pace = isFort ? 1.22 : 1;
-        const rateTier = isFort ? Math.min(this.tier, 3) : this.tier;
-        this.cool = WOW.WEAPONS[rateTier].rate * pace;
+        const rate = isFort ? WOW.WEAPONS[Math.min(this.tier, 3)].rate : arm.rate;
+        this.cool = rate * pace;
       }
       if (isFort && kind === 'rockets' && this.rocketCool <= 0) {
-        this.fireRockets(game);
+        this.fireRockets(game, 5);
         this.rocketCool = 0.46;
       }
     }
@@ -148,12 +179,12 @@
 
     if (this.laser > 0) this.applyLaser(dt, game);
     if (game.level && game.level.escort) this.chargeEscort(dt, game);
-    if (input.pressed('KeyE')) this.callEscort(game);
+    if (input.pressed('KeyE') || input.tapped('escort')) this.callEscort(game);
     if (input.bombPressed()) this.useBomb(game);
   };
 
   Player.prototype.chargeEscort = function (dt, game) {
-    if (this.escortLeft > 0) return;
+    if (game.escortHome || this.escortLeft > 0) return;
     if (this.escort >= 1) return;
     this.escort = Math.min(1, this.escort + dt / WOW.ESCORT_FILL);
     if (this.escort >= 1 && !this.escortReady) {
@@ -163,7 +194,7 @@
   };
 
   Player.prototype.callEscort = function (game) {
-    if (!game.level || !game.level.escort) return;
+    if (!game.level || !game.level.escort || game.escortHome) return;
     if (this.escort < 1 || this.escortLeft > 0 || !this.alive) return;
     this.escort = 0;
     this.escortReady = false;
@@ -181,18 +212,30 @@
       this.fireFortress(game);
       return;
     }
-    const kind = WOW.WEAPONS[this.tier].kind;
+    const arm = this.nativeArm();
+    const kind = arm.kind;
     const y = this.y - 34;
     const s = WOW.SHOT_SPEED;
-    if (kind === 'single') this.shot(game, this.x, y, 0, -s);
+    const dmg = arm.dmg || 1;
+    if (kind === 'rockets') {
+      this.fireRockets(game, dmg);
+      return;
+    }
+    if (kind === 'single') this.shot(game, this.x, y, 0, -s, dmg);
     if (kind === 'dual' || kind === 'pods') {
-      this.shot(game, this.x - 12, y, 0, -s);
-      this.shot(game, this.x + 12, y + 1, 0, -s);
+      this.shot(game, this.x - 12, y, 0, -s, dmg);
+      this.shot(game, this.x + 12, y + 1, 0, -s, dmg);
+    }
+    if (kind === 'cannon') {
+      /* P-38: one 20 mm Hispano and four .50s, all in the nose, so no convergence. */
+      this.shot(game, this.x, y - 4, 0, -s, dmg);
+      this.shot(game, this.x - 5, y, 0, -s, dmg / 2);
+      this.shot(game, this.x + 5, y, 0, -s, dmg / 2);
     }
     if (kind === 'spread') {
-      this.shot(game, this.x, y, 0, -s);
-      this.shot(game, this.x, y, Math.sin(-0.22) * s, -Math.cos(0.22) * s);
-      this.shot(game, this.x, y, Math.sin(0.22) * s, -Math.cos(0.22) * s);
+      this.shot(game, this.x, y, 0, -s, dmg);
+      this.shot(game, this.x, y, Math.sin(-0.22) * s, -Math.cos(0.22) * s, dmg);
+      this.shot(game, this.x, y, Math.sin(0.22) * s, -Math.cos(0.22) * s, dmg);
     }
     game.fx.burst(this.x, y, 'muzzle');
     WOW.audio.shot();
@@ -221,37 +264,35 @@
     WOW.audio.shot();
   };
 
-  Player.prototype.shot = function (game, x, y, vx, vy) {
+  Player.prototype.shot = function (game, x, y, vx, vy, dmg) {
     game.playerShots.push(new WOW.Projectile(x, y, vx, vy, {
-      friendly: true, dmg: 1, r: 3.2,
+      friendly: true, dmg: dmg || 1, r: 3.2,
     }));
   };
 
   /* Wing pair. Pods keep the machine-gun stream once that tier is owned. */
-  Player.prototype.fireRockets = function (game) {
+  Player.prototype.fireRockets = function (game, dmg) {
     const y = this.y - 28;
     const s = 430;
-    this.rocket(game, this.x - 18, y, -28, -s);
-    this.rocket(game, this.x + 18, y, 28, -s);
+    this.rocket(game, this.x - 18, y, -28, -s, dmg || 5);
+    this.rocket(game, this.x + 18, y, 28, -s, dmg || 5);
     WOW.audio.rocket();
   };
 
-  Player.prototype.rocket = function (game, x, y, vx, vy) {
+  Player.prototype.rocket = function (game, x, y, vx, vy, dmg) {
     game.playerShots.push(new WOW.Projectile(x, y, vx, vy, {
-      friendly: true, dmg: 5, r: 6, rocket: true, splash: 40,
+      friendly: true, dmg: dmg || 5, r: 6, rocket: true, splash: 40,
     }));
   };
 
   Player.prototype.updatePods = function (dt, game) {
-    const targets = [
-      { x: this.x - 48, y: this.y + 28 },
-      { x: this.x + 48, y: this.y + 28 },
-    ];
+    const k = Math.min(1, dt * 5.5);
     for (let i = 0; i < 2; i++) {
       const p = this.pods[i];
-      const k = Math.min(1, dt * 5.5);
-      p.x += (targets[i].x - p.x) * k;
-      p.y += (targets[i].y - p.y) * k;
+      const tx = this.x + (i === 0 ? -48 : 48);
+      const ty = this.y + 28;
+      p.x += (tx - p.x) * k;
+      p.y += (ty - p.y) * k;
     }
     if (this.tier < 3 || this.spawn > 0) return;
     if (this.craft && this.craft.id === 'fortress') return;
@@ -300,6 +341,7 @@
         if (dx * dx + dy * dy < 190 * 190) tank.hurt(tank.hp, game);
       }
     }
+    WOW.buzz(45);
     game.fx.bombFlash();
     game.fx.explode(this.x, this.y, 'boss');
     WOW.audio.bomb();
@@ -307,12 +349,21 @@
 
   Player.prototype.hit = function (game) {
     if (this.iFrames > 0 || !this.alive || this.spawn > 0) return;
+    game.breakCombo();
+    if ((this.hp || 1) > 1) {
+      this.hp -= 1;
+      this.iFrames = 0.55;
+      game.fx.burst(this.x, this.y, 'spark');
+      WOW.audio.hurt();
+      WOW.buzz(25);
+      return;
+    }
+    WOW.buzz(90);
     this.alive = false;
     this.lives -= 1;
     this.laser = 0;
     game.fx.explode(this.x, this.y, 'player');
     game.addShake(5);
-    game.hitStop = 0.09;
     WOW.audio.hurt();
     if (this.lives <= 0) {
       game.mode = 'gameover';
@@ -328,30 +379,13 @@
     const blink = this.iFrames > 0 && Math.floor(performance.now() / 70) % 2 === 0;
     const alpha = blink ? 0.35 : 1;
     const sprite = this.sprite || 'player';
-    const t = this.engineT || 0;
-    const vibX = Math.sin(t * 68) * 0.55;
-    const vibY = Math.cos(t * 91) * 0.4;
-    const vibR = Math.sin(t * 74) * 0.016;
-    const roll = this.bank + vibR;
-    const dx = this.x + vibX;
-    const dy = this.y + vibY;
     if (this.tier >= 3 && !(this.craft && this.craft.id === 'fortress')) {
       for (let i = 0; i < this.pods.length; i++) {
         const p = this.pods[i];
-        WOW.blit(ctx, sprite, p.x + vibX * 0.4, p.y + vibY * 0.4, 40, roll * 0.4, alpha);
+        WOW.blit(ctx, sprite, p.x, p.y, 40, this.bank * 0.4, alpha);
       }
     }
-    const drawW = this.drawW || WOW.PLAYER.drawW;
-    WOW.blit(ctx, sprite, dx, dy, drawW, roll, alpha);
-    ctx.save();
-    ctx.translate(dx, dy);
-    ctx.rotate(roll);
-    ctx.globalAlpha = 0.2 * alpha;
-    ctx.fillStyle = '#d8d2b4';
-    ctx.beginPath();
-    ctx.ellipse(0, -drawW * 0.34, drawW * 0.2, 2.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    WOW.blit(ctx, sprite, this.x, this.y, this.drawW || WOW.PLAYER.drawW, this.bank, alpha);
 
     ctx.fillStyle = '#fff8e4';
     ctx.beginPath();

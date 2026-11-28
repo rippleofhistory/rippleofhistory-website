@@ -26,6 +26,8 @@
   storyLevel();
 
   const game = new WOW.Game(canvas);
+
+  let vicAt = 0;
   game.noteScore = function () {};
 
   let running = false;
@@ -217,8 +219,15 @@
       toDead();
       return;
     }
-    if (this.mode === "victory" && (input.pressed("Enter") || input.pointer.edge)) {
-      toDesert();
+    if (this.mode === "victory") {
+      if (!vicAt) {
+        vicAt = performance.now();
+        if (window.ROHWings && window.ROHWings.flightCleared) window.ROHWings.flightCleared();
+      }
+      // Fix 8 (end-screen tap grace): the thumb that was dodging cannot skip THE COAST HOLDS.
+      // R no longer replays the sortie from inside The Rip either.
+      const settled = (performance.now() - vicAt) / 1000 >= (WOW.END_GRACE || 0.5);
+      if (settled && (input.pressed("Enter") || input.pointer.edge)) toDesert();
       return;
     }
     if (this.mode === "title") {
@@ -268,9 +277,19 @@
     if (game.audio && game.audio.ensure) game.audio.ensure();
   }
 
+  /* Touch BOMB button in the host gutter: one KeyX edge, same as the keyboard. */
+  let bombT = 0;
+  function bomb() {
+    if (!game.input || !running) return;
+    game.input.keys.KeyX = true;
+    if (bombT) clearTimeout(bombT);
+    bombT = setTimeout(() => { bombT = 0; if (game.input) game.input.keys.KeyX = false; }, 90);
+  }
+
   function start(opts) {
     pending = opts || {};
     left = false;
+    vicAt = 0;
     storyLevel();
     showCanvas();
     clearInput();
@@ -307,10 +326,12 @@
       assets: !!WOW.assetsReady,
       playerImage: !!(img && img.width),
       t: game.waves ? game.waves.t : 0,
-      vx: game.player ? +(game.player.vx || 0).toFixed(2) : 0,
-      vy: game.player ? +(game.player.vy || 0).toFixed(2) : 0,
+      // The synced Wings flight model moves the Spitfire directly (WOW.PLAYER.speed px/s) and banks
+      // from its real sideways speed; there is no separate thrust (vx) or engine timer any more.
+      x: game.player ? +(game.player.x || 0).toFixed(1) : 0,
+      y: game.player ? +(game.player.y || 0).toFixed(1) : 0,
+      speed: game.player ? (game.player.speed || (WOW.PLAYER && WOW.PLAYER.speed) || 0) : 0,
       bank: game.player ? +(game.player.bank || 0).toFixed(3) : 0,
-      engineT: game.player ? +(game.player.engineT || 0).toFixed(2) : 0,
     };
   }
 
@@ -321,6 +342,9 @@
     pause: pause,
     resume: resume,
     unlockAudio: unlockAudio,
+    bomb: bomb,
+    clearInput: clearInput,
+    victoryAge: () => (vicAt ? (performance.now() - vicAt) / 1000 : 0),
     preload: preload,
     unload: unload,
     ready: ready,

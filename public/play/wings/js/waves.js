@@ -47,6 +47,7 @@
         game.enemies.push(e);
       }
       const lead = new WOW.Enemy('fighter', W / 2 + 78, -28);
+      lead.leader = true;
       if (ev.drop === 'lead') lead.forceDrop = true;
       game.enemies.push(lead);
       return;

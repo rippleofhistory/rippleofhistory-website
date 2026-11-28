@@ -355,6 +355,9 @@
     W.banner = { text: "ALEXANDER THE GREAT", t: 160 };
     W.horse = { x: 0, y: G, hp: 0, maxHp: 80, facing: 1, mounted: false, alive: false, shrineX: 0, kind: 1 };
     W.flags.push({ x: 360, y: G, on: false }, { x: 2920, y: G, on: false });
+    // Extra anchors before the LOOK DOWN hops (1270) and the sand crossing / elephant (2180-2480).
+    // Appended so flags[1] stays the 2920 flag that the elephant kill lights.
+    W.flags.push({ x: 1200, y: G, on: false }, { x: 2120, y: G, on: false });
     W.pickups.push({ type: "plus", x: 880, y: G - 18, taken: false });
     W.pickups.push({ type: "plus", x: 1680, y: G - 18, taken: false });
     W.pickups.push({ type: "hourglass", x: 3180, y: G - 20, taken: false });
@@ -382,8 +385,8 @@
     hill(W, 3340, 260, 34);
     spawn(W, [
       [520, "spear"], [620, "spear"], [760, "slinger"],
-      [980, "spear"], [1080, "spear"], [1220, "javelin"],
-      [1420, "spear"], [1540, "slinger"], [1680, "spear"],
+      [980, "spear"], [1080, "spear"],
+      [1420, "spear"], [1480, "javelin"], [1540, "slinger"], [1680, "spear"],
       [1860, "spear"], [1960, "javelin"], [2100, "slinger"],
       [2480, "elephant"],
       [3040, "spear"], [3140, "spear"], [3280, "slinger"],

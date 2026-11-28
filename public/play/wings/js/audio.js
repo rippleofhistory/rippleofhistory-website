@@ -7,8 +7,15 @@
     this.ac = null;
     this.master = null;
     this.muted = false;
+    try { this.muted = localStorage.getItem('wow.muted') === '1'; } catch (err) { /* private mode */ }
     this.lastShot = 0;
+    this.noiseBufs = {};
   }
+
+  /* Backgrounded tab or app: stop the audio thread. resume() runs on the next gesture. */
+  AudioBus.prototype.suspend = function () {
+    try { if (this.ac && this.ac.state === 'running') this.ac.suspend(); } catch (err) { /* ignore */ }
+  };
 
   AudioBus.prototype.ensure = function () {
     try {
@@ -17,7 +24,7 @@
         if (!AC) return null;
         this.ac = new AC();
         this.master = this.ac.createGain();
-        this.master.gain.value = 0.22;
+        this.master.gain.value = this.muted ? 0 : 0.22;
         this.master.connect(this.ac.destination);
       }
       if (this.ac.state === 'suspended') this.ac.resume();
@@ -30,13 +37,14 @@
   AudioBus.prototype.toggle = function () {
     this.muted = !this.muted;
     if (this.master) this.master.gain.value = this.muted ? 0 : 0.22;
+    try { localStorage.setItem('wow.muted', this.muted ? '1' : '0'); } catch (err) { /* private mode */ }
     return this.muted;
   };
 
-  AudioBus.prototype.tone = function (freq, dur, type, vol, slide) {
+  AudioBus.prototype.tone = function (freq, dur, type, vol, slide, delay) {
     const ac = this.ensure();
     if (!ac || this.muted) return;
-    const t = ac.currentTime;
+    const t = ac.currentTime + (delay || 0);
     const o = ac.createOscillator();
     const g = ac.createGain();
     o.type = type || 'triangle';
@@ -53,10 +61,15 @@
   AudioBus.prototype.noise = function (dur, vol, freq) {
     const ac = this.ensure();
     if (!ac || this.muted) return;
-    const n = Math.floor(ac.sampleRate * dur);
-    const buf = ac.createBuffer(1, n, ac.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    /* One baked buffer per length. Explosions no longer allocate a fresh buffer each. */
+    let buf = this.noiseBufs[dur];
+    if (!buf) {
+      const n = Math.floor(ac.sampleRate * dur);
+      buf = ac.createBuffer(1, n, ac.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      this.noiseBufs[dur] = buf;
+    }
     const src = ac.createBufferSource();
     src.buffer = buf;
     const filter = ac.createBiquadFilter();
@@ -88,10 +101,10 @@
   };
 
   AudioBus.prototype.pickup = function () {
+    /* Scheduled on the audio clock, so a paused or hidden tab cannot fire them late. */
     this.tone(523, 0.07, 'triangle', 0.08);
-    const self = this;
-    setTimeout(function () { self.tone(659, 0.07, 'triangle', 0.08); }, 70);
-    setTimeout(function () { self.tone(784, 0.1, 'triangle', 0.09); }, 140);
+    this.tone(659, 0.07, 'triangle', 0.08, 0, 0.07);
+    this.tone(784, 0.1, 'triangle', 0.09, 0, 0.14);
   };
 
   AudioBus.prototype.hurt = function () {
@@ -106,8 +119,7 @@
 
   AudioBus.prototype.warning = function () {
     this.tone(440, 0.12, 'square', 0.06);
-    const self = this;
-    setTimeout(function () { self.tone(330, 0.18, 'square', 0.06); }, 160);
+    this.tone(330, 0.18, 'square', 0.06, 0, 0.16);
   };
 
   WOW.audio = new AudioBus();

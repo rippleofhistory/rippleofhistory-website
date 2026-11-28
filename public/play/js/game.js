@@ -62,9 +62,41 @@
   let hapticsOn = true;
   let credits = 0;
   let dailyClaimGmt = "";
+  // First-time tips (stay on this device; never sent).
+  let tipsSeen = {};
+  let tip = { text: "", t: 0 };
+  // Era medals, a bitmask per era: 1 cleared, 2 flawless boss, 4 no tether lost. Local only.
+  let medals = {};
+  let eraLifeLost = false;
+  let slowmo = 0;
   let shareCopiedTimer = 0;
   let autoPaused = false;
   let cliffsHeld = false;
+  // --- Shop, credits, continues, profile (see js/economy.js for the numbers) ---
+  const ECON = ROH.ECON;
+  const BOOST_KEY = "roh.boosted";
+  let playerName = "";
+  let stats = freshStats();
+  let ownedAmmo = {};
+  let activeWeapon = "";
+  let wpnCd = 0;
+  let wpnTrigger = false;
+  let wpnFlash = 0;
+  let rental = null;
+  let coins = [];
+  let contUsed = 0;
+  let contT = 0;
+  let contHeld = false;
+  let contWaiting = false;
+  let runStartEra = 1; // a run only counts for No Help Needed if it starts at Era I
+  let achievements = {}; // id -> unlock timestamp (local only)
+  let lastRunRow = null;
+  let boardView = { period: "week", pure: true, difficulty: "" }; // after a SHOP visit the count stays at 0 and never auto-gives-up
+  let contFrom = "ground";
+  let runBoosted = false;
+  let runRecorded = false;
+  let shopFrom = "";
+  let shopTab = "credits";
 
   function diffCfg() {
     return DIFF[difficulty] || DIFF.medium;
@@ -95,6 +127,9 @@
     win: document.getElementById("win-screen"),
     board: document.getElementById("board-screen"),
     load: document.getElementById("load-screen"),
+    cont: document.getElementById("cont-screen"),
+    shop: document.getElementById("shop-screen"),
+    profile: document.getElementById("profile-screen"),
   };
 
   const SPR = {};
@@ -283,6 +318,7 @@
     "Good luck young warrior! You're going to need it...",
   ];
   let perfLow = false;
+  let vignetteCache = null;
   let perfHits = 0;
   let windOn = false;
   let banner = { text: "", t: 0 };
@@ -304,6 +340,11 @@
     banner.kind = "level";
     floatText(player.x, player.y - 58, "LEVEL UP!", "#ffe27a");
     floatText(player.x, player.y - 44, "LEVEL " + lv, "#f3e2a0");
+    if (ROH.maxHealthAt && ROH.attackAt && lv > 1) {
+      const dHp = ROH.maxHealthAt(lv) - ROH.maxHealthAt(lv - 1);
+      const dAtk = Math.round((ROH.attackAt(lv) - ROH.attackAt(lv - 1)) * 1000) / 10;
+      floatText(player.x, player.y - 30, "+" + dHp + " HP  +" + dAtk + "% ATK  \u00b7  HEALED", "#d8f0a0");
+    }
     sfx("checkpoint");
     player.hp = progress.currentHealth;
     refreshRpgDebug();
@@ -367,8 +408,24 @@
   let master = null;
   let windNode = null;
 
-  function show(el) { el.classList.add("active"); }
-  function hide(el) { el.classList.remove("active"); }
+  let layoutSoon = false;
+  function queueLayout() {
+    if (layoutSoon) return;
+    layoutSoon = true;
+    queueMicrotask(() => {
+      layoutSoon = false;
+      layoutStage();
+    });
+  }
+  function show(el) { if (!el) return; el.classList.add("active"); queueLayout(); }
+  function hide(el) { if (!el) return; el.classList.remove("active"); queueLayout(); }
+  function menuLocksUpright() {
+    return [
+      screens.title, screens.how, screens.diff, screens.eras, screens.pause,
+      screens.dead, screens.win, screens.board, screens.load, screens.cont,
+      screens.shop, screens.profile,
+    ].some((el) => el && el.classList.contains("active"));
+  }
   function hideAllPlay() {
     hide(screens.pause);
     hide(screens.dead);
@@ -377,6 +434,9 @@
     if (screens.diff) hide(screens.diff);
     if (screens.eras) hide(screens.eras);
     if (screens.board) hide(screens.board);
+    if (screens.cont) hide(screens.cont);
+    if (screens.shop) hide(screens.shop);
+    if (screens.profile) hide(screens.profile);
   }
 
   function loadImage(src) {
@@ -394,7 +454,7 @@
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
-    const x = c.getContext("2d");
+    const x = c.getContext("2d", { willReadFrequently: !isTile });
     x.drawImage(img, 0, 0);
     if (isTile) return { canvas: c, w, h };
     const data = x.getImageData(0, 0, w, h);
@@ -426,7 +486,7 @@
     const out = document.createElement("canvas");
     out.width = cw;
     out.height = ch;
-    const ox = out.getContext("2d");
+    const ox = out.getContext("2d", { willReadFrequently: true });
     ox.drawImage(c, minx, miny, cw, ch, 0, 0, cw, ch);
     const id = ox.getImageData(0, 0, cw, ch).data;
     const y0 = Math.floor(ch * 0.78);
@@ -447,7 +507,7 @@
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
-    const x = c.getContext("2d");
+    const x = c.getContext("2d", { willReadFrequently: true });
     x.imageSmoothingEnabled = true;
     x.drawImage(spr.canvas, 0, 0, w, h);
     return { canvas: c, w, h, anchor: spr.anchor };
@@ -626,11 +686,65 @@
     return spr;
   }
 
+  // Build-time baked sprites (scripts/bake-sprites.mjs writes assets/baked + js/baked.js).
+  // They are the exact output of cookSprite, so the phone skips the green-key / outline / downscale
+  // passes on 12+ MB of source art. Any miss falls back to the original JPG path below.
+  function bakedInfo(name) {
+    const B = window.ROH_BAKED;
+    if (!B || !B.sprites || /[?&]nobake=1/.test(location.search)) return null;
+    const b = B.sprites[name];
+    return b && b.src === FILES[name] ? b : null;
+  }
+
+  async function loadBaked(name) {
+    const b = bakedInfo(name);
+    if (!b) return null;
+    try {
+      const img = await loadImage(window.ROH_BAKED.dir + b.file + "?v=" + (window.ROH_BAKED.v || 1));
+      if (img.width !== b.w || img.height !== b.h) return null;
+      const c = document.createElement("canvas");
+      c.width = b.w;
+      c.height = b.h;
+      c.getContext("2d").drawImage(img, 0, 0);
+      const spr = { canvas: c, w: b.w, h: b.h };
+      if (b.anchor != null) spr.anchor = b.anchor;
+      return spr;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  async function bakeDump(names) {
+    const out = [];
+    for (const name of names || Object.keys(FILES)) {
+      const img = await loadImage(FILES[name]);
+      const spr = cookSprite(name, img);
+      const isBg = name.indexOf("bg") === 0;
+      const isTile = isBg || ["ground", "road", "brick", "mud", "palisade", "keep", "snow", "cobble", "concrete"].indexOf(name) >= 0;
+      const type = isTile ? "image/jpeg" : "image/png";
+      out.push({
+        name,
+        src: FILES[name],
+        w: spr.w,
+        h: spr.h,
+        anchor: spr.anchor != null ? spr.anchor : null,
+        ext: isTile ? "jpg" : "png",
+        data: spr.canvas.toDataURL(type, 0.92),
+      });
+    }
+    return out;
+  }
+
   async function loadNames(names) {
     const failed = [];
     await Promise.all(names.map(async (name) => {
       if (SPR[name] || !FILES[name]) return;
       try {
+        const baked = await loadBaked(name);
+        if (baked) {
+          SPR[name] = baked;
+          return;
+        }
         const img = await loadImage(FILES[name]);
         SPR[name] = cookSprite(name, img);
       } catch (err) {
@@ -711,6 +825,7 @@
 
   function sfx(kind) {
     if (!actx) return;
+    if ((kind === "countdown" || kind === "countdownLow") && ROH.musicTick && ROH.musicTick(Math.max(1, Math.ceil(contT / 60)))) return;
     if (kind === "swing") {
       const specNow = currentSpec();
       const gun = isGunSpec(specNow) || (era >= 4 && (player.kind === "heavy" || player.kind === "mega"));
@@ -768,6 +883,31 @@
       tone(920, 0.45, "sawtooth", 0.05, 140);
       tone(480, 0.7, "sawtooth", 0.06, 90);
       tone(220, 1.1, "triangle", 0.05, 52);
+    } else if (kind === "coin") {
+      tone(1320, 0.05, "square", 0.045);
+      setTimeout(() => tone(1760, 0.09, "square", 0.04), 45);
+    } else if (kind === "countdown") {
+      tone(440, 0.09, "square", 0.06);
+    } else if (kind === "countdownLow") {
+      tone(660, 0.12, "square", 0.07);
+      tone(330, 0.12, "triangle", 0.04);
+    } else if (kind === "vanish") {
+      tone(1200, 0.4, "triangle", 0.05, 200);
+      noiseBurst(0.3, 0.12, 3000);
+    } else if (kind === "wpn_bow") {
+      noiseBurst(0.06, 0.14, 2400);
+      tone(220, 0.08, "triangle", 0.05, 120);
+    } else if (kind === "wpn_pistol") {
+      noiseBurst(0.06, 0.3, 2200);
+      tone(760, 0.04, "square", 0.04, 200);
+    } else if (kind === "wpn_musket") {
+      noiseBurst(0.26, 0.5, 500);
+      tone(110, 0.2, "sawtooth", 0.07, 50);
+    } else if (kind === "wpn_ak47") {
+      noiseBurst(0.05, 0.28, 1800);
+      tone(520, 0.03, "square", 0.035, 160);
+    } else if (kind === "wpn_flamer") {
+      if (time % 4 === 0) noiseBurst(0.1, 0.12, 600);
     } else if (kind === "land") {
       tone(196, 0.28, "sawtooth", 0.06);
       tone(294, 0.32, "triangle", 0.05);
@@ -819,9 +959,9 @@
     return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
   }
 
-  function lightMoves() { return ROH.lightMoves(era); }
-  function heavyMove() { return ROH.heavyMove(era); }
-  function megaMove() { return ROH.megaMove(era); }
+  function lightMoves() { return ROH.lightMoves(moveEra()); }
+  function heavyMove() { return ROH.heavyMove(moveEra()); }
+  function megaMove() { return ROH.megaMove(moveEra()); }
 
   function loadUnlock() {
     const n = parseInt(localStorage.getItem("roh.unlocked") || "1", 10);
@@ -841,7 +981,22 @@
     progress.load(s.progress);
     inventory.load(s.inventory);
     credits = Math.max(0, parseInt(s.credits, 10) || 0);
+    playerName = typeof s.name === "string" ? (cleanBoardName(s.name) || "") : "";
+    if (!s.name) playerName = "";
+    stats = loadStats(s.stats);
+    achievements = {};
+    if (s.ach && typeof s.ach === "object") for (const k of Object.keys(s.ach)) { const n = Number(s.ach[k]); if (Number.isFinite(n) && n > 0) achievements[k] = n; }
+    ownedAmmo = loadAmmo(s.ammo);
+    activeWeapon = typeof s.weapon === "string" && ownedAmmo[s.weapon] > 0 ? s.weapon : nextStockedWeapon();
     dailyClaimGmt = typeof s.dailyClaimGmt === "string" ? s.dailyClaimGmt.slice(0, 10) : "";
+    tipsSeen = s.tips && typeof s.tips === "object" ? Object.assign({}, s.tips) : {};
+    medals = {};
+    if (s.medals && typeof s.medals === "object") {
+      for (let i = 1; i <= 7; i++) {
+        const m = parseInt(s.medals[i], 10) || 0;
+        if (m > 0) medals[i] = m & 7;
+      }
+    }
     const d = diffCfg();
     maxLives = d.cap;
     const lv = s.lives != null ? s.lives : d.lives;
@@ -859,7 +1014,14 @@
         keysOn,
         haptics: hapticsOn,
         credits: Math.max(0, credits | 0),
+        name: playerName || "",
+        stats,
+        ach: achievements,
+        ammo: ownedAmmo,
+        weapon: activeWeapon || "",
         dailyClaimGmt: dailyClaimGmt || "",
+        tips: tipsSeen,
+        medals,
         progress: progress.toJSON(),
         inventory: inventory.toJSON(),
       }));
@@ -874,7 +1036,10 @@
 
   function refreshCredits() {
     const el = document.getElementById("credit-count");
-    if (el) el.textContent = "CREDITS  " + (credits | 0);
+    if (el) el.textContent = "CREDITS\n" + (credits | 0);
+    const sc = document.getElementById("shop-credits");
+    if (sc) sc.textContent = String(credits | 0);
+    if (mode === "continue") refreshCont();
   }
 
   function dailyBox() {
@@ -901,6 +1066,8 @@
     if (screens.diff && screens.diff.classList.contains("active")) return false;
     if (screens.eras && screens.eras.classList.contains("active")) return false;
     if (screens.board && screens.board.classList.contains("active")) return false;
+    if (screens.shop && screens.shop.classList.contains("active")) return false;
+    if (screens.profile && screens.profile.classList.contains("active")) return false;
     return true;
   }
 
@@ -923,6 +1090,7 @@
     const day = gmtDay();
     if (dailyClaimGmt !== day) {
       credits = (credits | 0) + DAILY_CREDITS;
+      stats.earned += DAILY_CREDITS;
       dailyClaimGmt = day;
       persistSave();
       refreshCredits();
@@ -941,6 +1109,33 @@
       label.textContent = "SHARE";
       shareCopiedTimer = 0;
     }, 1600);
+  }
+
+  async function shareScore(btn) {
+    const roman = ["", "I", "II", "III", "IV", "V", "VI", "VII"][era] || "I";
+    const text = "I scored " + score + " in The Rip in History, Era " + roman + " on " + String(difficulty === "insane" ? "??????" : difficulty).toUpperCase() + ". Can you hold the line?";
+    const label = btn;
+    const flash = (t) => {
+      if (!label) return;
+      label.textContent = t;
+      setTimeout(() => { label.textContent = "SHARE SCORE"; }, 1600);
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "The Rip in History", text, url: PLAY_STORE });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(text + " " + PLAY_STORE);
+        flash("COPIED");
+        return;
+      }
+    } catch (err) { /* fall through */ }
+    flash("COPY FAILED");
   }
 
   async function sharePlayStore() {
@@ -993,6 +1188,12 @@
     } catch (err) { /* ignore */ }
     const proto = location.protocol;
     return proto === "capacitor:" || proto === "ionic:";
+  }
+
+  // window.__roh, the F3 RPG panel and other test hooks: local preview only.
+  // Scripts on 127.0.0.1 / localhost / file: keep them; the store build and the website do not.
+  function devTools() {
+    return isLocalPreview() || window.ROH_DEV === true;
   }
 
   function isLocalPreview() {
@@ -1119,6 +1320,13 @@
       rank.textContent = String(i + 1);
       const who = document.createElement("span");
       who.textContent = row.name || "KAEL";
+      if (rowBoosted(row)) {
+        const mk = document.createElement("abbr");
+        mk.className = "boost-mark";
+        mk.title = "Boosted run: used a continue, a bought weapon or a bought mount";
+        mk.textContent = " +";
+        who.appendChild(mk);
+      }
       const pts = document.createElement("span");
       pts.textContent = String(row.score || 0);
       li.append(rank, who, pts);
@@ -1126,24 +1334,102 @@
     });
   }
 
-  function renderBoard() {
-    paintBoard(loadBoard(), "Fetching live scores…");
-    fetch(boardApi(), { cache: "no-store", headers: { "Cache-Control": "no-store" } }).then((res) => {
+  // Leaderboard views: Weekly / Monthly / All-time, Pure (default, the prize board) or All, per difficulty.
+  // The live server only knows the all-time mixed board today; anything else falls back to this
+  // device's bests with a "coming soon" note instead of an error (store/leaderboard-server-change.md §9).
+  function boardDiff() { return boardView.difficulty || (DIFF[difficulty] ? difficulty : "medium"); }
+  function refreshBoardTabs() {
+    const v = boardView;
+    document.querySelectorAll("#board-screen [data-period]").forEach((b) => b.classList.toggle("on", b.dataset.period === v.period));
+    document.querySelectorAll("#board-screen [data-pure]").forEach((b) => b.classList.toggle("on", (b.dataset.pure === "1") === !!v.pure));
+    const sel = document.getElementById("board-diff");
+    if (sel) {
+      sel.value = boardDiff();
+      const opt = sel.querySelector("option[value='insane']");
+      if (opt) opt.hidden = !insaneUnlocked;
+    }
+    const B = ROH.BOARDS;
+    const tag = document.getElementById("board-prize");
+    if (tag && B) {
+      const prizeView = v.pure && v.period !== "all";
+      tag.hidden = !prizeView;
+      tag.textContent = B.PRIZES_ENABLED ? "PRIZE BOARD · " + B.PRIZE_DIFFICULTY.toUpperCase() + " ONLY" : "PRIZES COMING SOON · " + B.PRIZE_DIFFICULTY.toUpperCase() + " ONLY";
+    }
+  }
+  function boardTitle() {
+    const p = { week: "This week", month: "This month", all: "All-time" }[boardView.period] || "All-time";
+    return p + " · " + (boardView.pure ? "pure" : "all runs") + " · " + boardDiff();
+  }
+  function renderBoard(view) {
+    if (view) boardView = Object.assign({}, boardView, view);
+    refreshBoardTabs();
+    const B = ROH.BOARDS;
+    const f = { period: boardView.period, pure: boardView.pure, difficulty: boardDiff() };
+    const mixedAllTime = f.period === "all" && !f.pure;
+    const local = () => (B ? B.localTop(f, 10) : loadBoard());
+    const seq = (renderBoard.seq = (renderBoard.seq || 0) + 1);
+    paintBoard(mixedAllTime ? loadBoard() : local(), "Fetching live scores…");
+    const url = boardApi() + (B ? (boardApi().indexOf("?") >= 0 ? "&" : "?") + B.query(f) : "");
+    fetch(url, { cache: "no-store", headers: { "Cache-Control": "no-store" } }).then((res) => {
       if (!res.ok) throw new Error("board");
       return res.json();
     }).then((data) => {
-      const rows = Array.isArray(data.rows) ? data.rows : [];
-      cacheBoard(rows);
-      paintBoard(rows, "Best ten runs worldwide.");
+      if (seq !== renderBoard.seq) return;
+      const rows = Array.isArray(data && data.rows) ? data.rows : [];
+      if (B && B.serverSupports(data, f)) {
+        if (mixedAllTime) cacheBoard(rows);
+        paintBoard(rows, boardTitle() + " · worldwide.");
+      } else if (mixedAllTime) {
+        cacheBoard(rows);
+        paintBoard(rows, "Best ten runs worldwide · all difficulties.");
+      } else {
+        paintBoard(local(), boardTitle() + " on this device. Worldwide weekly, monthly and pure boards coming soon.");
+      }
     }).catch(() => {
-      const local = loadBoard();
-      paintBoard(local, local.length ? "Live board unreachable — showing this device." : "Live board unreachable.");
+      if (seq !== renderBoard.seq) return;
+      const rows = mixedAllTime ? loadBoard() : local();
+      paintBoard(rows, mixedAllTime
+        ? (rows.length ? "Live board unreachable — showing this device." : "Live board unreachable.")
+        : boardTitle() + " on this device. Worldwide weekly, monthly and pure boards coming soon.");
     });
+  }
+
+  // Client-side leaderboard hygiene. The server must still validate (see store/leaderboard-server-change.md).
+  const BOARD_BLOCK = ["FUCK", "SHIT", "CUNT", "NIGG", "FAGG", "WANK", "BITCH", "WHORE", "SLUT", "HITLER", "NAZI", "KKK", "RETARD", "PEDO", "COCK", "DICK", "PUSSY", "TWAT", "SIEGHEIL", "HEILH"];
+  const GAME_VERSION = "0.2.0";
+  const SEND_RUN_SUMMARY = false; // flip on once the server accepts the extra fields
+  let runKills = 0;
+  let runBosses = 0;
+  function cleanBoardName(rawName) {
+    const name = String(rawName || "KAEL").replace(/[^\w \-']/g, "").trim().slice(0, 16).toUpperCase() || "KAEL";
+    const flat = name.replace(/0/g, "O").replace(/[1!|]/g, "I").replace(/3/g, "E").replace(/4/g, "A").replace(/5/g, "S").replace(/7/g, "T").replace(/[^A-Z]/g, "");
+    for (const w of BOARD_BLOCK) if (flat.indexOf(w) >= 0) return null;
+    return name;
+  }
+  function plausibleScore() {
+    const ms = runStartedAt ? Math.max(0, Date.now() - runStartedAt) : 0;
+    if (!Number.isFinite(score) || score !== Math.floor(score) || score <= 0) return false;
+    if (score > 9999999) return false;
+    // 1500 points a second averaged over the run is far above any real run (the 5x flight
+    // multiplier included); the floor covers boss and era bonuses on short runs.
+    return score <= 20000 + (ms / 1000) * 1500;
   }
 
   function submitScore(rawName) {
     if (scoreSaved || score <= 0) return Promise.resolve(false);
-    const name = String(rawName || "KAEL").replace(/[^\w \-']/g, "").trim().slice(0, 16).toUpperCase() || "KAEL";
+    const name = cleanBoardName(rawName);
+    if (!name) {
+      paintBoard(loadBoard(), "That name can't go on the board. Try another.");
+      const hints = document.querySelectorAll(".score-form input");
+      hints.forEach((el) => { el.value = ""; el.placeholder = "TRY ANOTHER NAME"; });
+      return Promise.resolve(false);
+    }
+    if (!plausibleScore()) {
+      scoreSaved = true;
+      return Promise.resolve(false);
+    }
+    if (runBoosted) rememberBoosted(name, score);
+    if (ROH.BOARDS) ROH.BOARDS.nameLatest(name, score);
     return fetch(boardApi(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1154,6 +1440,7 @@
         era_reached: era,
         difficulty,
         duration_ms: runStartedAt ? Math.max(0, Date.now() - runStartedAt) : null,
+        ...(SEND_RUN_SUMMARY ? { version: GAME_VERSION, kills: runKills, bosses: runBosses, boosted: runBoosted, continues: contUsed, pure: runIsPure(), start_era: runStartEra, week: ROH.BOARDS && ROH.BOARDS.weekKey(), month: ROH.BOARDS && ROH.BOARDS.monthKey() } : {}),
       }),
     }).then((res) => {
       if (!res.ok) throw new Error("board");
@@ -1162,13 +1449,17 @@
       const rows = Array.isArray(data.rows) ? data.rows : [];
       cacheBoard(rows);
       scoreSaved = true;
+      boardView = { period: "all", pure: false, difficulty: "" };
+      refreshBoardTabs();
       paintBoard(rows, "Best ten runs worldwide.");
       return true;
     }).catch(() => {
       const rows = loadBoard();
-      rows.push({ name, score, era, at: Date.now() });
+      rows.push({ name, score, era, at: Date.now(), boosted: runBoosted || undefined });
       rows.sort((a, b) => b.score - a.score);
       cacheBoard(rows);
+      boardView = { period: "all", pure: false, difficulty: "" };
+      refreshBoardTabs();
       paintBoard(rows, "Live save failed — kept on this device.");
       return false;
     });
@@ -1177,8 +1468,13 @@
   function fillScoreScreens() {
     const d = document.getElementById("dead-score");
     const w = document.getElementById("win-score");
-    if (d) d.textContent = String(score);
-    if (w) w.textContent = String(score);
+    if (d) d.textContent = String(score) + (runBoosted ? " +" : "");
+    if (w) w.textContent = String(score) + (runBoosted ? " +" : "");
+    for (const id of ["dead-boost", "win-boost"]) {
+      const n = document.getElementById(id);
+      if (n) n.hidden = !runBoosted;
+    }
+    prefillNames();
   }
 
   function viewportSize() {
@@ -1194,10 +1490,32 @@
     const availW = Math.max(160, w - pad * 2);
     const availH = Math.max(90, h - pad * 2);
     const portrait = h > w + 40;
-    document.documentElement.classList.toggle("force-land", portrait);
+    // The Battle of Britain flight is a 2:3 portrait canvas: on an upright screen it gets its own
+    // upright layout instead of the rotated landscape stage.
+    const flightUp = portrait && mode === "cliffs";
+    const menuUp = menuLocksUpright();
+    // Title, shop, pause and the other menus stay upright. The 90° stage spin is
+    // only for ground play after the player skips TURN YOUR DEVICE.
+    const spin = portrait && !flightUp && !menuUp;
+    document.documentElement.classList.toggle("force-land", spin);
+    if (stage) stage.classList.toggle("flight-up", flightUp);
+    if (flightUp) {
+      const fw = Math.min(availW, availH * 2 / 3);
+      const fh = fw * 1.5;
+      if (stage) {
+        stage.style.width = fw.toFixed(2) + "px";
+        stage.style.height = fh.toFixed(2) + "px";
+        stage.style.setProperty("--game-h", fh.toFixed(2) + "px");
+        stage.style.setProperty("--game-w", (fh * 16 / 9).toFixed(2) + "px");
+        stage.style.setProperty("--hud-gutter", "0px");
+        stage.classList.remove("wide-hud");
+      }
+      tryOrientationLock("portrait", portrait);
+      return;
+    }
     let boxW;
     let boxH;
-    if (portrait) {
+    if (spin) {
       boxH = Math.min(availW, availH * 9 / 16);
       boxW = boxH * 16 / 9;
     } else {
@@ -1209,8 +1527,8 @@
     if (intScale / scale >= 0.86) scale = intScale;
     const gameW = Math.round(480 * scale);
     const gameH = Math.round(270 * scale);
-    const cssW = portrait ? gameW : boxW;
-    const cssH = portrait ? gameH : boxH;
+    const cssW = spin ? gameW : boxW;
+    const cssH = spin ? gameH : boxH;
     const gutter = Math.max(0, (cssW - gameW) * 0.5);
     if (stage) {
       stage.style.width = cssW.toFixed(2) + "px";
@@ -1220,9 +1538,19 @@
       stage.style.setProperty("--hud-gutter", gutter.toFixed(1) + "px");
       stage.classList.toggle("wide-hud", !portrait && gutter >= 56);
     }
+    if (menuUp) {
+      try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (err) { /* ignore */ }
+    } else {
+      tryOrientationLock(mode === "cliffs" ? "portrait" : "landscape", portrait);
+    }
+  }
+  // Ask the browser / WebView to turn the screen for us where it is allowed (native app, or a
+  // fullscreen web page). Usually refused elsewhere; the turn-your-device prompt covers that.
+  function tryOrientationLock(want, portrait) {
     try {
-      if (screen.orientation && screen.orientation.lock && (isNativeApp() || portrait)) {
-        screen.orientation.lock("landscape").catch(() => {});
+      const wrong = (want === "portrait") !== portrait;
+      if (screen.orientation && screen.orientation.lock && (isNativeApp() || document.fullscreenElement || wrong)) {
+        screen.orientation.lock(want).catch(() => {});
       }
     } catch (err) { /* not allowed until fullscreen */ }
   }
@@ -1251,14 +1579,16 @@
     refreshHapticsButton();
   }
   function refreshMuteButtons() {
-    const label = muted ? "SOUND OFF" : "SOUND ON";
-    ["btn-mute", "btn-pause-mute"].forEach((id) => {
-      const btn = document.getElementById(id);
-      if (!btn) return;
-      btn.textContent = label;
-      if (muted) btn.classList.add("muted");
-      else btn.classList.remove("muted");
-    });
+    const speaker = document.getElementById("btn-mute");
+    if (speaker) {
+      speaker.classList.toggle("muted", muted);
+      speaker.setAttribute("aria-label", muted ? "Sound off" : "Sound on");
+    }
+    const pauseMute = document.getElementById("btn-pause-mute");
+    if (pauseMute) {
+      pauseMute.textContent = muted ? "SOUND OFF" : "SOUND ON";
+      pauseMute.classList.toggle("muted", muted);
+    }
     const playMute = document.getElementById("btn-play-mute");
     if (playMute) {
       playMute.textContent = muted ? "✕" : "♪";
@@ -1294,8 +1624,9 @@
       if (!btn) continue;
       const open = i <= cap;
       btn.disabled = !open;
-      btn.textContent = open ? ERA_LABEL[i] : ERA_LABEL[i].replace(/·.*/, "·  LOCKED");
+      btn.textContent = open ? ERA_LABEL[i] + (medals[i] ? "   " + medalStars(medals[i]) : "") : ERA_LABEL[i].replace(/·.*/, "·  LOCKED");
     }
+
   }
 
   function resetPlayer(x) {
@@ -1450,6 +1781,8 @@
     opts = opts || {};
     const savedLives = clamp(player.lives > 0 ? player.lives : maxLives, 1, maxLives);
     era = opts.era || 1;
+    rental = null;
+    coins.length = 0;
     clearWorld();
     ROH.applyEra(era, eraBag());
     plantHoleSign();
@@ -1482,10 +1815,39 @@
     lastDrawCamX = 0;
     lastDrawCamY = 0;
     lifeDamaged = false;
+    eraLifeLost = false;
   }
 
   function announce(text, t) {
     banner = { text, t: t || 110, kind: null };
+  }
+
+  // One-line coaching the first time a mechanic matters. Waits if another tip is up.
+  function showTip(id, text) {
+    if (tipsSeen[id] || mode !== "play" || tip.t > 0) return false;
+    tipsSeen[id] = 1;
+    tip = { text, t: 240 };
+    persistSave();
+    return true;
+  }
+
+  function touchWords() {
+    return playTouchOn || isTouchHud();
+  }
+
+  function medalStars(m) {
+    m = m || 0;
+    return (m & 1 ? "\u2605" : "\u2606") + (m & 2 ? "\u2605" : "\u2606") + (m & 4 ? "\u2605" : "\u2606");
+  }
+
+  function awardMedals(e) {
+    const m = 1 | (!lifeDamaged ? 2 : 0) | (!eraLifeLost ? 4 : 0);
+    const before = medals[era] || 0;
+    const after = before | m;
+    if (after === before) return;
+    medals[era] = after;
+    persistSave();
+    floatText(e.x, e.y - e.h - 50, "MEDALS  " + medalStars(after), "#ffe27a");
   }
 
   function bumpShake(n, dir) {
@@ -2491,6 +2853,9 @@
       return;
     }
     let chipped = false;
+    if (!player.blocking && dmg > 0) {
+      showTip("parry", touchWords() ? "HOLD G TO BLOCK  \u00b7  TAP IT JUST BEFORE A HIT TO PARRY" : "L / C GUARD  \u00b7  TAP IT JUST BEFORE A HIT TO PARRY");
+    }
     if (player.blocking) {
       const fromFront = (srcX - player.x) * player.facing >= 0;
       if (fromFront && player.blockT > 0 && player.blockT <= d.parry) {
@@ -2559,7 +2924,9 @@
   }
 
   function loseLife() {
+    if (rental) endRental("silent");
     if (horse) dumpHorse({ silent: true });
+    eraLifeLost = true;
     player.lives -= 1;
     persistSave();
     player.deadT = 70;
@@ -2570,13 +2937,7 @@
     announce("THE TETHER FRAYS", 70);
     if (player.lives <= 0) {
       persistSave();
-      setTimeout(() => {
-        if (mode === "play") {
-          mode = "dead";
-          fillScoreScreens();
-          show(screens.dead);
-        }
-      }, 900);
+      /* updatePlayer shows the dead screen when deadT runs out, so a pause cannot skip it */
     }
   }
 
@@ -2677,7 +3038,8 @@
       horse.mountMax = HUEY_MOUNT_UP;
       horse.y = HUEY_HOVER - 80;
     }
-    announce(era === 7 ? "HULL DOWN" : era === 6 ? "HUEY UP" : era === 5 ? "VICKERS UP" : era === 4 ? "LIMBER UP" : era === 3 ? "THE IRON ROAD" : era === 2 ? "THE WHITE ROAD" : "THE STEED", 70);
+    const mk = mountKind();
+    if (!horse.rental) announce(mk === 7 ? "HULL DOWN" : mk === 6 ? "HUEY UP" : mk === 5 ? "VICKERS UP" : mk === 4 ? "LIMBER UP" : mk === 3 ? "THE IRON ROAD" : mk === 2 ? "THE WHITE ROAD" : "THE STEED", 70);
     return true;
   }
 
@@ -2750,7 +3112,8 @@
     sparkBurst(player.x, player.y - 18, 22, true);
     coverBurst(player.x, player.y - 10, 1);
     bumpShake(16);
-    announce(era === 7 ? "HULL LOST" : era === 5 ? "THE JEEP BURNS" : era === 4 ? "THE LIMBER SPLITS" : "THE STEED FALLS", 80);
+    const wk = mountKind();
+    announce(wk === 7 ? "HULL LOST" : wk === 5 ? "THE JEEP BURNS" : wk === 4 ? "THE LIMBER SPLITS" : "THE STEED FALLS", 80);
     floatText(player.x, player.y - 56, "ON FOOT", "#ffe27a");
   }
 
@@ -3134,6 +3497,9 @@
   }
 
   function startAttack(kind, combo) {
+    if (kind === "light" && combo === 2) {
+      showTip("mega", touchWords() ? "NOW HEAVY  \u00b7  LIGHT, LIGHT, HEAVY = MEGA" : "NOW K / X  \u00b7  LIGHT, LIGHT, HEAVY = MEGA");
+    }
     if (!wantLeft() && !wantRight()) faceNearest();
     player.attacking = true;
     player.kind = kind;
@@ -3241,6 +3607,12 @@
         e.aimCue = false;
         continue;
       }
+      if (e.aim && e.state === "flash" && !e.tipSeen) {
+        e.tipSeen = true;
+        if (isGoldAim(e.aim)) showTip("aimGold", "GOLD LINE  \u00b7  JUMP OVER IT");
+        else if (firearmEra()) showTip("aimRedDuck", "RED LINE  \u00b7  DUCK UNDER IT");
+        else showTip("aimRed", "RED LINE  \u00b7  ROLL THROUGH IT");
+      }
       const late = isAimLate(e);
       if (late && !e.aimCue) {
         e.aimCue = true;
@@ -3285,6 +3657,11 @@
   }
 
   window.addEventListener("keydown", (e) => {
+    if (rotHeld && (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space")) {
+      e.preventDefault();
+      rotRelease(true);
+      return;
+    }
     if (e.target && e.target.closest && e.target.closest("input, textarea")) return;
     if (mode === "cliffs") {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
@@ -3303,7 +3680,7 @@
       return;
     }
     if (!keys.has(e.code)) {
-      if (e.code === "F3" || e.code === "Backquote") {
+      if ((e.code === "F3" || e.code === "Backquote") && devTools()) {
         e.preventDefault();
         toggleRpgDebug();
       }
@@ -3453,13 +3830,36 @@
     root.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
+  let playTouchOn = false;
+  let playTouchSig = "";
+  function refreshPlayTouchIfChanged() {
+    const lit = !!(horse && (horse.mounted || (horse.hp || 0) >= horse.maxHp));
+    const charge = horse && horse.maxHp ? Math.round(((horse.hp || 0) / horse.maxHp) * 10) : -1;
+    const sig = mode + "|" + lit + "|" + charge + "|" + !!(horse && horse.mounted) + "|" + keysOn + "|" + era + "|" + (scene || "") + "|" + isTouchHud();
+    if (sig === playTouchSig) return;
+    playTouchSig = sig;
+    refreshPlayTouch();
+  }
+
   function refreshPlayTouch() {
     const st = document.getElementById("stage");
     if (st) st.classList.toggle("play-touch", mode === "play" || mode === "intro" || mode === "pause");
+    if (st) st.classList.toggle("wpn-armed", !!armedWeapon());
+    playTouchOn = !!(st && st.classList.contains("play-touch"));
     const mountBtn = document.querySelector(".atk-pad [data-act='mount']");
     if (mountBtn) {
-      const lit = !!(horse && (horse.mounted || (horse.hp || 0) >= horse.maxHp));
-      mountBtn.classList.toggle("ready", lit);
+      const riding = !!(horse && horse.mounted);
+      const full = !!(horse && !riding && (horse.hp || 0) >= horse.maxHp);
+      mountBtn.classList.toggle("ready", full);
+      mountBtn.classList.toggle("riding", riding);
+      mountBtn.classList.toggle("none", !horse);
+      const fill = horse && horse.maxHp ? Math.max(0, Math.min(1, (horse.hp || 0) / horse.maxHp)) : 0;
+      mountBtn.style.setProperty("--charge", Math.round(fill * 100) + "%");
+      const name = mountName(horse ? mountKind() : era);
+      const word = riding ? (horse.kind === 6 ? "BAIL" : "EXIT") : name;
+      const label = mountBtn.querySelector(".mount-word");
+      if (label && label.textContent !== word) label.textContent = word;
+      mountBtn.setAttribute("aria-label", riding ? (horse.kind === 6 ? "Bail out" : "Dismount") : (full ? "Call the " + name.toLowerCase() : name.toLowerCase() + " charging"));
     }
     refreshKeys();
   }
@@ -3482,7 +3882,11 @@
     const line = document.querySelector("#keys p");
     if (line) {
       const down = firearmEra() ? "DUCK" : "ROLL";
-      line.innerHTML = "<b>A D</b> MOVE <b>W</b> JUMP <b>S</b> " + down + " <b>J</b> LIGHT <b>K</b> HEAVY <b>L</b> GUARD <b>SPACE</b> MOUNT <b>ESC</b> PAUSE";
+      const html = "<b>A D</b> MOVE <b>W</b> JUMP <b>S</b> " + down + " <b>J</b> LIGHT <b>K</b> HEAVY <b>L</b> GUARD <b>SPACE</b> MOUNT <b>ESC</b> PAUSE";
+      if (line.dataset.down !== down) {
+        line.innerHTML = html;
+        line.dataset.down = down;
+      }
     }
     const duckWord = firearmEra() ? "Duck" : "Roll";
     document.querySelectorAll(".move-pad [data-act='roll'], .move-pad [data-act='roll-left'], .move-pad [data-act='roll-right']").forEach((btn) => {
@@ -3521,6 +3925,7 @@
   }
 
   function toggleRpgDebug() {
+    if (!devTools()) { rpgDebugOn = false; return; }
     rpgDebugOn = !rpgDebugOn;
     refreshRpgDebug();
   }
@@ -3650,16 +4055,117 @@
   }
   function togglePause() {
     if (mode === "intro") { skipIntro(); return; }
+    if (mode === "continue") { if (shopOpen()) closeShop(); else holdContinue(); return; }
     if (mode === "warp" || mode === "bind") return;
     if (mode === "pause" || cliffsHeld) resumePlay();
     else pausePlay();
   }
   function autoPause() {
+    if (mode === "continue") holdContinue(true);
     if (mode === "play" || (mode === "cliffs" && !cliffsHeld)) {
       autoPaused = true;
       pausePlay();
     }
     if (actx && actx.state === "running") actx.suspend().catch(() => {});
+  }
+
+  // ---------- turn-your-device guard ----------
+  // Ground eras and menus are landscape; the 1940 Spitfire sortie is portrait. On phones (touch, short
+  // side under ROT_SHORT_MAX css px) a section held the wrong way round waits under a prompt. Tablets
+  // where both orientations fit, and desktops (no touch), never see it. PLAY ANYWAY always works because
+  // both layouts stay playable (the stage rotates for landscape; the flight shrinks to a column).
+  const ROT_SHORT_MAX = 700;
+  const ROT_COUNT = 90; // 1.5 s: 3-2-1 after the screen is the right way round
+  let rotHeld = false;
+  let rotWant = "";
+  let rotCount = 0;
+  let rotPending = null;
+  let rotCliffsPaused = false;
+  const rotSkip = {};
+  function isTouchDevice() {
+    return (navigator.maxTouchPoints || 0) > 0 || !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  }
+  function rotEligible() {
+    if (!isTouchDevice()) return false;
+    const { w, h } = viewportSize();
+    return Math.min(w, h) < ROT_SHORT_MAX;
+  }
+  function isPortraitView() { const { w, h } = viewportSize(); return h > w; }
+  function rotWantNow() { return rotPending || mode === "cliffs" ? "portrait" : "landscape"; }
+  function rotNeeds(want) {
+    return rotEligible() && !rotSkip[want] && (want === "portrait") !== isPortraitView();
+  }
+  function rotGuardMode() {
+    if (screens.pause && screens.pause.classList.contains("active")) return false;
+    if (shopOpen()) return false;
+    return mode === "play" || mode === "intro" || mode === "continue" || mode === "cliffs";
+  }
+  function rotScreen() { return document.getElementById("rot-screen"); }
+  function paintRot() {
+    const el = rotScreen();
+    if (!el) return;
+    const up = rotWant === "portrait";
+    el.classList.toggle("want-portrait", up);
+    el.classList.toggle("want-landscape", !up);
+    el.classList.toggle("counting", rotCount > 0);
+    const t = document.getElementById("rot-title");
+    const sub = document.getElementById("rot-sub");
+    const cnt = document.getElementById("rot-count");
+    if (t) t.textContent = rotCount > 0 ? "GET READY" : "TURN YOUR DEVICE";
+    if (sub) sub.textContent = rotCount > 0 ? "Tap to start now" : (up ? "The Battle of Britain flies upright. Hold your phone tall." : "The ground war plays sideways. Turn your phone on its side.");
+    if (cnt) cnt.textContent = rotCount > 0 ? String(Math.ceil(rotCount / (ROT_COUNT / 3))) : "";
+  }
+  function holdRot(want, pending) {
+    rotWant = want;
+    if (pending) rotPending = pending;
+    rotCount = 0;
+    if (!rotHeld) {
+      rotHeld = true;
+      if (mode === "cliffs" && !rotPending && window.ROHCliffs && window.ROHCliffs.state && window.ROHCliffs.state().active) {
+        window.ROHCliffs.pause();
+        rotCliffsPaused = true;
+      }
+      keys.clear();
+    }
+    const el = rotScreen();
+    if (el) { el.hidden = false; el.classList.add("active"); }
+    paintRot();
+  }
+  function rotRelease(skip) {
+    if (!rotHeld) return;
+    if (skip) rotSkip[rotWant] = true;
+    rotHeld = false;
+    rotCount = 0;
+    const el = rotScreen();
+    if (el) { el.classList.remove("active", "counting"); el.hidden = true; }
+    keys.clear();
+    const go = rotPending;
+    rotPending = null;
+    if (go) go();
+    if (rotCliffsPaused) {
+      rotCliffsPaused = false;
+      if (mode === "cliffs" && !cliffsHeld && window.ROHCliffs) window.ROHCliffs.resume();
+    }
+    layoutStage();
+  }
+  // Called every fixed tick. Returns true while gameplay must stay frozen.
+  function rotGuard() {
+    if (!rotHeld) {
+      if (rotGuardMode() && rotNeeds(rotWantNow())) holdRot(rotWantNow());
+      return rotHeld;
+    }
+    if (!rotGuardMode() && !rotPending) { rotRelease(false); return false; }
+    const want = rotWantNow();
+    if (want !== rotWant) { rotWant = want; rotCount = 0; paintRot(); }
+    if (rotNeeds(want)) {
+      if (rotCount) { rotCount = 0; paintRot(); }
+      return true;
+    }
+    if (!rotCount) { rotCount = ROT_COUNT; paintRot(); return true; }
+    rotCount--;
+    if (rotCount % (ROT_COUNT / 3) === 0) paintRot();
+    if (rotCount <= 0) { rotRelease(false); return false; }
+    return true;
   }
 
   function eraBanner(n) {
@@ -3759,6 +4265,8 @@
       window.ROHCliffs.unload();
     }
     scene = "ground";
+    if (rotPending) { rotPending = null; }
+    setTimeout(layoutStage, 0);
   }
 
   function openCliffs(opts) {
@@ -3779,15 +4287,26 @@
     cliffsCleared = false;
     era = 5;
     scene = "flight";
+    rental = null;
     if (!opts.keepLives) {
       const d = diffCfg();
       maxLives = d.cap;
       player.lives = d.lives;
       score = 0;
       scoreSaved = false;
+      runStartedAt = Date.now();
+      runKills = 0;
+      runBosses = 0;
+      runStartEra = 5;
+      newRunEconomy();
     } else if (opts.freshScore) {
       score = 0;
       scoreSaved = false;
+      runStartedAt = Date.now();
+      runKills = 0;
+      runBosses = 0;
+      runStartEra = 5;
+      newRunEconomy();
     }
     mode = "cliffs";
     keys.clear();
@@ -3796,7 +4315,10 @@
     tap.jump = false;
     tap.roll = false;
     tap.mount = false;
-    if (window.ROHCliffs) window.ROHCliffs.start({ lives: player.lives, muted: muted });
+    layoutStage();
+    const launch = () => { if (mode === "cliffs" && window.ROHCliffs) window.ROHCliffs.start({ lives: player.lives, muted: muted }); };
+    if (rotNeeds("portrait")) holdRot("portrait", launch);
+    else launch();
   }
 
   function gotoFlight(opts) {
@@ -3845,11 +4367,9 @@
     era = 5;
     if (opts.airScore) addScore(opts.airScore);
     player.lives = 0;
-    mode = "dead";
     persistSave();
-    fillScoreScreens();
     hideAllPlay();
-    show(screens.dead);
+    enterContinue("flight");
   }
 
   function begin(playIntro, startEra) {
@@ -3872,10 +4392,14 @@
     score = 0;
     scoreSaved = false;
     runStartedAt = Date.now();
+    runKills = 0;
+    runBosses = 0;
+    newRunEconomy();
     const d = diffCfg();
     maxLives = d.cap;
     player.lives = d.lives;
     const n = startEra || (playIntro ? 1 : (era || 1));
+    runStartEra = n;
     const land = () => {
       if (n === 5) cliffsCleared = true;
       resetLevel({ era: n });
@@ -3965,7 +4489,11 @@
   }
 
   function handleBack() {
+    if (window.ROHWings && window.ROHWings.back()) return true;
     if (dailyBoxOpen()) return true;
+    if (shopOpen()) { closeShop(); return true; }
+    if (screens.profile && screens.profile.classList.contains("active")) { hide(screens.profile); maybeClaimDaily(); return true; }
+    if (mode === "continue") { holdContinue(); return true; }
     if (screens.how && screens.how.classList.contains("active")) { hide(screens.how); maybeClaimDaily(); return true; }
     if (screens.diff && screens.diff.classList.contains("active")) { hide(screens.diff); maybeClaimDaily(); return true; }
     if (screens.eras && screens.eras.classList.contains("active")) { hide(screens.eras); maybeClaimDaily(); return true; }
@@ -3997,8 +4525,48 @@
     show(screens.diff);
   });
   document.getElementById("btn-how").addEventListener("click", () => show(screens.how));
+  const HOW_GATES = [
+    { need: 5, test: /Era V opens|Those are the same lives|Clear the coast/ },
+    { need: 6, test: /Era VI |Light is the M16|Call the Huey|Troops fire up|jump clear before it burns|^\s*Duck the red aim line\.\s*$/ },
+    { need: 7, test: /Era VII is today/ },
+  ];
+  function refreshHow(capOverride) {
+    const cap = capOverride || eraCap();
+    const hint = document.querySelector("#how-screen .hint");
+    if (hint) {
+      if (hint.dataset.full == null) hint.dataset.full = hint.textContent;
+      const parts = hint.dataset.full.match(/[^.]+\.(\s+|$)/g) || [hint.dataset.full];
+      hint.textContent = parts.filter((s) => !HOW_GATES.some((gt) => cap < gt.need && gt.test.test(s))).join("").trim();
+    }
+    const mountDd = document.querySelector("#how-screen [data-how='mount'] dd");
+    if (mountDd) {
+      if (mountDd.dataset.full == null) mountDd.dataset.full = mountDd.textContent;
+      const parts = mountDd.dataset.full.match(/[^.]+\.(\s+|$)|[^.]+$/g) || [mountDd.dataset.full];
+      mountDd.textContent = parts.filter((s) => {
+        if (cap < 5 && /Era V |SAS jeep|Vickers/.test(s)) return false;
+        if (cap < 6 && /Era VI |Huey|minigun|rockets|troops fire|Bail out|gold tear|Jurassic/.test(s)) return false;
+        return true;
+      }).join("").trim();
+    }
+    const flight = document.querySelector("#how-screen [data-how='flight']");
+    if (flight) flight.hidden = cap < 5;
+  }
+  const howBtn = document.getElementById("btn-how");
+  if (howBtn) howBtn.addEventListener("click", () => refreshHow());
   document.getElementById("btn-how-close").addEventListener("click", () => { hide(screens.how); maybeClaimDaily(); });
-  document.getElementById("btn-board").addEventListener("click", () => { renderBoard(); show(screens.board); });
+  (function () {
+    const el = document.getElementById("rot-screen");
+    if (el) el.addEventListener("click", (e) => { if (rotHeld && rotCount > 0) { e.stopPropagation(); rotRelease(false); } });
+    const skip = document.getElementById("btn-rot-skip");
+    if (skip) skip.addEventListener("click", (e) => { e.stopPropagation(); rotRelease(true); });
+  })();
+  document.getElementById("btn-board").addEventListener("click", () => { renderBoard({ period: "week", pure: true, difficulty: "" }); show(screens.board); });
+  document.querySelectorAll("#board-screen [data-period]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); renderBoard({ period: b.dataset.period }); }));
+  document.querySelectorAll("#board-screen [data-pure]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); renderBoard({ pure: b.dataset.pure === "1" }); }));
+  (function () {
+    const sel = document.getElementById("board-diff");
+    if (sel) sel.addEventListener("change", () => renderBoard({ difficulty: sel.value }));
+  })();
   document.getElementById("btn-board-close").addEventListener("click", () => { hide(screens.board); maybeClaimDaily(); });
   const shareBtn = document.getElementById("btn-share");
   if (shareBtn) shareBtn.addEventListener("click", () => { sharePlayStore(); });
@@ -4035,13 +4603,65 @@
       }
       submitScore(input && input.value).then((ok) => {
         if (btn) {
-          btn.textContent = ok ? "SAVED" : "TRY AGAIN";
+          btn.textContent = ok ? "SAVED" : (score <= 0 ? "NO SCORE YET" : "TRY AGAIN");
           btn.disabled = false;
         }
       });
     });
   }
+  const flightBomb = document.getElementById("btn-flight-bomb");
+  if (flightBomb) flightBomb.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (mode === "cliffs" && !cliffsHeld && window.ROHCliffs && window.ROHCliffs.bomb) {
+      window.ROHCliffs.bomb();
+      haptic(14);
+    }
+  });
+  const flightPause = document.getElementById("btn-flight-pause");
+  if (flightPause) flightPause.addEventListener("click", () => { if (mode === "cliffs") togglePause(); });
+  const boardReport = document.getElementById("board-report");
+  if (boardReport) boardReport.addEventListener("click", (e) => {
+    if (isNativeApp()) {
+      e.preventDefault();
+      window.location.href = boardReport.getAttribute("href");
+    }
+  });
+  ["btn-dead-share", "btn-win-share"].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) b.addEventListener("click", () => { shareScore(b); });
+  });
   bindScoreForm("dead-form", "dead-name");
+  const onClick = (id, fn) => { const n = document.getElementById(id); if (n) n.addEventListener("click", fn); };
+  onClick("btn-shop", () => { hideDailyToast(); openShop("title"); });
+  onClick("btn-profile", () => { hideDailyToast(); openProfile(); });
+  onClick("btn-pause-shop", () => openShop("pause"));
+  onClick("btn-dead-shop", () => openShop("dead"));
+  onClick("btn-cont-shop", () => openShop("continue", (credits | 0) < contCost() ? "credits" : shopTab));
+  onClick("btn-cont-go", (e) => { e.stopPropagation(); doContinue(); });
+  onClick("btn-cont-skip", (e) => { e.stopPropagation(); giveUpContinue(); });
+  onClick("btn-shop-close", () => closeShop());
+  onClick("btn-profile-close", () => { hide(screens.profile); maybeClaimDaily(); });
+  if (screens.cont) screens.cont.addEventListener("click", (e) => {
+    if (contHeld && !(e.target && e.target.closest && e.target.closest("button"))) holdContinue(false);
+  });
+  document.querySelectorAll(".shop-tab").forEach((t) => t.addEventListener("click", () => {
+    shopTab = t.getAttribute("data-tab") || "credits";
+    shopMsg("");
+    renderShop();
+  }));
+  const profileForm = document.getElementById("profile-form");
+  if (profileForm) profileForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("profile-name");
+    saveProfileName(inp && inp.value);
+  });
+  for (const id of ["dead-name", "win-name"]) {
+    const n = document.getElementById(id);
+    if (n) n.addEventListener("input", () => { n.dataset.auto = "0"; });
+  }
+  if (window.ROHBilling) {
+    window.ROHBilling.onGrant((pack) => onPackGranted(pack));
+  }
   bindScoreForm("win-form", "win-name");
   if (window.ROHCliffs) {
     window.ROHCliffs.onDesert = landFromCliffs;
@@ -4113,6 +4733,9 @@
       player.vx *= 0.8;
       player.x += player.vx;
       if (player.deadT === 0 && player.lives > 0) respawn();
+      else if (player.deadT === 0 && player.lives <= 0 && mode === "play") {
+        enterContinue("ground");
+      }
       return;
     }
 
@@ -4193,10 +4816,12 @@
       if (consumeTap("heavy")) {
         player.blocking = false;
         player.blockT = 0;
-        queueStrike("heavy");
+        if (weaponReady()) wpnTrigger = true;
+        else queueStrike("heavy");
       }
     }
     tickQueuedStrike();
+    tickWeapon(canAct);
 
     if (player.attacking) {
       const spec = currentSpec();
@@ -4231,7 +4856,7 @@
       moving = true;
     } else if (!player.blocking && !attackingLocked && player.hurtT === 0) {
       const spd = (mounted
-        ? (player.attacking ? 1.05 : (era === 7 ? 1.35 : era === 6 ? 2.85 : era === 5 ? 4.15 : era === 4 ? 2.2 : era === 3 ? 2.45 : 3.55))
+        ? (player.attacking ? 1.05 : (mountKind() === 7 ? 1.35 : mountKind() === 6 ? 2.85 : mountKind() === 5 ? 4.15 : mountKind() === 4 ? 2.2 : mountKind() === 3 ? 2.45 : 3.55))
         : (player.attacking ? 0.7 : 2.15)) * (player.ducking ? 0.42 : 1);
       const left = wantLeft() && !wantRight();
       const right = wantRight() && !wantLeft();
@@ -4584,10 +5209,14 @@
     const xpGot = ROH.onEnemyDeath(progress, e, difficulty, era);
     if (xpGot && xpGot.gained > 0) floatText(e.x, e.y - e.h - 32, "+" + xpGot.gained + " XP", "#c9a227");
     chargeFromKill(e);
+    runKills += 1;
+    stats.kills += 1;
+    dropCreditsFrom(e);
     if (e.type === "elephant") {
       elephantCleared = true;
       lock = null;
       announce("THE BEAST FALLS", 120);
+      slowmo = 450;
       flags[1].on = true;
       checkpoint = flags[1].x;
       sfx("checkpoint");
@@ -4595,10 +5224,16 @@
       sparkBurst(e.x, e.y - 28, 28, true);
     }
     if (ROH.isBoss(e.type)) {
+      runBosses += 1;
+      stats.bosses += 1;
       bossCleared = true;
+      slowmo = 650;
+      haptic([30, 40, 60]);
+      awardMedals(e);
       lock = null;
       doorOpen = true;
       placeExitDoor(Math.max(e.x + 140, player.x + 170));
+      if (ROH.musicSting) ROH.musicSting("clear", era);
       announce(e.type === "fracture" ? "THE RIFT STILLS" : e.type === "cadre" ? "SEAL VI" : (e.type === "colonel" || e.type === "rex") ? "SEAL V" : e.type === "powder" ? "SEAL IV" : e.type === "baron" ? "SEAL III" : e.type === "centurion" ? "SEAL II" : "STONE REMEMBERS", 130);
       sfx("win");
       if (!lifeDamaged) {
@@ -5569,7 +6204,8 @@
       if (s.fresh) s.fresh = false;
       const prevX = s.x;
       if (!born) {
-        s.vy += s.type === "stone" ? 0.18 : s.type === "javelin" ? 0.12 : s.type === "bolt" ? 0.04 : 0;
+        s.vy += s.grav ? s.grav : s.type === "stone" ? 0.18 : s.type === "javelin" ? 0.12 : s.type === "bolt" ? 0.04 : 0;
+        if (s.type === "flame") { s.age = (s.age || 0) + 1; s.max = s.max || s.life + s.age; s.vx *= 0.95; s.vy -= 0.02; }
         s.x += s.vx || 0;
         s.y += s.vy || 0;
         if (s.vx && ((s.vx > 0 && s.x > camX + VW + 16) || (s.vx < 0 && s.x < camX - 16))) {
@@ -5646,18 +6282,23 @@
           const splash = boom && Math.abs(e.x - s.x) < boom && Math.abs(e.y - e.h * 0.45 - s.y) < boom * 0.65;
           if (!direct && !splash) continue;
           if (!direct && shotHitsCover(s.x, e.x, e.y - 16)) continue;
+          if (s.pierce) {
+            s.hitIds = s.hitIds || [];
+            if (s.hitIds.indexOf(e) >= 0) continue;
+            s.hitIds.push(e);
+          }
           const dmg = direct ? s.dmg : Math.ceil(s.dmg * 0.4);
           e.hp -= dmg;
           e.hurtT = 12;
           e.vx = (s.vx > 0 ? 1 : -1) * (boom ? 4.2 : 3.2);
           sparkBurst(s.x, s.y, boom ? 16 : 10, true);
           bloodBurst(direct ? s.x : e.x, direct ? s.y : e.y - e.h * 0.4, s.vx > 0 ? 1 : -1, 10, e.hp <= 0);
-          floatText(e.x, e.y - e.h - 4, "-" + dmg, "#d23a3a");
-          sfx("hit");
-          hitstop = Math.max(hitstop, boom ? 6 : 4);
+          if (s.type !== "flame" || e.hp <= 0) floatText(e.x, e.y - e.h - 4, "-" + dmg, "#d23a3a");
+          if (s.type !== "flame") { sfx("hit"); hitstop = Math.max(hitstop, boom ? 6 : 4); }
+          else e.vx *= 0.3;
           hit = true;
           if (e.hp <= 0) killEnemy(e);
-          if (!boom) break;
+          if (!boom && !(s.pierce && s.hitIds.length <= s.pierce)) break;
         }
         if (!hit && era === 4) {
           for (const c of cannons) {
@@ -5674,7 +6315,7 @@
             if (!boom) break;
           }
         }
-        if (hit) {
+        if (hit && !(s.pierce && s.hitIds && s.hitIds.length <= s.pierce)) {
           s.dead = true;
           if (boom) bumpShake(10);
         }
@@ -5690,6 +6331,810 @@
     for (let i = shots.length - 1; i >= 0; i--) if (shots[i].dead) shots.splice(i, 1);
   }
 
+  // ===================== Credits, shop, continues, profile =====================
+  function freshStats() {
+    return { kills: 0, bosses: 0, eras: 0, runs: 0, deaths: 0, continues: 0, earned: 0, spent: 0, bought: 0, playMs: 0, best: { easy: 0, medium: 0, hard: 0, insane: 0 } };
+  }
+  function loadStats(s) {
+    const out = freshStats();
+    if (!s || typeof s !== "object") return out;
+    for (const k of Object.keys(out)) {
+      if (k === "best") continue;
+      const n = Number(s[k]);
+      if (Number.isFinite(n) && n >= 0) out[k] = Math.floor(n);
+    }
+    if (s.best && typeof s.best === "object") {
+      for (const d of Object.keys(out.best)) {
+        const n = Number(s.best[d]);
+        if (Number.isFinite(n) && n >= 0) out.best[d] = Math.floor(n);
+      }
+    }
+    return out;
+  }
+  function loadAmmo(a) {
+    const out = {};
+    if (!a || typeof a !== "object") return out;
+    for (const w of ROH.SHOP_WEAPONS) {
+      const n = parseInt(a[w.id], 10) || 0;
+      if (n > 0) out[w.id] = Math.min(9999, n);
+    }
+    return out;
+  }
+
+  function addCredits(n, x, y) {
+    n = n | 0;
+    if (n <= 0) return;
+    credits = (credits | 0) + n;
+    stats.earned += n;
+    if (x != null) floatText(x, y, "+" + n + " CR", "#ffe27a");
+    refreshCredits();
+  }
+  function spendCredits(n) {
+    n = n | 0;
+    if (n <= 0) return true;
+    if ((credits | 0) < n) return false;
+    credits = (credits | 0) - n;
+    stats.spent += n;
+    refreshCredits();
+    return true;
+  }
+
+  // ---------- coin drops ----------
+  const MID_FOES = ["elephant", "knight", "gate", "mgnest", "armorcar", "hunter", "ifv"];
+  function dropKind(e) {
+    if (ROH.isBoss(e.type)) return "boss";
+    if (MID_FOES.indexOf(e.type) >= 0 || ROH.isSpecial(e.type)) return "mid";
+    return "normal";
+  }
+  function spawnCoins(x, y, total) {
+    if (total <= 0) return;
+    // Bosses burst into several coins worth the purse between them.
+    const n = Math.min(10, total);
+    let left = total;
+    for (let i = 0; i < n; i++) {
+      const v = i === n - 1 ? left : Math.max(1, Math.round(total / n));
+      left -= v;
+      coins.push({ x: x + rand(-6, 6), y: y - 8, vx: rand(-1.6, 1.6) + (n > 1 ? (i - n / 2) * 0.25 : 0), vy: -rand(2.6, 4.4), v, life: ECON.coinLifeFrames, spin: rand(0, 6), landed: false, magnet: false, delay: 14 + i * 2 });
+      if (left <= 0) break;
+    }
+  }
+  function dropCreditsFrom(e) {
+    const kind = dropKind(e);
+    const total = ROH.rollDrop(kind);
+    if (total > 0) spawnCoins(e.x, e.y - (e.h || 30) * 0.5, total);
+  }
+  function updateCoins() {
+    for (const c of coins) {
+      if (c.taken) continue;
+      c.life--;
+      c.spin += 0.25;
+      if (c.delay > 0) c.delay--;
+      const dx = player.x - c.x;
+      const dy = (player.y - 22) - c.y;
+      const d2 = dx * dx + dy * dy;
+      if (!c.magnet && c.delay <= 0 && player.deadT === 0 && d2 < ECON.magnetPx * ECON.magnetPx) c.magnet = true;
+      if (c.magnet) {
+        const d = Math.max(0.001, Math.sqrt(d2));
+        c.msp = Math.min(11, (c.msp || 2.2) + 0.45);
+        const stepLen = Math.min(d, c.msp);
+        c.x += (dx / d) * stepLen;
+        c.y += (dy / d) * stepLen;
+        if (d - stepLen < 12) {
+          c.taken = true;
+          addCredits(c.v);
+          floatText(c.x, c.y - 10, "+" + c.v, "#ffe27a");
+          sparkBurst(c.x, c.y, c.v > 1 ? 10 : 5, true);
+          sfx("coin");
+          if (c.v >= 5) haptic(8);
+        }
+      } else {
+        c.vy += 0.22;
+        c.x += c.vx;
+        c.y += c.vy;
+        const fl = floorY(c.x) - 5;
+        if (c.y >= fl) {
+          if (holeAt(c.x) || overPit(c.x, 0)) {
+            if (c.y > GROUND + 40) c.life = 0;
+          } else {
+            c.y = fl;
+            if (Math.abs(c.vy) > 1.2) { c.vy *= -0.45; spawnDust(c.x, fl + 4, 1); }
+            else c.vy = 0;
+            c.vx *= 0.82;
+            c.landed = true;
+          }
+        }
+      }
+      if (c.life <= 0) c.taken = true;
+    }
+    for (let i = coins.length - 1; i >= 0; i--) if (coins[i].taken) coins.splice(i, 1);
+  }
+  function drawCoins() {
+    for (const c of coins) {
+      if (c.taken) continue;
+      if (c.life < 120 && time % 8 < 4) continue;
+      const x = Math.round(c.x - camX);
+      const y = Math.round(c.y);
+      if (x < -10 || x > VW + 10) continue;
+      const big = c.v >= 5;
+      const r = big ? 5 : 3.5;
+      const w = Math.max(0.6, Math.abs(Math.cos(c.spin))) * r;
+      ctx.save();
+      if (!perfLow) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = "rgba(255,226,122,0.28)";
+        ctx.beginPath();
+        ctx.arc(x, y, r + 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+      }
+      ctx.fillStyle = "#8a6a1c";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 0.6, w, r, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffe27a";
+      ctx.beginPath();
+      ctx.ellipse(x, y, w * 0.86, r * 0.86, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (w > r * 0.5) {
+        ctx.fillStyle = "#c9a227";
+        ctx.fillRect(x - 0.5, y - r * 0.5, 1, r);
+      }
+      ctx.restore();
+    }
+  }
+
+  // ---------- arcade continue ----------
+  function contCost() { return ROH.continueCost(contUsed); }
+  function contScreenOn() { return !!(screens.cont && screens.cont.classList.contains("active")); }
+  function shopOpen() { return !!(screens.shop && screens.shop.classList.contains("active")); }
+  function enterContinue(from) {
+    contFrom = from || "ground";
+    contT = ECON.continueSecs * 60;
+    contHeld = false;
+    contWaiting = false;
+    mode = "continue";
+    stats.deaths += 1;
+    hideAllPlay();
+    show(screens.cont);
+    refreshPlayTouch();
+    refreshCont();
+    if (!(ROH.musicSting && ROH.musicSting("continue"))) sfx("countdown");
+    persistSave();
+  }
+  function refreshCont() {
+    const cost = contCost();
+    const secs = Math.max(0, Math.ceil(contT / 60));
+    const set = (id, t) => { const el = document.getElementById(id); if (el && el.textContent !== t) el.textContent = t; };
+    set("cont-count", String(secs));
+    set("cont-cost", String(cost));
+    set("cont-wallet", "CREDITS " + (credits | 0));
+    const go = document.getElementById("btn-cont-go");
+    const shopBtn = document.getElementById("btn-cont-shop");
+    const short = (credits | 0) < cost;
+    if (go) go.disabled = short;
+    if (shopBtn) shopBtn.classList.toggle("want", short);
+    const hint = document.getElementById("cont-hint");
+    if (hint) {
+      const t = short ? "Need " + (cost - (credits | 0)) + " more credits. Tap SHOP." : contWaiting ? "TAP CONTINUE when ready. No rush." : (contUsed ? "Continue " + (contUsed + 1) + " costs more each time this run." : "Pay to hold the tether. Your score stays.");
+      if (hint.textContent !== t) hint.textContent = t;
+    }
+    const held = document.getElementById("cont-held");
+    if (held) held.hidden = !contHeld || contWaiting || shopOpen();
+    const count = document.getElementById("cont-count");
+    if (count) {
+      count.classList.toggle("low", secs <= 3 && !contWaiting);
+      count.classList.toggle("waiting", contWaiting);
+    }
+  }
+  function tickContinue() {
+    if (contWaiting || contHeld || shopOpen()) return;
+    contT--;
+    if (contT > 0 && contT % 60 === 0) {
+      sfx(contT <= 180 ? "countdownLow" : "countdown");
+      if (contT <= 180) haptic(10);
+    }
+    if (contT % 6 === 0 || contT <= 0) refreshCont();
+    if (contT <= 0) giveUpContinue();
+  }
+  function holdContinue(on) {
+    if (mode !== "continue" || contWaiting) return;
+    contHeld = on == null ? !contHeld : !!on;
+    refreshCont();
+  }
+  function giveUpContinue() {
+    if (mode !== "continue") return;
+    hide(screens.cont);
+    if (shopOpen()) hide(screens.shop);
+    mode = "dead";
+    recordRunEnd();
+    fillScoreScreens();
+    show(screens.dead);
+    if (ROH.musicSting) ROH.musicSting(recordRunEnd.best ? "highscore" : "gameover");
+    refreshPlayTouch();
+  }
+  function doContinue() {
+    if (mode !== "continue") return false;
+    const cost = contCost();
+    if (!spendCredits(cost)) {
+      openShop("continue", "credits");
+      shopMsg("You need " + (cost - (credits | 0)) + " more credits to continue.");
+      return false;
+    }
+    contUsed += 1;
+    stats.continues += 1;
+    runBoosted = true;
+    hide(screens.cont);
+    const d = diffCfg();
+    player.lives = clamp(d.lives, 1, maxLives);
+    sfx("life");
+    haptic([20, 30, 20]);
+    if (contFrom === "flight") {
+      persistSave();
+      gotoFlight({ keepLives: true });
+      return true;
+    }
+    const x = nearestSolidX(player.x);
+    const keepFacing = player.facing;
+    resetPlayer(x);
+    player.facing = keepFacing || 1;
+    progress.currentHealth = progress.maxHealth;
+    player.hp = progress.currentHealth;
+    player.invuln = 150;
+    shots.length = 0;
+    mode = "play";
+    if (ROH.musicStart && actx) ROH.musicStart(actx, master, era);
+    announce("CONTINUE  ·  THE TETHER HOLDS", 100);
+    sparkBurst(player.x, player.y - 30, 26, true);
+    bumpShake(8);
+    persistSave();
+    refreshPlayTouch();
+    return true;
+  }
+
+  function recordRunEnd() {
+    if (runRecorded) return;
+    runRecorded = true;
+    const d = DIFF[difficulty] ? difficulty : "medium";
+    recordRunEnd.best = score > 0 && score > (stats.best[d] || 0);
+    if (score > (stats.best[d] || 0)) stats.best[d] = score;
+    // Local per-period bests (weekly / monthly / all-time, pure vs all) live in ROH.BOARDS.
+    lastRunRow = ROH.BOARDS ? ROH.BOARDS.recordRun({ name: playerName || "", score, era, difficulty: d, boosted: runBoosted, continues: contUsed }) : null;
+    persistSave();
+  }
+  // A continue keeps the score (arcade style); the run is just marked boosted.
+  function runIsPure() { return !runBoosted && !(contUsed > 0); }
+
+  // ---------- achievements (local; no native achievements system in this game) ----------
+  const ACHIEVEMENTS = [
+    { id: "noHelp", name: "NO HELP NEEDED", desc: "Clear all seven eras in one run from Era I with no continues, bought weapons or timed mounts." },
+  ];
+  function noHelpEarned(run) {
+    return !!run && run.won && run.startEra === 1 && run.era === 7 && !run.boosted && !(run.continues > 0);
+  }
+  function unlockAchievement(id) {
+    if (achievements[id]) return false;
+    const a = ACHIEVEMENTS.find((x) => x.id === id);
+    if (!a) return false;
+    achievements[id] = Date.now();
+    persistSave({ flush: true });
+    showAchToast(a);
+    sfx("win");
+    return true;
+  }
+  function showAchToast(a) {
+    const t = document.getElementById("ach-toast");
+    if (!t) return;
+    const n = document.getElementById("ach-toast-name");
+    if (n) n.textContent = a.name;
+    t.hidden = false;
+    t.classList.add("show");
+    clearTimeout(showAchToast.timer);
+    showAchToast.timer = setTimeout(() => { t.classList.remove("show"); t.hidden = true; }, 4200);
+  }
+  function checkRunAchievements(won) {
+    if (noHelpEarned({ won, startEra: runStartEra, era, boosted: runBoosted, continues: contUsed })) unlockAchievement("noHelp");
+  }
+
+  // ---------- leaderboard marks for boosted runs ----------
+  function loadBoosted() {
+    try { const r = JSON.parse(localStorage.getItem(BOOST_KEY) || "[]"); return Array.isArray(r) ? r : []; } catch (err) { return []; }
+  }
+  function rememberBoosted(name, sc) {
+    const r = loadBoosted();
+    r.push({ name, score: sc, at: Date.now() });
+    try { localStorage.setItem(BOOST_KEY, JSON.stringify(r.slice(-50))); } catch (err) { /* ignore */ }
+  }
+  function rowBoosted(row) {
+    if (row && row.boosted) return true;
+    const r = loadBoosted();
+    return r.some((b) => b.name === row.name && b.score === row.score);
+  }
+
+  // ---------- bought weapons ----------
+  function heavyHeld() { return keys.has("KeyK") || keys.has("KeyX") || pad.heavy || gp.heavyHeld; }
+  function armedWeapon() {
+    if (!activeWeapon || !(ownedAmmo[activeWeapon] > 0)) return null;
+    return ROH.weaponById(activeWeapon);
+  }
+  function weaponReady() {
+    return !!armedWeapon() && !isMounted() && !isMounting() && scene !== "flight";
+  }
+  function nextStockedWeapon() {
+    for (const w of ROH.SHOP_WEAPONS) if (ownedAmmo[w.id] > 0) return w.id;
+    return "";
+  }
+  function fireWeapon(w) {
+    const dir = player.facing || 1;
+    const low = isDucking();
+    const mx = player.x + footLunge() + dir * 20;
+    const my = player.y - (low ? 18 : 30);
+    if (w.shot === "flame") {
+      for (let i = 0; i < 2; i++) {
+        pushRound({ type: "flame", x: mx + dir * 2, y: my + rand(-2, 2), vx: dir * (w.speed + rand(-0.6, 0.8)), vy: rand(-0.35, 0.25), dmg: w.dmg, life: w.life || 24, pierce: w.pierce, age: 0, wpn: w.id });
+      }
+    } else {
+      const spread = w.spread ? rand(-w.spread, w.spread) : 0;
+      pushRound({ type: w.shot, x: mx, y: my, vx: dir * w.speed, vy: spread, dmg: w.dmg, pierce: w.pierce || 0, grav: w.grav || 0, wpn: w.id, life: w.shot === "arrow" ? 90 : undefined });
+    }
+    ownedAmmo[w.id] = Math.max(0, (ownedAmmo[w.id] || 0) - 1);
+    wpnCd = w.cd;
+    wpnFlash = w.shot === "flame" ? 2 : 5;
+    runBoosted = true;
+    player.vx -= dir * (w.id === "musket" ? 0.9 : w.id === "flamer" ? 0.05 : 0.25);
+    player.gunRecoilT = w.id === "musket" ? 7 : 3;
+    if (w.id !== "flamer") microShake(-dir, w.id === "musket" ? 2 : 1);
+    if (w.smoke) { spawnDust(mx + dir * 6, my, 8); sparkBurst(mx, my, 12, true); bumpShake(5, dir); }
+    else if (w.shot !== "flame") sparkBurst(mx, my, 5, true);
+    sfx("wpn_" + w.id);
+    if (w.id === "musket") haptic(25);
+    if (!(ownedAmmo[w.id] > 0)) {
+      delete ownedAmmo[w.id];
+      floatText(player.x, player.y - 56, w.name + " EMPTY", "#e6c35c");
+      activeWeapon = nextStockedWeapon();
+      if (activeWeapon) floatText(player.x, player.y - 68, ROH.weaponById(activeWeapon).name + " UP", "#ffe27a");
+      persistSave();
+    } else if (ownedAmmo[w.id] % 10 === 0) {
+      persistSave();
+    }
+  }
+  function tickWeapon(canAct) {
+    if (wpnCd > 0) wpnCd--;
+    if (wpnFlash > 0) wpnFlash--;
+    const w = armedWeapon();
+    const want = wpnTrigger || (w && w.auto && heavyHeld());
+    wpnTrigger = false;
+    if (!w || !want || wpnCd > 0) return;
+    if (!canAct || player.rolling || player.blocking || isMounted() || isMounting() || player.deadT > 0) return;
+    if (player.attacking && !isLightRec()) return;
+    if (player.attacking) cancelLightRec();
+    fireWeapon(w);
+  }
+  function drawHeldWeapon() {
+    const w = armedWeapon();
+    if (!w || isMounted() || isMounting() || player.rolling || player.deadT > 0) return;
+    const f = player.facing || 1;
+    const low = isDucking();
+    const hx = Math.round(player.x + footLunge() - camX + f * 8);
+    const hy = Math.round(player.y - (low ? 18 : 30));
+    const kick = (player.gunRecoilT || 0) > 0 ? -f * 2 : 0;
+    ctx.save();
+    ctx.translate(hx + kick, hy);
+    ctx.scale(f * 1.35, 1.35);
+    const R = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, ww, hh); };
+    if (w.id === "bow") {
+      ctx.strokeStyle = "#7a4a1c"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(2, 0, 9, -1.2, 1.2); ctx.stroke();
+      ctx.strokeStyle = "#e8dcc0"; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(2 + Math.cos(-1.2) * 9, Math.sin(-1.2) * 9); ctx.lineTo(2 + Math.cos(1.2) * 9, Math.sin(1.2) * 9); ctx.stroke();
+      if (wpnCd < 8) { R(-4, -0.5, 14, 1, "#3a2a18"); R(9, -1.5, 3, 3, "#c9a227"); }
+    } else if (w.id === "pistol") {
+      R(0, -2, 10, 3, "#2a2a2e"); R(1, 1, 3, 4, "#4a3420"); R(9, -2, 1, 1, "#8a8a90");
+    } else if (w.id === "musket") {
+      R(-6, -1, 24, 2, "#4a3020"); R(-8, -1, 6, 4, "#6a4424"); R(4, -2, 14, 1, "#7a7a80"); R(17, -3, 1, 2, "#c0c0c8");
+    } else if (w.id === "ak47") {
+      R(-6, -2, 20, 3, "#2a2a2e"); R(-8, -2, 5, 4, "#7a4a1c"); R(2, 1, 3, 5, "#2a2a2e"); R(6, 1, 2, 4, "#7a4a1c"); R(13, -2, 6, 1, "#4a4a50");
+    } else if (w.id === "flamer") {
+      R(-6, -3, 16, 4, "#4a5030"); R(10, -2, 6, 2, "#2a2a2e"); R(-10, -6, 5, 10, "#6a2a1a"); R(-9, -5, 3, 8, "#8a3a22");
+      if (time % 6 < 3) R(16, -2, 2, 2, "#5ab0ff");
+    }
+    if (wpnFlash > 0 && w.shot !== "flame" && w.id !== "bow") {
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = "rgba(255,226,122,0.9)";
+      const mx = w.id === "musket" ? 19 : w.id === "ak47" ? 20 : 11;
+      ctx.beginPath(); ctx.arc(mx, -1, 3 + wpnFlash * 0.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawFlame(s) {
+    const age = (s.age || 0);
+    const k = Math.min(1, age / (s.max || 24));
+    const r = 3 + k * 9;
+    const x = s.x - camX;
+    ctx.save();
+    if (!perfLow) ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = Math.max(0, 0.85 - k * 0.75);
+    ctx.fillStyle = k < 0.3 ? "#fff6c8" : k < 0.6 ? "#ffb23a" : "#d2461e";
+    ctx.beginPath();
+    ctx.arc(x, s.y - k * 4, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ---------- timed out-of-era mounts ----------
+  const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
+  function rentBlock(m) {
+    if (unlocked < m.kind) return "REACH ERA " + ROMAN[m.kind];
+    if (scene === "flight" || mode === "cliffs" || cliffsHeld) return "NOT IN THE SKY";
+    if (!(mode === "play" || mode === "pause")) return "IN A RUN";
+    if (rental) return "ONE AT A TIME";
+    if (isMounted() || isMounting() || isWrecking()) return "ON FOOT ONLY";
+    if (player.deadT > 0) return "IN A RUN";
+    return "";
+  }
+  function rentMount(id) {
+    const m = ROH.mountById(id);
+    if (!m) return Promise.resolve({ ok: false, error: "unknown" });
+    const why = rentBlock(m);
+    if (why) return Promise.resolve({ ok: false, error: why });
+    if ((credits | 0) < m.price) return Promise.resolve({ ok: false, error: "credits" });
+    const need = SPR[m.sprite] ? Promise.resolve() : loadNames([m.sprite]);
+    return need.then(() => {
+      if (!SPR[m.sprite]) return { ok: false, error: "LOADING FAILED" };
+      const again = rentBlock(m);
+      if (again) return { ok: false, error: again };
+      if (!spendCredits(m.price)) return { ok: false, error: "credits" };
+      stats.bought += 1;
+      runBoosted = true;
+      const max = ECON.rentSecs * 60;
+      rental = { id: m.id, kind: m.kind, name: m.name, t: max, max, prev: horse };
+      horse = { x: player.x, y: player.y, hp: m.hull, maxHp: m.hull, facing: player.facing, mounted: false, alive: false, shrineX: 0, kind: m.kind, mountT: 0, wreckT: 0, rental: true };
+      mountHorse();
+      sparkBurst(player.x, player.y - 30, 30, true);
+      bumpShake(10);
+      announce(m.name + "  ·  " + ECON.rentSecs + "s FROM THE RIFT", 110);
+      persistSave();
+      return { ok: true };
+    });
+  }
+  function endRental(why) {
+    if (!rental) return;
+    const r = rental;
+    rental = null;
+    if (horse && horse.rental) {
+      const was = isMounted() || isMounting();
+      const hx = was ? player.x : horse.x;
+      const hy = was ? player.y : horse.y;
+      if (was && horse.kind === 6) bailFromHuey();
+      if (why !== "silent") {
+        sparkBurst(hx, hy - 24, 34, true);
+        sparkBurst(hx, hy - 10, 18, false);
+        bumpShake(10);
+        floatText(hx, hy - 60, "THE RIFT TAKES THE " + r.name + " BACK", "#ffe27a");
+        sfx("vanish");
+        if (was) player.invuln = Math.max(player.invuln, 40);
+      }
+      horse.mounted = false;
+      horse.alive = false;
+      horse = r.prev || null;
+      if (horse) { horse.mounted = false; horse.alive = false; horse.mountT = 0; horse.wreckT = 0; }
+    }
+    refreshPlayTouch();
+  }
+  function tickRental() {
+    if (!rental) return;
+    if (!horse || !horse.rental) { rental = null; return; }
+    rental.t--;
+    if (rental.t === 600 || rental.t === 300) floatText(player.x, player.y - 60, Math.round(rental.t / 60) + "s LEFT", "#e6c35c");
+    if (rental.t <= 0) { endRental("time"); return; }
+    if ((horse.hp || 0) <= 0 && !isWrecking()) endRental("wrecked");
+  }
+  function moveEra() {
+    return rental && horse && horse.rental && isMounted() ? horse.kind : era;
+  }
+  function mountKind() { return horse && horse.kind ? horse.kind : era; }
+  function mountName(k) {
+    return k === 7 ? "TANK" : k === 6 ? "HUEY" : k === 5 ? "JEEP" : k === 4 ? "CART" : "STEED";
+  }
+
+  // ---------- shop UI ----------
+  function shopMsg(t) {
+    const el = document.getElementById("shop-msg");
+    if (el) el.textContent = t || "";
+  }
+  function openShop(from, tab) {
+    shopFrom = from || (mode === "title" ? "title" : mode);
+    if (tab) shopTab = tab;
+    shopMsg("");
+    if (window.ROHBilling) window.ROHBilling.init().then(() => { if (shopOpen()) renderShop(); });
+    show(screens.shop);
+    renderShop();
+    if (mode === "continue") {
+      // Opening SHOP mid-countdown stops the clock for good: back on the continue screen it reads 0,
+      // and CONTINUE / GIVE UP stay available until the player picks one.
+      contWaiting = true;
+      contHeld = false;
+      contT = 0;
+      refreshCont();
+    }
+  }
+  function closeShop() {
+    hide(screens.shop);
+    if (mode === "continue") { contHeld = false; refreshCont(); }
+    if (shopFrom === "title") maybeClaimDaily();
+    refreshCredits();
+  }
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function shopItem(opts) {
+    const card = el("div", "shop-item" + (opts.badge ? " best" : ""));
+    if (opts.name && opts.name.length > 9) card.setAttribute("data-long", "1");
+    if (opts.badge) card.appendChild(el("span", "shop-badge", opts.badge));
+    if (opts.icon) card.appendChild(el("span", "shop-icon icon-" + opts.icon));
+    card.appendChild(el("p", "shop-name", opts.name));
+    if (opts.sub) card.appendChild(el("p", "shop-sub", opts.sub));
+    if (opts.own) card.appendChild(el("p", "shop-own", opts.own));
+    const b = el("button", "gold-btn shop-buy", opts.btn);
+    b.type = "button";
+    if (opts.id) b.setAttribute("data-buy", opts.id);
+    if (opts.disabled) b.disabled = true;
+    b.addEventListener("click", opts.onBuy);
+    card.appendChild(b);
+    return card;
+  }
+  function renderShop() {
+    const body = document.getElementById("shop-body");
+    if (!body) return;
+    const billMode = window.ROHBilling ? window.ROHBilling.mode() : "web";
+    const set = (id, t) => { const n = document.getElementById(id); if (n) n.textContent = t; };
+    set("shop-credits", String(credits | 0));
+    const tb = document.getElementById("shop-test");
+    if (tb) tb.hidden = billMode !== "test";
+    document.querySelectorAll(".shop-tab").forEach((t) => {
+      const on = t.getAttribute("data-tab") === shopTab;
+      t.classList.toggle("on", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    body.innerHTML = "";
+    body.setAttribute("data-tab", shopTab);
+    const grid = el("div", "shop-grid");
+    if (shopTab === "credits") {
+      if (billMode === "web") {
+        const box = el("div", "shop-note");
+        box.appendChild(el("p", "shop-note-big", "Buy credits in the Android app"));
+        box.appendChild(el("p", null, "On the web you still earn credits: foes drop coins, bosses drop purses, and the daily reward pays 100. Spend them on continues, weapons and mounts."));
+        const g = el("button", "gold-btn ghost", "GET IT ON GOOGLE PLAY");
+        g.type = "button";
+        g.id = "btn-shop-play";
+        g.addEventListener("click", () => {
+          if (window.ROHNative && typeof window.ROHNative.openUrl === "function") window.ROHNative.openUrl(PLAY_STORE);
+          else window.open(PLAY_STORE, "_blank", "noopener");
+        });
+        box.appendChild(g);
+        body.appendChild(box);
+        return;
+      }
+      if (billMode === "off") {
+        const box = el("div", "shop-note");
+        box.appendChild(el("p", "shop-note-big", "The Play Store isn't reachable"));
+        box.appendChild(el("p", null, "Check you're signed in to Google Play and online, then reopen the shop."));
+        body.appendChild(box);
+        return;
+      }
+      for (const p of ROH.PACKS) {
+        const price = window.ROHBilling ? window.ROHBilling.priceOf(p.id) : p.price;
+        grid.appendChild(shopItem({
+          id: p.id, icon: "coins", name: p.credits + " CREDITS", sub: billMode === "test" ? "TEST · free" : "", badge: p.badge, btn: price,
+          onBuy: () => buyPack(p.id),
+        }));
+      }
+    } else if (shopTab === "weapons") {
+      for (const w of ROH.SHOP_WEAPONS) {
+        const have = ownedAmmo[w.id] || 0;
+        const short = (credits | 0) < w.price;
+        grid.appendChild(shopItem({
+          id: w.id, icon: w.id, name: w.name, sub: "+" + w.ammo + " " + w.unit + (w.auto ? " · AUTO" : ""), own: have ? "HAVE " + have + (activeWeapon === w.id ? " · ARMED" : "") : "",
+          btn: w.price + " CR", disabled: false, short,
+          onBuy: () => buyWeapon(w.id),
+        }));
+      }
+    } else {
+      for (const m of ROH.SHOP_MOUNTS) {
+        if (unlocked < m.kind) {
+          grid.appendChild(shopItem({
+            id: m.id, icon: "locked", name: "??????", sub: "REACH ERA " + ROMAN[m.kind], own: "",
+            btn: m.price + " CR", disabled: true, onBuy: () => {},
+          }));
+          continue;
+        }
+        const why = rentBlock(m);
+        grid.appendChild(shopItem({
+          id: m.id, icon: m.id, name: m.name, sub: ECON.rentSecs + "s · " + m.from, own: why ? why : (rental ? "" : "RIDE NOW"),
+          btn: m.price + " CR", disabled: !!why,
+          onBuy: () => buyMount(m.id),
+        }));
+      }
+    }
+    body.appendChild(grid);
+    if (shopTab === "weapons") body.appendChild(el("p", "shop-foot", "A bought weapon takes over HEAVY on foot until its ammo runs out. Runs that use one are marked on the leaderboard."));
+    if (shopTab === "mounts") body.appendChild(el("p", "shop-foot", "Any era, " + ECON.rentSecs + " seconds, then the rift takes it back. Buy from the pause menu during a run. Not in the 1940 sky."));
+    if (shopTab === "credits" && billMode === "test") body.appendChild(el("p", "shop-foot", "Test mode on this preview. In the Android app these are real Google Play purchases."));
+  }
+  function buyPack(id) {
+    if (!window.ROHBilling) return Promise.resolve(false);
+    shopMsg("…");
+    return window.ROHBilling.buy(id).then((r) => {
+      if (r.ok) shopMsg("+" + r.pack.credits + " credits" + (r.mode === "test" ? " (test mode, nothing charged)" : ". Thank you!"));
+      else if (r.error === "cancelled") shopMsg("Purchase cancelled.");
+      else if (r.error === "web") shopMsg("Buy credits in the Android app.");
+      else if (r.error === "owned") shopMsg("An earlier purchase was restored. Check your credits, then try again.");
+      else if (r.error === "unavailable-product") shopMsg("This pack isn't available from Google Play yet. You weren't charged. (" + (r.code || "PRODUCT_NOT_FOUND") + ")");
+      else shopMsg("Purchase didn't go through. You weren't charged." + (r.code ? " (" + r.code + ")" : ""));
+      renderShop();
+      return !!r.ok;
+    });
+  }
+  function onPackGranted(pack) {
+    credits = (credits | 0) + pack.credits;
+    stats.bought += 1;
+    persistSave({ flush: true });
+    refreshCredits();
+    sfx("life");
+    if (shopOpen()) renderShop();
+  }
+  function buyWeapon(id) {
+    const w = ROH.weaponById(id);
+    if (!w) return false;
+    if (!spendCredits(w.price)) {
+      shopMsg("Need " + (w.price - (credits | 0)) + " more credits.");
+      shopTab = "credits";
+      renderShop();
+      return false;
+    }
+    ownedAmmo[w.id] = (ownedAmmo[w.id] || 0) + w.ammo;
+    activeWeapon = w.id;
+    stats.bought += 1;
+    persistSave();
+    sfx("pickup");
+    shopMsg(w.name + " armed · " + ownedAmmo[w.id] + " " + w.unit.toLowerCase() + ". HEAVY fires it.");
+    renderShop();
+    return true;
+  }
+  function buyMount(id) {
+    const m = ROH.mountById(id);
+    if (!m) return Promise.resolve(false);
+    if ((credits | 0) < m.price) {
+      shopMsg("Need " + (m.price - (credits | 0)) + " more credits.");
+      shopTab = "credits";
+      renderShop();
+      return Promise.resolve(false);
+    }
+    return rentMount(id).then((r) => {
+      if (r.ok) {
+        shopMsg(m.name + " is waiting. " + ECON.rentSecs + "s once you resume.");
+        sfx("checkpoint");
+      } else shopMsg(r.error === "credits" ? "Not enough credits." : m.name + ": " + r.error.toLowerCase());
+      renderShop();
+      return !!r.ok;
+    });
+  }
+
+  // ---------- profile ----------
+  function fmtTime(ms) {
+    const m = Math.floor(ms / 60000);
+    const h = Math.floor(m / 60);
+    return h > 0 ? h + "h " + (m % 60) + "m" : m + "m";
+  }
+  function openProfile() {
+    const inp = document.getElementById("profile-name");
+    if (inp) inp.value = playerName;
+    const msg = document.getElementById("profile-msg");
+    if (msg) msg.textContent = playerName ? "" : "Set a name once; it fills in the leaderboard for you.";
+    const set = (id, t) => { const n = document.getElementById(id); if (n) n.textContent = t; };
+    set("profile-lv", "LV " + progress.level);
+    const maxed = progress.level >= ROH.MAX_LEVEL;
+    set("profile-xp", maxed ? "XP MAX" : progress.currentXP + " / " + progress.xpToNextLevel + " XP");
+    const fill = document.getElementById("profile-xp-fill");
+    if (fill) fill.style.width = Math.round((maxed ? 1 : progress.currentXP / Math.max(1, progress.xpToNextLevel)) * 100) + "%";
+    let stars = 0;
+    for (let i = 1; i <= 7; i++) { const m = medals[i] || 0; stars += (m & 1 ? 1 : 0) + (m & 2 ? 1 : 0) + (m & 4 ? 1 : 0); }
+    const dl = (id, rows) => {
+      const n = document.getElementById(id);
+      if (!n) return;
+      n.innerHTML = "";
+      for (const [k, v] of rows) {
+        const d = el("div");
+        d.appendChild(el("dt", null, k));
+        d.appendChild(el("dd", null, String(v)));
+        n.appendChild(d);
+      }
+    };
+    const b = stats.best;
+    dl("profile-stats", [
+      ["KILLS", stats.kills],
+      ["BOSSES", stats.bosses],
+      ["ERAS CLEARED", stats.eras],
+      ["BEST", "E " + b.easy + " · M " + b.medium + " · H " + b.hard + (insaneUnlocked || b.insane ? " · ? " + b.insane : "")],
+      ["CONTINUES", stats.continues],
+      ["CREDITS", "+" + stats.earned + " earned · " + stats.spent + " spent"],
+      ["PLAY TIME", fmtTime(stats.playMs)],
+      ["MEDALS", stars + " / 21 stars"],
+    ]);
+    const B = ROH.BOARDS;
+    if (B) {
+      const d = DIFF[difficulty] ? difficulty : "medium";
+      const top = (period, pure) => { const r = B.localTop({ period, pure, difficulty: d }, 1)[0]; return r ? r.score : 0; };
+      const h = document.getElementById("profile-periods-h");
+      if (h) h.textContent = "BESTS · " + d.toUpperCase();
+      dl("profile-periods", [
+        ["WEEK", top("week", true) + " pure · " + top("week", false) + " all"],
+        ["MONTH", top("month", true) + " pure · " + top("month", false) + " all"],
+        ["ALL-TIME", top("all", true) + " pure · " + top("all", false) + " all"],
+      ]);
+    }
+    const ach = document.getElementById("profile-ach");
+    if (ach) {
+      ach.innerHTML = "";
+      for (const a of ACHIEVEMENTS) {
+        const got = achievements[a.id];
+        const li = el("li", got ? "got" : "locked");
+        li.appendChild(el("strong", null, (got ? "\u2605 " : "\u2606 ") + a.name));
+        li.appendChild(el("span", null, got ? "Unlocked " + new Date(got).toLocaleDateString("en-GB") : a.desc));
+        li.title = a.desc;
+        ach.appendChild(li);
+      }
+    }
+    const weps = ROH.SHOP_WEAPONS.filter((w) => ownedAmmo[w.id] > 0).map((w) => w.name + " " + ownedAmmo[w.id] + (activeWeapon === w.id ? "*" : ""));
+    dl("profile-loadout", [
+      ["CREDITS", credits | 0],
+      ["WEAPONS", weps.length ? weps.join(" · ") : "None. Visit the shop."],
+      ["MOUNTS", rental ? rental.name + " " + Math.ceil(rental.t / 60) + "s left" : ROH.SHOP_MOUNTS.filter((m) => unlocked >= m.kind).map((m) => m.name + " " + m.price).join(" · ") + " CR (" + ECON.rentSecs + "s, from pause in a run)"],
+      ["UNLOCKED", "ERA " + ["", "I", "II", "III", "IV", "V", "VI", "VII"][unlocked]],
+    ]);
+    show(screens.profile);
+  }
+  function saveProfileName(raw) {
+    const msg = document.getElementById("profile-msg");
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) {
+      playerName = "";
+      persistSave();
+      if (msg) msg.textContent = "Name cleared.";
+      prefillNames();
+      return true;
+    }
+    const name = cleanBoardName(trimmed);
+    if (!name) {
+      if (msg) msg.textContent = "That name can't be used. Try another.";
+      return false;
+    }
+    playerName = name;
+    persistSave();
+    const inp = document.getElementById("profile-name");
+    if (inp) inp.value = name;
+    if (msg) msg.textContent = "Saved. It fills in your scores.";
+    prefillNames();
+    return true;
+  }
+  function prefillNames() {
+    for (const id of ["dead-name", "win-name"]) {
+      const n = document.getElementById(id);
+      if (n && (!n.value || n.dataset.auto === "1")) { n.value = playerName; n.dataset.auto = "1"; }
+    }
+  }
+
+  function newRunEconomy() {
+    contUsed = 0;
+    runBoosted = false;
+    runRecorded = false;
+    rental = null;
+    coins.length = 0;
+    stats.runs += 1;
+  }
+
   function updatePickups() {
     for (const p of pickups) {
       if (p.taken) continue;
@@ -5702,7 +7147,8 @@
           floatText(p.x, p.y - 16, "+25", "#ff6b6b");
           sfx("pickup");
         } else {
-          if (player.lives >= maxLives && maxLives < MAX_LIVES) maxLives += 1;
+          const capNow = diffCfg().cap;
+          if (player.lives >= maxLives && maxLives < capNow) maxLives += 1;
           if (player.lives < maxLives) player.lives += 1;
           persistSave();
           addScore(100);
@@ -5723,6 +7169,7 @@
     }
     if (doorOpen && !door.taken && player.x > door.x - 16) {
       door.taken = true;
+      stats.eras += 1;
       if (era === 1) {
         saveUnlock(2);
         startWarp(2);
@@ -5754,9 +7201,12 @@
         ending = true;
         setWinCopy(7);
         mode = "win";
+        recordRunEnd();
         fillScoreScreens();
         show(screens.win);
-        sfx("win");
+        if (ROH.musicSting) ROH.musicSting(recordRunEnd.best ? "highscore" : "clear", "intro");
+        else sfx("win");
+        checkRunAchievements(true);
       }
     }
   }
@@ -5946,8 +7396,10 @@
   }
 
   function update() {
-    refreshPlayTouch();
+    refreshPlayTouchIfChanged();
     pollGamepad();
+    // Turn-your-device hold: nothing ticks (play, continue countdown, timed mounts) while it shows.
+    if (rotGuard()) return;
     time++;
     inventory.updateBuffs();
     if (mode === "intro") {
@@ -5975,9 +7427,13 @@
       }
       return;
     }
+    if (mode === "continue") { tickContinue(); return; }
     if (mode !== "play") return;
+    if (ROH.musicBoss && (time & 15) === 0) ROH.musicBoss(enemies.some((e) => ROH.isBoss(e.type) && e.hp > 0));
+    stats.playMs += TICK_MS;
     if (hitstop > 0) { hitstop--; updateFx(); return; }
     trySpawns();
+    tickRental();
     updateMount();
     updatePlayer();
     hitEnemies();
@@ -6068,6 +7524,7 @@
       }
     }
     updatePickups();
+    updateCoins();
     updateFx();
     updateCamera();
     cull();
@@ -6973,6 +8430,35 @@
     }
   }
 
+  // The camera can rise up to -CAM.yMin px (aqueduct tops, Huey flight). The backdrop art starts at
+  // world y 0, so a hard band of plain gradient used to show above it. Extend it upward instead:
+  // mirror the art's top strip (no stretching, and the edge stays seamless), fade that mirror into the
+  // art's average top colour, and fill the rest of the sky with that colour.
+  const skyCaps = new Map();
+  const SKY_MIRROR = 56;
+  function skyCap(spr) {
+    let cap = skyCaps.get(spr.canvas);
+    if (cap) return cap;
+    const src = spr.canvas;
+    let r = 0, gg = 0, b = 0, ok = false;
+    try {
+      const rows = Math.max(1, Math.round(src.height * 0.04));
+      const d = src.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, src.width, rows).data;
+      for (let o = 0; o < d.length; o += 4) { r += d[o]; gg += d[o + 1]; b += d[o + 2]; }
+      const n = d.length / 4;
+      r = Math.round(r / n); gg = Math.round(gg / n); b = Math.round(b / n);
+      ok = true;
+    } catch (e) {
+      ok = false;
+    }
+    const fade = ctx.createLinearGradient(0, -SKY_MIRROR, 0, 0);
+    fade.addColorStop(0, "rgba(" + r + "," + gg + "," + b + ",1)");
+    fade.addColorStop(1, "rgba(" + r + "," + gg + "," + b + ",0)");
+    cap = { ok, fill: "rgb(" + r + "," + gg + "," + b + ")", fade, srcH: Math.max(1, Math.round(SKY_MIRROR * src.height / GROUND)) };
+    skyCaps.set(spr.canvas, cap);
+    return cap;
+  }
+
   function drawEraBack() {
     if (era === 5) return;
     const spr = SPR["bg" + era];
@@ -6981,6 +8467,20 @@
     const ox = -((camX * 0.08) % extra);
     ctx.save();
     ctx.globalAlpha = ending ? 0.55 : 0.94;
+    if (lastDrawCamY < 0) {
+      const cap = skyCap(spr);
+      if (cap.ok) {
+        const top = lastDrawCamY - 24;
+        ctx.fillStyle = cap.fill;
+        ctx.fillRect(ox, top, VW + extra, -top - SKY_MIRROR + 1);
+        ctx.save();
+        ctx.scale(1, -1);
+        ctx.drawImage(spr.canvas, 0, 0, spr.canvas.width, cap.srcH, ox, 0, VW + extra, SKY_MIRROR);
+        ctx.restore();
+        ctx.fillStyle = cap.fade;
+        ctx.fillRect(ox, -SKY_MIRROR, VW + extra, SKY_MIRROR);
+      }
+    }
     ctx.drawImage(spr.canvas, ox, 0, VW + extra, GROUND);
     ctx.restore();
   }
@@ -7784,7 +9284,7 @@
   function drawHUD() {
     for (let i = 0; i < player.lives; i++) drawHeart(16 + i * 18, 12, true);
     ctx.fillStyle = "#e6c35c";
-    ctx.font = "7px Cinzel, serif";
+    ctx.font = "9px Cinzel, serif";
     ctx.textAlign = "left";
     ctx.fillText("LV " + progress.level, 16 + player.lives * 18 + 6, 16);
     ctx.fillStyle = "#1a120c";
@@ -7807,7 +9307,7 @@
     ctx.strokeStyle = "#c9a227";
     ctx.strokeRect(8.5, 33.5, 103, 4);
     ctx.fillStyle = "#c9a227";
-    ctx.font = "6px Cinzel, serif";
+    ctx.font = "7px Cinzel, serif";
     ctx.textAlign = "left";
     ctx.fillText(progress.level >= ROH.MAX_LEVEL ? "XP MAX" : progress.currentXP + "/" + progress.xpToNextLevel, 116, 37);
     const pots = inventory.getQuantity("health_potion_small") + inventory.getQuantity("health_potion_large");
@@ -7815,29 +9315,57 @@
     if (rpgDebugOn && (time % 10 === 0)) refreshRpgDebug();
 
     ctx.fillStyle = "#e6c35c";
-    ctx.font = "7px Cinzel, serif";
+    ctx.font = "9px Cinzel, serif";
     ctx.textAlign = "center";
     ctx.fillText(String(score), VW / 2, 16);
-    const touchHud = !!(document.getElementById("stage") && document.getElementById("stage").classList.contains("play-touch"));
+    const touchHud = playTouchOn;
+    ctx.font = "8px Cinzel, serif";
     ctx.textAlign = "right";
     ctx.fillText(era === 7 ? "ERA VII  TODAY" : era === 6 ? "ERA VI  1969" : era === 5 ? (jurassic ? "ERA V  JURASSIC" : "ERA V  1942") : era === 4 ? "ERA IV  NAPOLEON" : era === 3 ? "ERA III  KNIGHTS" : era === 2 ? "ERA II  ROME" : "ERA I  ALEXANDER", VW - 10, touchHud ? 44 : 16);
 
+    {
+      let ry = touchHud ? 56 : 28;
+      ctx.textAlign = "right";
+      ctx.font = "8px Cinzel, serif";
+      ctx.fillStyle = "#ffe27a";
+      ctx.beginPath();
+      ctx.arc(VW - 14, ry - 3, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillText(String(credits | 0), VW - 20, ry);
+      const aw = armedWeapon();
+      if (aw) {
+        ry += 11;
+        const left = ownedAmmo[aw.id] | 0;
+        ctx.fillStyle = left <= Math.max(3, aw.ammo * 0.15) && time % 20 < 10 ? "#d23a3a" : "#f3e2a0";
+        ctx.fillText(aw.name + "  " + left, VW - 10, ry);
+      }
+      if (rental) {
+        ry += 11;
+        const secs = Math.max(0, Math.ceil(rental.t / 60));
+        ctx.fillStyle = secs <= 5 && time % 20 < 10 ? "#d23a3a" : "#ffe27a";
+        ctx.fillText(rental.name + "  0:" + String(secs).padStart(2, "0"), VW - 10, ry);
+        ctx.fillStyle = "#1a120c";
+        ctx.fillRect(VW - 70, ry + 3, 60, 3);
+        ctx.fillStyle = "#ffe27a";
+        ctx.fillRect(VW - 70, ry + 3, 60 * Math.max(0, rental.t / rental.max), 3);
+      }
+    }
     ctx.textAlign = "left";
     ctx.fillStyle = player.heavyCd > 0 ? "#5a4a28" : "#e6c35c";
     const vickers = era === 5 && isMounted();
     const hueyGun = era === 6 && isMounted();
-    const ready = vickers ? "VICKERS READY" : hueyGun ? "MINIGUN READY" : era === 7 ? "DRONE READY" : era === 6 ? "M16 READY" : era === 5 ? "RIFLE READY" : era === 4 ? "PISTOL READY" : era === 3 ? "CLEAVE READY" : era === 2 ? "BASH READY" : "SPEAR READY";
-    const wait = vickers ? "VICKERS" : hueyGun ? "ROCKETS" : era === 7 ? "DRONE" : era === 6 ? "LAW" : era === 5 ? "RIFLE" : era === 4 ? "PISTOL" : era === 3 ? "CLEAVE" : era === 2 ? "BASH" : "SPEAR";
+    const ready = vickers ? "VICKERS READY" : hueyGun ? "MINIGUN READY" : era === 7 ? "SHOTGUN READY" : era === 6 ? "M16 READY" : era === 5 ? "RIFLE READY" : era === 4 ? "PISTOL READY" : era === 3 ? "CLEAVE READY" : era === 2 ? "BASH READY" : "SPEAR READY";
+    const wait = vickers ? "VICKERS" : hueyGun ? "ROCKETS" : era === 7 ? "SHOTGUN" : era === 6 ? "LAW" : era === 5 ? "RIFLE" : era === 4 ? "PISTOL" : era === 3 ? "CLEAVE" : era === 2 ? "BASH" : "SPEAR";
     const showSteed = !!horse;
     if (showSteed) {
       const filled = (horse.hp || 0) / Math.max(1, horse.maxHp);
       const mountedNow = isMounted() || isMounting();
       const callReady = !mountedNow && filled >= 1;
       ctx.fillStyle = callReady ? "#ffe27a" : "#8a7340";
-      ctx.font = "6px Cinzel, serif";
+      ctx.font = "7px Cinzel, serif";
       ctx.fillText(mountedNow
-        ? (era === 7 ? "TANK" : era === 6 ? "HUEY" : era === 5 ? "VICKERS" : era === 4 ? "CART" : "STEED")
-        : (callReady ? "MOUNT READY" : "MOUNT"), 8, 41);
+        ? (horse.rental && rental ? rental.name : mountKind() === 5 ? "VICKERS" : mountName(mountKind()))
+        : (callReady ? "MOUNT READY" : "MOUNT"), 116, 49);
       ctx.fillStyle = "#1a120c";
       ctx.fillRect(8, 43, 104, 7);
       ctx.fillStyle = "#3a3428";
@@ -7848,11 +9376,11 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(8.5, 43.5, 103, 6);
       ctx.fillStyle = player.heavyCd > 0 ? "#5a4a28" : "#e6c35c";
-      ctx.font = "7px Cinzel, serif";
-      ctx.fillText(player.heavyCd > 0 ? wait : ready, 8, 60);
+      ctx.font = "8px Cinzel, serif";
+      ctx.fillText(weaponReady() ? armedWeapon().name + " ON HEAVY" : (player.heavyCd > 0 ? wait : ready), 8, 60);
     } else {
-      ctx.font = "7px Cinzel, serif";
-      ctx.fillText(player.heavyCd > 0 ? wait : ready, 8, 42);
+      ctx.font = "8px Cinzel, serif";
+      ctx.fillText(weaponReady() ? armedWeapon().name + " ON HEAVY" : (player.heavyCd > 0 ? wait : ready), 8, 46);
     }
 
     const boss = enemies.find((e) => (e.type === "boss" || e.type === "centurion" || e.type === "baron" || e.type === "powder" || e.type === "colonel" || e.type === "rex" || e.type === "cadre" || e.type === "fracture") && (e.hp > 0 || e.deadT > 0));
@@ -7864,7 +9392,7 @@
       ctx.strokeStyle = "#e6c35c";
       ctx.strokeRect(VW / 2 - 80.5, 21.5, 161, 13);
       ctx.fillStyle = "#f3e2a0";
-      ctx.font = "7px Cinzel, serif";
+      ctx.font = "8px Cinzel, serif";
       ctx.textAlign = "center";
       const name = boss.type === "fracture" ? "THE FRACTURE" : boss.type === "cadre" ? "THE CADRE" : boss.type === "rex" ? "THE KING" : boss.type === "colonel" ? "RADIO COLONEL" : boss.type === "powder" ? "POWDER GENERAL" : boss.type === "baron" ? "CLOCKWORK BARON" : boss.type === "centurion" ? "CENTURION OF HOURS" : "MARBLE HETAIROI";
       ctx.fillText(name + "  ·  PH " + boss.phase, VW / 2, 20);
@@ -7873,24 +9401,46 @@
     const ele = enemies.find((e) => e.type === "elephant" && e.hp > 0);
     if (ele && ele.x > camX - 40 && ele.x < camX + VW + 40) {
       ctx.fillStyle = "#f3e2a0";
-      ctx.font = "7px Cinzel, serif";
+      ctx.font = "9px Cinzel, serif";
       ctx.textAlign = "center";
       ctx.fillText("STRIKE THE GOLDEN LEGS   " + ele.hits + " / 3", VW / 2, VH - 12);
     }
 
     if (horse && !isMounted() && !isMounting() && !isWrecking() && (horse.hp || 0) >= horse.maxHp) {
       ctx.fillStyle = "#f3e2a0";
-      ctx.font = "7px Cinzel, serif";
+      ctx.font = "9px Cinzel, serif";
       ctx.textAlign = "center";
-      const touchOn = !!(document.getElementById("stage") && document.getElementById("stage").classList.contains("play-touch"));
+      const touchOn = playTouchOn;
       ctx.fillText(touchOn ? "MOUNT READY" : "SPACE  ·  CALL MOUNT", VW / 2, VH - 12);
+      if (mode === "play") showTip("mount", touchOn ? "TAP MOUNT TO RIDE  \u00b7  ITS HULL HAS ITS OWN HP" : "SPACE TO RIDE  \u00b7  ITS HULL HAS ITS OWN HP");
     }
     const gateHint = enemies.find((e) => e.type === "gate" && e.hp > 0);
     if (gateHint && Math.abs(player.x - gateHint.x) < 90) {
       ctx.fillStyle = "#f3e2a0";
-      ctx.font = "7px Cinzel, serif";
+      ctx.font = "9px Cinzel, serif";
       ctx.textAlign = "center";
       ctx.fillText("SMASH THE GATEHOUSE", VW / 2, VH - 12);
+    }
+
+    if (tip.t > 0) {
+      if (mode === "play") tip.t--;
+      const ta = tip.t > 30 ? 1 : tip.t / 30;
+      ctx.save();
+      ctx.globalAlpha = ta;
+      ctx.font = "9px Cinzel, serif";
+      ctx.textAlign = "center";
+      const tw = Math.min(VW - 16, ctx.measureText(tip.text).width + 20);
+      ctx.fillStyle = "rgba(10, 8, 4, 0.78)";
+      ctx.fillRect(VW / 2 - tw / 2, VH - 44, tw, 16);
+      ctx.strokeStyle = "#e6c35c";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(Math.round(VW / 2 - tw / 2) + 0.5, VH - 43.5, Math.round(tw) - 1, 15);
+      ctx.fillStyle = "#ffe27a";
+      ctx.fillText(tip.text, VW / 2, VH - 33);
+      ctx.restore();
+    }
+    if (mode === "play" && firearmEra() && tip.t <= 0 && !tipsSeen.duck && introT >= 240) {
+      showTip("duck", touchWords() ? "GUN ERA  \u00b7  HOLD \u25bc TO DUCK AND FIRE LOW" : "GUN ERA  \u00b7  HOLD S / DOWN TO DUCK AND FIRE LOW");
     }
 
     if (banner.t > 0) {
@@ -7967,6 +9517,7 @@
       const bob = Math.sin(time * 0.1 + p.x) * 3;
       blit(p.type === "plus" ? SPR.plus : SPR.hourglass, p.x, p.y + bob, 1, 22, false, 0);
     }
+    drawCoins();
 
     for (const c of cannons) {
       if (c.dead) {
@@ -8133,17 +9684,27 @@
       const huey = horse.kind === 6;
       const hx = huey && (isMounting() || isWrecking()) ? horse.x : ((isMounted() || isMounting()) ? player.x : horse.x);
       const hy = huey && (isMounting() || isWrecking()) ? horse.y : ((isMounted() || isMounting()) ? player.y : horse.y);
-      const hs = (era === 7 || horse.kind === 7) ? (SPR.tank || SPR.horse)
+      const hk = horse.kind || era;
+      const hs = hk === 7 ? (SPR.tank || SPR.horse)
         : huey ? (SPR.huey || SPR.jeep || SPR.horse)
-        : (era === 5 || horse.kind === 5) ? (SPR.jeep || SPR.horse)
-        : (era === 4 || horse.kind === 4) ? (SPR.cart || SPR.horse)
-        : (era === 3 || horse.kind === 3) ? (SPR.horse3 || SPR.horse) : SPR.horse;
-      const dh = (era === 7 || horse.kind === 7) ? 48 : huey ? 56 : (era === 5 || horse.kind === 5) ? 42 : (era === 4 || horse.kind === 4) ? 64 : 58;
+        : hk === 5 ? (SPR.jeep || SPR.horse)
+        : hk === 4 ? (SPR.cart || SPR.horse)
+        : hk === 3 ? (SPR.horse3 || SPR.horse) : SPR.horse;
+      const dh = hk === 7 ? 48 : huey ? 56 : hk === 5 ? 42 : hk === 4 ? 64 : 58;
       ctx.save();
       if (isMounting()) ctx.globalAlpha = 1 - horse.mountT / (horse.mountMax || MOUNT_UP);
       if (isWrecking()) ctx.globalAlpha = Math.max(0.18, horse.wreckT / (huey ? HUEY_WRECK : WRECK_T));
       drawBlobShadow(hx, huey ? GROUND : hy + 2, huey ? 22 : horse.kind >= 7 ? 22 : horse.kind >= 5 ? 18 : horse.kind === 4 ? 20 : 16);
-      blitMount(hs, hx, hy + 2, horse.facing || player.facing, dh);
+      if (horse.rental && rental && isMounted() && rental.t < 300 && time % 10 < 5) ctx.globalAlpha *= 0.55;
+      if (hs) blitMount(hs, hx, hy + 2, horse.facing || player.facing, dh);
+      if (horse.rental && !perfLow) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = "rgba(255,226,122," + (0.10 + Math.sin(time * 0.2) * 0.05).toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.ellipse(hx - camX, hy - dh * 0.4, dh * 0.75, dh * 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+      }
       if (horse.kind === 5 && isMounted()) drawJeepGuns();
       if (huey) drawHueyRotors(hx, hy + 2, horse.facing || player.facing, dh);
       ctx.restore();
@@ -8237,6 +9798,7 @@
         ctx.restore();
       }
       drawSwing();
+      drawHeldWeapon();
       if ((era === 6 || era === 7) && player.attacking && (player.kind === "heavy" || player.kind === "mega") && player.phase === "wu") {
         const tankAim = !!(horse && horse.mounted && horse.kind === 7);
         const hueyAim = !!(horse && horse.mounted && horse.kind === 6);
@@ -8391,6 +9953,8 @@
           ctx.fillStyle = "#5a4a28";
           ctx.fillRect(s.x - camX - 6, s.y - 2, 12, 4);
         }
+      } else if (s.type === "flame") {
+        drawFlame(s);
       } else if (s.type === "arrow" || s.type === "bolt" || s.type === "javelin" || s.type === "pilum") {
         ctx.save();
         ctx.translate(s.x - camX, s.y);
@@ -8520,10 +10084,14 @@
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!perfLow) {
-      const vg = ctx.createRadialGradient(VW * 0.5, VH * 0.52, 70, VW * 0.5, VH * 0.52, 280);
-      vg.addColorStop(0, "rgba(0,0,0,0)");
-      vg.addColorStop(1, era === 3 ? "rgba(0,0,4,0.38)" : era === 7 ? "rgba(4,0,10,0.32)" : era === 6 ? "rgba(0,8,4,0.3)" : "rgba(0,0,0,0.26)");
-      ctx.fillStyle = vg;
+      const vgKey = era + "|" + VW + "x" + VH;
+      if (!vignetteCache || vignetteCache.key !== vgKey) {
+        const vg = ctx.createRadialGradient(VW * 0.5, VH * 0.52, 70, VW * 0.5, VH * 0.52, 280);
+        vg.addColorStop(0, "rgba(0,0,0,0)");
+        vg.addColorStop(1, era === 3 ? "rgba(0,0,4,0.38)" : era === 7 ? "rgba(4,0,10,0.32)" : era === 6 ? "rgba(0,8,4,0.3)" : "rgba(0,0,0,0.26)");
+        vignetteCache = { key: vgKey, g: vg };
+      }
+      ctx.fillStyle = vignetteCache.g;
       ctx.fillRect(0, 0, VW, VH);
     }
     if (hurtFlash > 0) {
@@ -8539,7 +10107,12 @@
   function loop(now) {
     const dt = Math.min(50, now - last);
     last = now;
-    acc += dt;
+    if (slowmo > 0 && mode === "play") {
+      slowmo = Math.max(0, slowmo - dt);
+      acc += dt * 0.35;
+    } else {
+      acc += dt;
+    }
     while (acc >= TICK_MS) {
       update();
       acc -= TICK_MS;
@@ -8550,7 +10123,7 @@
 
     if (mode === "intro") drawIntro();
     else if (mode === "warp") drawWarp();
-    else if (mode === "play" || mode === "pause" || mode === "dead" || mode === "win") draw();
+    else if (mode === "play" || mode === "pause" || mode === "dead" || mode === "win" || mode === "continue") draw();
     else if (mode === "cliffs" || mode === "bind") {
       ctx.fillStyle = "#061018";
       ctx.fillRect(0, 0, VW, VH);
@@ -8561,7 +10134,87 @@
     requestAnimationFrame(loop);
   }
 
-  window.__roh = {
+  // ---------- Wings of WW2 store trip: save / restore the run (js/wingslink.js) ----------
+  // Only offered on the 1940 victory card, so the run is at a clean point: the sortie is won and the
+  // next thing that happens is landing in the 1942 desert. The snapshot is used once at most and keeps
+  // the run's boosted / continue / start-era flags and lives as they were (pure board stays honest).
+  function wingsSnapshot(reason) {
+    if (mode !== "cliffs" || !window.ROHCliffs || !window.ROHCliffs.state) return null;
+    const fs = window.ROHCliffs.state();
+    if (!fs || fs.mode !== "victory") return null;
+    persistSave();
+    return {
+      v: 1, kind: "cliffs-cleared", reason: reason || "", era: 5, savedAt: Date.now(),
+      difficulty, maxLives, lives: clamp(player.lives | 0, 1, maxLives),
+      score: score | 0, airScore: fs.score | 0,
+      runStartedAt, runKills, runBosses, contUsed, runBoosted, runStartEra,
+      credits: credits | 0, weapon: activeWeapon || "", ammo: Object.assign({}, ownedAmmo),
+    };
+  }
+  function wingsRestore(s) {
+    if (!s || s.kind !== "cliffs-cleared" || mode !== "title") return false;
+    layoutStage();
+    audioInit();
+    unlockAudio();
+    applyMute();
+    startWind();
+    hide(screens.title);
+    hideDailyToast();
+    hide(screens.how);
+    if (screens.diff) hide(screens.diff);
+    if (screens.profile) hide(screens.profile);
+    hideAllPlay();
+    if (scene === "flight") leaveFlight();
+    if (DIFF[s.difficulty]) difficulty = s.difficulty;
+    maxLives = clamp((s.maxLives | 0) || diffCfg().cap, 1, 99);
+    score = s.score | 0;
+    scoreSaved = false;
+    runStartedAt = s.runStartedAt || Date.now();
+    runKills = s.runKills | 0;
+    runBosses = s.runBosses | 0;
+    contUsed = s.contUsed | 0;
+    runBoosted = !!s.runBoosted;
+    runRecorded = false;
+    runStartEra = s.runStartEra || 5;
+    rental = null;
+    coins.length = 0;
+    cliffsCleared = true;
+    const lives = clamp(s.lives | 0, 1, maxLives);
+    player.lives = lives;
+    resetLevel({ era: 5, keepLives: true });
+    player.lives = lives;
+    if (s.airScore) addScore(s.airScore);
+    mode = "play";
+    announce(eraBanner(5), 160);
+    sfx("land");
+    if (ROH.musicStart && actx) ROH.musicStart(actx, master, 5);
+    persistSave();
+    refreshPlayTouch();
+    return true;
+  }
+  window.ROHRun = {
+    mode: () => mode,
+    busy: () => mode === "continue" || shopOpen() || rotHeld || !!rotPending || cliffsHeld || (mode === "title" && dailyBoxOpen())
+      || !!(screens.pause && screens.pause.classList.contains("active"))
+      || !!(screens.profile && screens.profile.classList.contains("active")),
+    snapshot: (reason) => wingsSnapshot(reason),
+    restore: (s) => wingsRestore(s),
+    holdForStore: () => { if (actx && actx.state === "running") actx.suspend().catch(() => {}); },
+    resumeIfPaused: () => {
+      if (cliffsHeld || mode === "pause" || (screens.pause && screens.pause.classList.contains("active"))) resumePlay();
+      else if (mode === "cliffs" && window.ROHCliffs && window.ROHCliffs.resume) window.ROHCliffs.resume();
+    },
+    hapticsOn: () => hapticsOn,
+    setMuted: (m) => { if (!!m === muted) return; muted = !!m; audioInit(); applyMute(); persistSave(); },
+  };
+  if (devTools()) window.ROHRun._state = () => ({
+    mode, era, score, lives: player.lives, maxLives, difficulty, contUsed, runBoosted, runStartEra,
+    runStartedAt, runKills, runBosses, runs: stats.runs, credits: credits | 0, muted, hapticsOn,
+    cliffsCleared, cliffsHeld, scene,
+    busyWhy: { cont: mode === "continue", shop: shopOpen(), rotHeld, rotPending: !!rotPending, daily: dailyBoxOpen() },
+  });
+
+  if (devTools()) window.__roh = {
     snap: () => ({
       mode,
       era,
@@ -8584,6 +10237,7 @@
       gait: +(player.gait || 0).toFixed(1),
       vx: +(player.vx || 0).toFixed(2),
       struckT: player.struckT | 0,
+      blocking: !!player.blocking,
       enemies: enemies.map((e) => ({ type: e.type, x: e.x | 0, y: e.y | 0, h: e.h | 0, hp: e.hp, facing: e.facing, state: e.state, hits: e.hits, guarded: e.guarded, aim: e.aim || null, flashT: e.flashT | 0, windMax: e.windMax | 0, aimCue: !!e.aimCue })),
       lock,
       doorOpen,
@@ -8666,6 +10320,32 @@
       camLook: +camLook.toFixed(2),
       camFocus: +camFocus.toFixed(1),
       credits: credits | 0,
+      coins: coins.length,
+      contT,
+      contHeld,
+      contWaiting,
+      runStartEra,
+      rotHeld,
+      rotWant,
+      rotCount,
+      rotPending: !!rotPending,
+      rotSkip: Object.assign({}, rotSkip),
+      runPure: runIsPure(),
+      achievements: Object.assign({}, achievements),
+      boardView: Object.assign({}, boardView),
+      lastRunRow,
+      contUsed,
+      contCost: contCost(),
+      runBoosted,
+      ammo: Object.assign({}, ownedAmmo),
+      activeWeapon,
+      rental: rental && { id: rental.id, kind: rental.kind, t: rental.t, max: rental.max },
+      horseKind: horse ? horse.kind : 0,
+      shopOpen: shopOpen(),
+      shopTab,
+      billing: window.ROHBilling ? window.ROHBilling.mode() : "none",
+      playerName,
+      stats: JSON.parse(JSON.stringify(stats)),
       dailyClaimGmt: dailyClaimGmt || "",
       dailyToast: !!(document.getElementById("daily-toast") && document.getElementById("daily-toast").classList.contains("show")),
     }),
@@ -8755,6 +10435,21 @@
     scene: () => scene,
     title: () => toTitle(),
     claimDaily: () => maybeClaimDaily(),
+    bakeDump: (names) => bakeDump(names),
+    bakedCount: () => Object.keys(SPR).filter((k) => !!bakedInfo(k)).length,
+    howFor: (cap) => {
+      refreshHow(cap);
+      const h = document.querySelector("#how-screen");
+      if (!h) return "";
+      const c = h.cloneNode(true);
+      c.querySelectorAll("[hidden]").forEach((n) => n.remove());
+      return c.textContent.replace(/\s+/g, " ");
+    },
+    tip: () => ({ text: tip.text, t: tip.t, seen: Object.keys(tipsSeen) }),
+    medals: () => Object.assign({}, medals),
+    slowmo: () => slowmo,
+    boardName: (n) => cleanBoardName(n),
+    plausible: (s, ms) => { const a = score; const b = runStartedAt; score = s; runStartedAt = Date.now() - ms; const ok = plausibleScore(); score = a; runStartedAt = b; return ok; },
     collectDaily: () => collectDaily(),
     setDailyClaim: (day) => {
       dailyClaimGmt = typeof day === "string" ? day.slice(0, 10) : "";
@@ -8831,10 +10526,36 @@
     hold: () => { mode = "pause"; },
     step: () => {
       const was = mode;
-      mode = "play";
+      if (was !== "continue") mode = "play";
       update();
-      if (was === "pause") mode = "pause";
+      if (was === "pause" && mode === "play") mode = "pause";
     },
+    setCredits: (n) => { credits = Math.max(0, n | 0); persistSave(); refreshCredits(); return credits; },
+    spawnCoins: (x, y, n) => spawnCoins(x, y, n),
+    dropFrom: (type) => { const e = makeEnemy(type, player.x + 40); dropCreditsFrom(e); return coins.length; },
+    rollDrops: (type, n) => { let t = 0; const e = { type }; for (let i = 0; i < n; i++) t += ROH.rollDrop(dropKind(e)); return t; },
+    openShop: (tab) => openShop(mode === "title" ? "title" : mode, tab),
+    closeShop: () => closeShop(),
+    buyPack: (id) => buyPack(id),
+    buyWeapon: (id) => buyWeapon(id),
+    buyMount: (id) => buyMount(id),
+    rentCheck: (id) => rentBlock(ROH.mountById(id)),
+    rotState: () => ({ held: rotHeld, want: rotWant, count: rotCount, eligible: rotEligible(), portrait: isPortraitView(), touch: isTouchDevice() }),
+    rotResetSkip: () => { for (const k of Object.keys(rotSkip)) delete rotSkip[k]; },
+    setRentalT: (n) => { if (rental) rental.t = n; return rental && rental.t; },
+    forceBilling: (m) => window.ROHBilling && window.ROHBilling._forceMode(m),
+    contTick: (n) => { for (let i = 0; i < (n || 1); i++) update(); return contT; },
+    autoPause: () => autoPause(),
+    openProfile: () => openProfile(),
+    renderBoard: (v) => { renderBoard(v); show(screens.board); },
+    noHelpEarned: (run) => noHelpEarned(run),
+    checkAch: (won) => { checkRunAchievements(won); return Object.assign({}, achievements); },
+    setRunStartEra: (n) => { runStartEra = n; },
+    setScore: (n) => { score = n | 0; },
+    clearAch: () => { achievements = {}; persistSave(); },
+    winNow: () => { era = 7; addScore(2500); ending = true; setWinCopy(7); mode = "win"; recordRunEnd(); fillScoreScreens(); show(screens.win); checkRunAchievements(true); },
+    saveName: (n) => saveProfileName(n),
+    fire: () => { wpnTrigger = true; },
     muzzles: () => gunMuzzles().map((m) => ({ x: +m.x.toFixed(1), y: +m.y.toFixed(1) })),
   };
 
@@ -8847,6 +10568,7 @@
       refreshDiff();
       refreshKeys();
       refreshCredits();
+      if (window.ROHBilling) window.ROHBilling.init();
       pullTether();
       hide(screens.load);
       maybeClaimDaily();
@@ -8866,11 +10588,23 @@
         if (document.hidden || !isLocalPreview()) autoPause();
       });
       window.addEventListener("pagehide", autoPause);
+      try {
+        const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+        if (isNativeApp() && capApp && typeof capApp.addListener === "function") {
+          capApp.addListener("pause", () => autoPause());
+          capApp.addListener("appStateChange", (st) => { if (st && st.isActive === false) autoPause(); });
+        }
+      } catch (err) { /* plugin optional */ }
+      if (!devTools()) {
+        const dbg = document.getElementById("rpg-debug");
+        if (dbg) dbg.remove();
+      }
       window.addEventListener("pointerdown", unlockAudio, true);
       window.addEventListener("keydown", unlockAudio, true);
       if ("ontouchstart" in window || navigator.maxTouchPoints > 0) {
         document.getElementById("stage").classList.add("show-touch");
       }
+      if (window.ROHWings && window.ROHWings.boot) window.ROHWings.boot();
       requestAnimationFrame(loop);
     })
     .catch((err) => {

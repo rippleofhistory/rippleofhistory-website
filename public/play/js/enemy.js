@@ -19,7 +19,7 @@
       miniboss: 70,
       boss: 200,
     },
-    difficulty: { easy: 0.4, medium: 1, hard: 1.7, insane: 3 },
+    difficulty: { easy: 0.8, medium: 1, hard: 1.7, insane: 3 },
     farm: {
       grace: 4,
       perLevel: 0.022,
