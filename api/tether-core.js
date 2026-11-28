@@ -11,7 +11,7 @@ export function cleanSave(body) {
   const raw = body && typeof body === "object" ? body : {};
   const device_id = cleanDeviceId(raw.device_id);
   if (!device_id) return { error: "invalid device" };
-  const unlocked = Math.max(1, Math.min(6, Math.floor(Number(raw.unlocked) || 1)));
+  const unlocked = Math.max(1, Math.min(7, Math.floor(Number(raw.unlocked) || 1)));
   const max_lives = Math.max(1, Math.min(5, Math.floor(Number(raw.max_lives) || 3)));
   const lives = Math.max(0, Math.min(max_lives, Math.floor(Number(raw.lives != null ? raw.lives : max_lives))));
   const insane_unlocked = raw.insane_unlocked === true || raw.insane_unlocked === "true" || raw.insane_unlocked === 1;

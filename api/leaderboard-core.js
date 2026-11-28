@@ -14,6 +14,7 @@ export const MAX_BY_ERA = {
   4: 110000,
   5: 150000,
   6: 200000,
+  7: 200000,
 };
 
 function loadLocalEnv() {
@@ -39,7 +40,9 @@ function loadLocalEnv() {
 loadLocalEnv();
 
 export function getSql() {
-  const url = String(process.env.DATABASE_URL || "").trim();
+  // RIP_DATABASE_URL is the game's own Neon project (rip-in-history), injected by the
+  // Vercel Neon integration. DATABASE_URL (the shared ww2hub project) is the fallback.
+  const url = String(process.env.RIP_DATABASE_URL || process.env.DATABASE_URL || "").trim();
   if (!url || url === "undefined" || url === "null") return null;
   return neon(url);
 }
@@ -47,7 +50,10 @@ export function getSql() {
 let schemaReady = false;
 
 export async function ensureSchema(sql) {
-  if (schemaReady) return;
+  // Tables already exist in production. Running four CREATE ... IF NOT EXISTS
+  // statements on every cold start wakes Neon and burns compute for nothing.
+  // Set ENSURE_SCHEMA=1 only when bootstrapping a brand-new database.
+  if (schemaReady || process.env.ENSURE_SCHEMA !== "1") return;
   await sql`
     CREATE TABLE IF NOT EXISTS player_runs (
       id bigserial PRIMARY KEY,
@@ -59,7 +65,7 @@ export async function ensureSchema(sql) {
       created_at timestamptz NOT NULL DEFAULT now(),
       CONSTRAINT player_runs_name_len CHECK (char_length(player_name) BETWEEN 1 AND 16),
       CONSTRAINT player_runs_score_range CHECK (score >= 1 AND score <= 200000),
-      CONSTRAINT player_runs_era_range CHECK (era_reached BETWEEN 1 AND 6),
+      CONSTRAINT player_runs_era_range CHECK (era_reached BETWEEN 1 AND 7),
       CONSTRAINT player_runs_diff CHECK (difficulty IN ('easy', 'medium', 'hard', 'insane'))
     )
   `;
@@ -74,7 +80,7 @@ export async function ensureSchema(sql) {
       insane_unlocked boolean NOT NULL DEFAULT false,
       difficulty text NOT NULL DEFAULT 'medium',
       updated_at timestamptz NOT NULL DEFAULT now(),
-      CONSTRAINT tether_unlocked CHECK (unlocked BETWEEN 1 AND 6),
+      CONSTRAINT tether_unlocked CHECK (unlocked BETWEEN 1 AND 7),
       CONSTRAINT tether_lives CHECK (lives BETWEEN 0 AND 5),
       CONSTRAINT tether_max_lives CHECK (max_lives BETWEEN 1 AND 5),
       CONSTRAINT tether_diff CHECK (difficulty IN ('easy', 'medium', 'hard', 'insane'))
@@ -87,7 +93,7 @@ export function cleanEntry(body) {
   const raw = body && typeof body === "object" ? body : {};
   const name = String(raw.name || raw.player_name || "KAEL").replace(/[^\w \-']/g, "").trim().slice(0, 16).toUpperCase() || "KAEL";
   const score = Math.floor(Number(raw.score));
-  const era = Math.max(1, Math.min(6, Math.floor(Number(raw.era_reached != null ? raw.era_reached : raw.era) || 1)));
+  const era = Math.max(1, Math.min(7, Math.floor(Number(raw.era_reached != null ? raw.era_reached : raw.era) || 1)));
   const difficulty = DIFFICULTIES.includes(String(raw.difficulty || "").toLowerCase())
     ? String(raw.difficulty).toLowerCase()
     : "medium";
@@ -126,8 +132,12 @@ function mapRow(row) {
   };
 }
 
+let topCache = { at: 0, rows: null };
+export function dropTopCache() { topCache = { at: 0, rows: null }; }
+
 export async function listScores(sql) {
   await ensureSchema(sql);
+  if (topCache.rows && Date.now() - topCache.at < 30000) return topCache.rows;
   const rows = await sql`
     SELECT player_name, score, era_reached, difficulty,
       (EXTRACT(EPOCH FROM created_at) * 1000)::bigint AS at
@@ -135,7 +145,9 @@ export async function listScores(sql) {
     ORDER BY score DESC, created_at ASC
     LIMIT 10
   `;
-  return rows.map(mapRow);
+  const mapped = rows.map(mapRow);
+  topCache = { at: Date.now(), rows: mapped };
+  return mapped;
 }
 
 export async function saveScore(sql, body) {
@@ -159,6 +171,7 @@ export async function saveScore(sql, body) {
     LIMIT 1
   `;
   if (!dup.length) {
+    dropTopCache();
     await sql`
       INSERT INTO player_runs (player_name, score, era_reached, difficulty, duration_ms)
       VALUES (${entry.name}, ${entry.score}, ${entry.era}, ${entry.difficulty}, ${entry.duration_ms})
