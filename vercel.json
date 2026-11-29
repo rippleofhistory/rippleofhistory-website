@@ -25,7 +25,8 @@
     { "source": "/api/shop-unboxings.json", "destination": "/api/shop-unboxings" },
     { "source": "/api/shop-products.json", "destination": "/api/shop-products" },
     { "source": "/api/leaderboard.json", "destination": "/api/leaderboard" },
-    { "source": "/api/tether.json", "destination": "/api/tether" }
+    { "source": "/api/tether.json", "destination": "/api/tether" },
+    { "source": "/api/cloudsave.json", "destination": "/api/cloudsave" }
   ],
   "headers": [
     {
@@ -61,6 +62,24 @@
         { "key": "Cache-Control", "value": "no-store" },
         { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Access-Control-Allow-Methods", "value": "GET, POST, OPTIONS" },
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type" }
+      ]
+    },
+    {
+      "source": "/api/cloudsave",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET, POST, DELETE, OPTIONS" },
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type" }
+      ]
+    },
+    {
+      "source": "/api/cloudsave.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET, POST, DELETE, OPTIONS" },
         { "key": "Access-Control-Allow-Headers", "value": "Content-Type" }
       ]
     },
