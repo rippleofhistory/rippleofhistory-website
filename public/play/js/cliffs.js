@@ -80,10 +80,12 @@
     game.input.pointer.edge = false;
   }
 
-  function syncMute(on) {
+  let sfxVol = 1; // v7: the Rip pause menu's SFX slider also drives the flight's sound
+  function syncMute(on, vol) {
+    if (vol != null && Number.isFinite(Number(vol))) sfxVol = Math.max(0, Math.min(1, Number(vol)));
     if (!WOW.audio) return;
     WOW.audio.muted = !!on;
-    if (WOW.audio.master) WOW.audio.master.gain.value = on ? 0 : 0.22;
+    if (WOW.audio.master) WOW.audio.master.gain.value = on ? 0 : 0.22 * sfxVol;
   }
 
   function silence() {
@@ -300,7 +302,7 @@
       game.startLevel(save);
       bindPilot();
       if (typeof onLife === "function" && game.player) onLife(game.player.lives);
-      syncMute(!!pending.muted);
+      syncMute(!!pending.muted, pending.sfxVol);
       if (!running) {
         running = true;
         lastT = performance.now();

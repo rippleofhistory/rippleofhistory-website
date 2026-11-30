@@ -82,6 +82,35 @@
   let wpnCd = 0;
   let wpnTrigger = false;
   let wpnFlash = 0;
+  // GT-15: gun art + firing FX (js/gunart.js). Visual only: fire rate, damage and projectiles are unchanged.
+  const gunFx = ROH.GunArt ? new ROH.GunArt.Fx(40) : null;
+  let wpnKick = 0;        // recoil frames left (drives kick-back + muzzle climb + slide)
+  let wpnKickMax = 1;
+  let wpnSeed = 1;        // muzzle flash shape
+  let wpnEquipT = 0;      // equip flourish frames left
+  let wpnShown = "";      // weapon drawn last frame (detects a swap for the flourish)
+  let wpnSmokeT = 0;      // lingering barrel smoke after a burst
+  let wpnLastFire = 0;
+  // in-game size of the GT-15 guns (art units -> game px). Kael is ~45 px tall: rifles ~45-50 px, bow ~30 px.
+  const gunScale = (id) => (id === "bow" ? 0.8 : id === "pistol" ? 1.05 : 0.92);
+  let shopJust = "";       // id of the item just bought (pulse + test-fire on the next render)
+  let shopShownTab = "";   // last tab drawn (cards animate in only when the tab changes)
+  const WEAPON_MAX = (() => {
+    const W = ROH.SHOP_WEAPONS || [];
+    const dps = (w) => w.dmg * (60 / w.cd) * (w.shot === "flame" ? 2 : 1);
+    return { dps: Math.max(1, ...W.map(dps)), rate: Math.max(1, ...W.map((w) => 60 / w.cd)), ammo: Math.max(1, ...W.map((w) => w.ammo)), dpsOf: dps };
+  })();
+  const TOUR_KEY = "roh.tutorial.shop";
+  const coach = { on: false, i: 0, forced: false, raf: 0, lastKey: "" };
+  const TOUR = [
+    { sel: "#btn-shop", title: "THE SHOP", text: "Spend your credits on guns, mounts and continues. Tap SHOP.", need: "shop" },
+    { sel: "#shop-screen .shop-tabs", title: "THREE TABS", text: "Credits, Weapons and Mounts. Big tabs, switch any time." },
+    { sel: "#tab-weapons", title: "WEAPONS", text: "Tap WEAPONS to see the guns.", need: "weapons" },
+    { sel: "#shop-body .shop-item", title: "PICK YOUR GUN", text: "Each card shows power, fire rate and ammo. Tap the picture to test-fire it." },
+    { sel: "#shop-body .shop-item .shop-buy", title: "BUY & ARM", text: "Tap the price to buy. A bought gun takes over HEAVY on foot until the ammo runs out." },
+    { sel: "#tab-mounts", title: "MOUNTS", text: "Rent a steed, a jeep or even a tank for 45 seconds. Buy them from pause during a run." },
+    { sel: "#tab-credits", title: "CREDITS", text: "Foes drop coins, bosses drop purses and the daily reward pays 100. Packs live here too.", last: true },
+  ];
   let rental = null;
   let coins = [];
   let contUsed = 0;
@@ -97,6 +126,12 @@
   let runRecorded = false;
   let shopFrom = "";
   let shopTab = "credits";
+  // --- v7: volume sliders, rating prompt, Founder pack, daily missions (js/missions.js), cloud save ---
+  let musicVol = 0.8;
+  let sfxVol = 1;
+  let reviewAsked = false;
+  let starterBought = false;
+  let founder = false;
 
   function diffCfg() {
     return DIFF[difficulty] || DIFF.medium;
@@ -298,6 +333,7 @@
   let unlocked = 1;
   let maxLives = LIVES_FLOOR;
   let muted = false;
+  let sfxBus = null; // v7: SFX volume sits between every sound effect and master
   let lifeDamaged = false;
   let gp = { left: false, right: false, jump: false, light: false, heavy: false, block: false, jumpHeld: false, lightHeld: false, heavyHeld: false, rollHeld: false };
   let camX = 0;
@@ -420,11 +456,24 @@
   function show(el) { if (!el) return; el.classList.add("active"); queueLayout(); }
   function hide(el) { if (!el) return; el.classList.remove("active"); queueLayout(); }
   function menuLocksUpright() {
+    // v7: a run played sideways on an upright phone (after PLAY ANYWAY) stays sideways when paused,
+    // on the continue count and in a shop opened mid-run, instead of flipping upright and back.
+    if (inRunSideways()) return false;
     return [
       screens.title, screens.how, screens.diff, screens.eras, screens.pause,
       screens.dead, screens.win, screens.board, screens.load, screens.cont,
       screens.shop, screens.profile,
     ].some((el) => el && el.classList.contains("active"));
+  }
+  function inRunSideways() {
+    try {
+      if (!rotSkip.landscape) return false;
+    } catch (err) {
+      return false; // guard not set up yet
+    }
+    if (mode !== "pause" && mode !== "continue") return false;
+    const others = [screens.title, screens.how, screens.diff, screens.eras, screens.dead, screens.win, screens.board, screens.load, screens.profile];
+    return !others.some((el) => el && el.classList.contains("active"));
   }
   function hideAllPlay() {
     hide(screens.pause);
@@ -783,6 +832,9 @@
     master = actx.createGain();
     master.gain.value = muted ? 0 : 0.22;
     master.connect(actx.destination);
+    sfxBus = actx.createGain();
+    sfxBus.gain.value = sfxVol;
+    sfxBus.connect(master);
     applyMute();
     if (ROH.musicStart) ROH.musicStart(actx, master, mode === "play" ? era : "intro");
     unlockAudio();
@@ -798,7 +850,7 @@
     g.gain.setValueAtTime(vol, actx.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
     o.connect(g);
-    g.connect(master);
+    g.connect(sfxBus || master);
     o.start();
     o.stop(actx.currentTime + dur + 0.02);
   }
@@ -819,7 +871,7 @@
     g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
     src.connect(f);
     f.connect(g);
-    g.connect(master);
+    g.connect(sfxBus || master);
     src.start();
   }
 
@@ -947,7 +999,7 @@
     g.gain.value = 0.045;
     src.connect(f);
     f.connect(g);
-    g.connect(master);
+    g.connect(sfxBus || master);
     src.start();
     windNode = src;
     windOn = true;
@@ -989,6 +1041,12 @@
     ownedAmmo = loadAmmo(s.ammo);
     activeWeapon = typeof s.weapon === "string" && ownedAmmo[s.weapon] > 0 ? s.weapon : nextStockedWeapon();
     dailyClaimGmt = typeof s.dailyClaimGmt === "string" ? s.dailyClaimGmt.slice(0, 10) : "";
+    musicVol = volNum(s.musicVol, 0.8);
+    sfxVol = volNum(s.sfxVol, 1);
+    reviewAsked = !!s.reviewAsked;
+    starterBought = !!s.starterBought;
+    founder = !!s.founder;
+    if (ROH.MISSIONS) ROH.MISSIONS.load(s);
     tipsSeen = s.tips && typeof s.tips === "object" ? Object.assign({}, s.tips) : {};
     medals = {};
     if (s.medals && typeof s.medals === "object") {
@@ -1001,6 +1059,10 @@
     maxLives = d.cap;
     const lv = s.lives != null ? s.lives : d.lives;
     return clamp(lv, 1, maxLives);
+  }
+  function volNum(v, dflt) {
+    const n = Number(v);
+    return v != null && Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : dflt;
   }
   function persistSave(opts) {
     try {
@@ -1024,10 +1086,18 @@
         medals,
         progress: progress.toJSON(),
         inventory: inventory.toJSON(),
+        musicVol,
+        sfxVol,
+        reviewAsked,
+        starterBought,
+        founder,
+        missions: ROH.MISSIONS ? ROH.MISSIONS.toJSON().missions : undefined,
+        streak: ROH.MISSIONS ? ROH.MISSIONS.toJSON().streak : undefined,
       }));
       localStorage.setItem("roh.unlocked", String(unlocked));
     } catch (err) { /* ignore quota */ }
     queueTether(opts && opts.flush);
+    if (ROH.cloud) ROH.cloud.dirty();
   }
 
   function gmtDay() {
@@ -1080,17 +1150,62 @@
     }
     const el = dailyBox();
     if (!el) return false;
+    paintDailyBox();
     el.hidden = false;
     el.classList.add("show");
     return true;
+  }
+  // v7: the daily box also shows the login streak bonus and today's three missions.
+  function paintDailyBox() {
+    const M = ROH.MISSIONS;
+    const amt = document.querySelector("#daily-toast .daily-amt");
+    const st = document.getElementById("daily-streak");
+    const list = document.getElementById("daily-missions");
+    const p = M ? M.streakPreview(gmtDay()) : { n: 1, bonus: 0 };
+    if (amt) amt.textContent = "+" + (DAILY_CREDITS + p.bonus) + " CREDITS";
+    if (st) st.textContent = p.n > 1 ? "DAY " + p.n + " IN A ROW · +" + p.bonus + " STREAK BONUS" : "COME BACK TOMORROW TO START A STREAK";
+    if (list && M) fillMissionList(list);
+  }
+  function fillMissionList(list) {
+    const M = ROH.MISSIONS;
+    if (!list || !M) return;
+    list.innerHTML = "";
+    for (const m of M.today()) {
+      const li = document.createElement("li");
+      li.className = m.done ? "done" : "";
+      const t = document.createElement("span");
+      t.textContent = (m.done ? "\u2713 " : "") + m.text;
+      const r = document.createElement("b");
+      r.textContent = m.done ? "DONE" : Math.min(m.n, m.goal) + "/" + m.goal + " · +" + m.reward;
+      li.append(t, r);
+      list.appendChild(li);
+    }
+  }
+  function missionEv(ev, n) {
+    const M = ROH.MISSIONS;
+    if (!M) return null;
+    const r = M.bump(ev, n);
+    if (!r.done.length) return r;
+    let pay = 0;
+    for (const m of r.done) pay += m.reward;
+    pay += r.bonus;
+    credits = (credits | 0) + pay;
+    stats.earned += pay;
+    refreshCredits();
+    const m = r.done[0];
+    showToast(r.bonus ? "ALL MISSIONS DONE" : "MISSION DONE", m.text.toUpperCase() + " · +" + pay + " CR");
+    sfx("pickup");
+    persistSave();
+    return r;
   }
 
   function collectDaily() {
     if (mode !== "title" || !dailyBoxOpen()) return false;
     const day = gmtDay();
     if (dailyClaimGmt !== day) {
-      credits = (credits | 0) + DAILY_CREDITS;
-      stats.earned += DAILY_CREDITS;
+      const bonus = ROH.MISSIONS ? ROH.MISSIONS.claimStreak(day) : 0;
+      credits = (credits | 0) + DAILY_CREDITS + bonus;
+      stats.earned += DAILY_CREDITS + bonus;
       dailyClaimGmt = day;
       persistSave();
       refreshCredits();
@@ -1494,11 +1609,21 @@
     // upright layout instead of the rotated landscape stage.
     const flightUp = portrait && mode === "cliffs";
     const menuUp = menuLocksUpright();
+    // GT-14: a tablet held upright (touch, short side 700+ CSS px) never gets TURN YOUR DEVICE, and
+    // Android 16 ignores the app's landscape lock on large screens. Spinning the stage there drew the
+    // game sideways in about half the screen, so tablets keep it upright: full-width game, controls below.
+    const tabletUp = portrait && !flightUp && !menuUp && isTouchDevice() && Math.min(w, h) >= 700;
     // Title, shop, pause and the other menus stay upright. The 90° stage spin is
     // only for ground play after the player skips TURN YOUR DEVICE.
-    const spin = portrait && !flightUp && !menuUp;
+    const spin = portrait && !flightUp && !menuUp && !tabletUp;
     document.documentElement.classList.toggle("force-land", spin);
-    if (stage) stage.classList.toggle("flight-up", flightUp);
+    if (stage) {
+      stage.classList.toggle("flight-up", flightUp);
+      stage.classList.toggle("tablet-up", tabletUp);
+      // GT-14: thumb controls grow a little on big screens (1.0 on phones, up to 1.3 on 10-inch tablets).
+      const tScale = isTouchDevice() ? Math.max(1, Math.min(1.3, Math.min(w, h) / 760)) : 1;
+      stage.style.setProperty("--touch-scale", tScale.toFixed(3));
+    }
     if (flightUp) {
       const fw = Math.min(availW, availH * 2 / 3);
       const fh = fw * 1.5;
@@ -1538,6 +1663,8 @@
       stage.style.setProperty("--hud-gutter", gutter.toFixed(1) + "px");
       stage.classList.toggle("wide-hud", !portrait && gutter >= 56);
     }
+    if (screens.shop && screens.shop.classList.contains("active")) shopLayout();
+    if (coach.on) coachSync();
     if (menuUp) {
       try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (err) { /* ignore */ }
     } else {
@@ -1598,9 +1725,33 @@
   }
   function applyMute() {
     if (master) master.gain.value = muted ? 0 : 0.22;
+    if (sfxBus) sfxBus.gain.value = sfxVol;
+    if (ROH.musicVolume) ROH.musicVolume(musicVol);
     if (ROH.musicMute) ROH.musicMute(muted);
-    if (window.ROHCliffs) window.ROHCliffs.syncMute(muted);
+    if (window.ROHCliffs) window.ROHCliffs.syncMute(muted, sfxVol);
     refreshMuteButtons();
+    refreshVolumeSliders();
+  }
+  function refreshVolumeSliders() {
+    for (const [id, v] of [["vol-music", musicVol], ["vol-sfx", sfxVol]]) {
+      const inp = document.getElementById(id);
+      const pct = Math.round(v * 100);
+      if (inp && document.activeElement !== inp) inp.value = String(pct);
+      const out = document.getElementById(id + "-val");
+      if (out) out.textContent = pct + "%";
+      if (inp) inp.style.setProperty("--fill", pct + "%");
+    }
+  }
+  function setVolume(which, pct, save) {
+    const v = volNum(Number(pct) / 100, which === "music" ? musicVol : sfxVol);
+    if (which === "music") musicVol = v; else sfxVol = v;
+    audioInit();
+    // Moving a slider up while muted turns sound back on: that's what the player meant.
+    if (muted && v > 0) muted = false;
+    applyMute();
+    if (which === "sfx" && save !== false) sfx("pickup");
+    if (save !== false) persistSave();
+    return v;
   }
   function toggleMute() {
     muted = !muted;
@@ -2864,6 +3015,7 @@
         sparkBurst(player.x + player.facing * 12, player.y - 22, 18, true);
         eraStrikeBurst(player.x + player.facing * 12, player.y - 22, player.facing, true);
         floatText(player.x, player.y - 52, "PARRY", "#fff6c8");
+        missionEv("parry");
         player.invuln = 18;
         player.parryFlash = 8;
         microShake(player.facing, 2);
@@ -3755,10 +3907,29 @@
       if (movePtr === id) movePtr = null;
       syncPad();
     }
+    // GT-14: the stage is turned 90° in force-land, so a press measured in screen space came out a
+    // quarter-turn off (▲ jump read as walk, ► forward read as ▼ roll). Undo the stage turn first.
+    function stageTurn() {
+      if (!document.documentElement.classList.contains("force-land")) return 0;
+      const st = document.getElementById("stage");
+      try {
+        const m = new DOMMatrixReadOnly(getComputedStyle(st).transform);
+        return Math.atan2(m.b, m.a);
+      } catch (err) { return Math.PI / 2; }
+    }
     function moveSector(padEl, x, y) {
       const r = padEl.getBoundingClientRect();
-      const dx = x - (r.left + r.width * 0.5);
-      const dy = y - (r.top + r.height * 0.5);
+      let dx = x - (r.left + r.width * 0.5);
+      let dy = y - (r.top + r.height * 0.5);
+      const turn = stageTurn();
+      if (turn) {
+        const c = Math.cos(turn);
+        const s = Math.sin(turn);
+        const lx = dx * c + dy * s;
+        const ly = -dx * s + dy * c;
+        dx = lx;
+        dy = ly;
+      }
       const dist = Math.hypot(dx, dy);
       const rad = r.width * 0.5;
       if (dist < rad * 0.16) return "neutral";
@@ -3844,6 +4015,8 @@
   function refreshPlayTouch() {
     const st = document.getElementById("stage");
     if (st) st.classList.toggle("play-touch", mode === "play" || mode === "intro" || mode === "pause");
+    // v7: paused, the pads hide so only the pause card shows (the II button stays to resume).
+    if (st) st.classList.toggle("paused", mode === "pause");
     if (st) st.classList.toggle("wpn-armed", !!armedWeapon());
     playTouchOn = !!(st && st.classList.contains("play-touch"));
     const mountBtn = document.querySelector(".atk-pad [data-act='mount']");
@@ -4316,7 +4489,7 @@
     tap.roll = false;
     tap.mount = false;
     layoutStage();
-    const launch = () => { if (mode === "cliffs" && window.ROHCliffs) window.ROHCliffs.start({ lives: player.lives, muted: muted }); };
+    const launch = () => { if (mode === "cliffs" && window.ROHCliffs) window.ROHCliffs.start({ lives: player.lives, muted: muted, sfxVol }); };
     if (rotNeeds("portrait")) holdRot("portrait", launch);
     else launch();
   }
@@ -4490,6 +4663,7 @@
 
   function handleBack() {
     if (window.ROHWings && window.ROHWings.back()) return true;
+    if (coach.on) { coachEnd(true); return true; }
     if (dailyBoxOpen()) return true;
     if (shopOpen()) { closeShop(); return true; }
     if (screens.profile && screens.profile.classList.contains("active")) { hide(screens.profile); maybeClaimDaily(); return true; }
@@ -4554,6 +4728,11 @@
   const howBtn = document.getElementById("btn-how");
   if (howBtn) howBtn.addEventListener("click", () => refreshHow());
   document.getElementById("btn-how-close").addEventListener("click", () => { hide(screens.how); maybeClaimDaily(); });
+  [["btn-how-tour", () => { hide(screens.how); hideDailyToast(); coachStart(true); }], ["coach-skip", () => coachEnd(true)], ["coach-next", () => coachNext()]].forEach(([id, fn]) => {
+    const n = document.getElementById(id);
+    if (n) n.addEventListener("click", fn);
+  });
+  setInterval(() => coachMaybeAuto(), 900);
   (function () {
     const el = document.getElementById("rot-screen");
     if (el) el.addEventListener("click", (e) => { if (rotHeld && rotCount > 0) { e.stopPropagation(); rotRelease(false); } });
@@ -4644,6 +4823,18 @@
   if (screens.cont) screens.cont.addEventListener("click", (e) => {
     if (contHeld && !(e.target && e.target.closest && e.target.closest("button"))) holdContinue(false);
   });
+  const shopTabsEl = document.querySelector(".shop-tabs");
+  if (shopTabsEl) shopTabsEl.addEventListener("keydown", (e) => {
+    const order = ["credits", "weapons", "mounts"];
+    const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    shopTab = order[(order.indexOf(shopTab) + d + 3) % 3];
+    renderShop();
+    const on = document.getElementById("tab-" + shopTab);
+    if (on) on.focus();
+  });
   document.querySelectorAll(".shop-tab").forEach((t) => t.addEventListener("click", () => {
     shopTab = t.getAttribute("data-tab") || "credits";
     shopMsg("");
@@ -4688,6 +4879,24 @@
   document.getElementById("btn-pause-title").addEventListener("click", toTitle);
   document.getElementById("btn-mute").addEventListener("click", toggleMute);
   document.getElementById("btn-pause-mute").addEventListener("click", toggleMute);
+  for (const [id, which] of [["vol-music", "music"], ["vol-sfx", "sfx"]]) {
+    const inp = document.getElementById(id);
+    if (!inp) continue;
+    inp.addEventListener("input", () => setVolume(which, inp.value, false));
+    inp.addEventListener("change", () => setVolume(which, inp.value, true));
+    // Arrow keys move the slider, not Kael; Esc still resumes.
+    inp.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
+  }
+  onClick("btn-cloud-backup", () => cloudBackup());
+  const cloudForm = document.getElementById("cloud-restore");
+  if (cloudForm) cloudForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("cloud-code-in");
+    cloudRestore(inp ? inp.value : "");
+  });
+  const cloudIn = document.getElementById("cloud-code-in");
+  if (cloudIn) cloudIn.addEventListener("keydown", (e) => e.stopPropagation());
+  onClick("btn-delete-data", () => deleteMyData());
   const pauseHaptics = document.getElementById("btn-pause-haptics");
   if (pauseHaptics) pauseHaptics.addEventListener("click", toggleHaptics);
   const pauseKeys = document.getElementById("btn-pause-keys");
@@ -5212,6 +5421,8 @@
     runKills += 1;
     stats.kills += 1;
     dropCreditsFrom(e);
+    missionEv("kill");
+    if (player.kind === "mega") missionEv("mega");
     if (e.type === "elephant") {
       elephantCleared = true;
       lock = null;
@@ -5226,6 +5437,10 @@
     if (ROH.isBoss(e.type)) {
       runBosses += 1;
       stats.bosses += 1;
+      missionEv("boss");
+      if (!(contUsed > 0)) missionEv("bossNoCont");
+      if (!lifeDamaged) missionEv("bossFlawless");
+      if (difficulty === "hard" || difficulty === "insane") missionEv("bossHard");
       bossCleared = true;
       slowmo = 650;
       haptic([30, 40, 60]);
@@ -6422,6 +6637,7 @@
         if (d - stepLen < 12) {
           c.taken = true;
           addCredits(c.v);
+          missionEv("coin");
           floatText(c.x, c.y - 10, "+" + c.v, "#ffe27a");
           sparkBurst(c.x, c.y, c.v > 1 ? 10 : 5, true);
           sfx("coin");
@@ -6621,15 +6837,30 @@
     sfx("win");
     return true;
   }
-  function showAchToast(a) {
+  function showAchToast(a) { showToast("ACHIEVEMENT", a.name); }
+  function showToast(kicker, name) {
     const t = document.getElementById("ach-toast");
     if (!t) return;
+    const k = t.querySelector("span");
+    if (k) k.textContent = kicker;
     const n = document.getElementById("ach-toast-name");
-    if (n) n.textContent = a.name;
+    if (n) n.textContent = name;
     t.hidden = false;
     t.classList.add("show");
     clearTimeout(showAchToast.timer);
     showAchToast.timer = setTimeout(() => { t.classList.remove("show"); t.hidden = true; }, 4200);
+  }
+  // v7: ask for a Play rating once, at a happy moment: walking out of the first era whose boss fell.
+  // Google decides whether the sheet actually shows (quota); we never ask again either way.
+  function maybeAskReview(stub) {
+    if (reviewAsked || stats.bosses < 1) return false;
+    const N = stub || window.ROHNative;
+    if (!stub && !isNativeApp()) return false;
+    if (!N || typeof N.requestReview !== "function") return false;
+    reviewAsked = true;
+    persistSave();
+    setTimeout(() => { try { Promise.resolve(N.requestReview()).catch(() => {}); } catch (err) { /* ignore */ } }, stub ? 0 : 1400);
+    return true;
   }
   function checkRunAchievements(won) {
     if (noHelpEarned({ won, startEra: runStartEra, era, boosted: runBoosted, continues: contUsed })) unlockAchievement("noHelp");
@@ -6686,6 +6917,7 @@
     if (w.smoke) { spawnDust(mx + dir * 6, my, 8); sparkBurst(mx, my, 12, true); bumpShake(5, dir); }
     else if (w.shot !== "flame") sparkBurst(mx, my, 5, true);
     sfx("wpn_" + w.id);
+    gunFireFx(w, dir, low);
     if (w.id === "musket") haptic(25);
     if (!(ownedAmmo[w.id] > 0)) {
       delete ownedAmmo[w.id];
@@ -6697,9 +6929,58 @@
       persistSave();
     }
   }
+  // GT-15: world-space anchor for the held gun (matches drawHeldWeapon) and the FX each shot leaves.
+  function gunAnchor(low) {
+    const f = player.facing || 1;
+    return { f, x: player.x + footLunge() + f * 8, y: player.y - (low ? 18 : 30) };
+  }
+  function gunPoint(pt, low, id) {
+    const a = gunAnchor(low);
+    const k = gunScale(id);
+    return { x: a.x + a.f * pt[0] * k, y: a.y + pt[1] * k };
+  }
+  function gunFireFx(w, dir, low) {
+    const G = ROH.GunArt;
+    if (!G || !gunFx) return;
+    const sp = G.SPECS[w.id];
+    if (!sp) return;
+    wpnKickMax = w.id === "musket" ? 14 : w.id === "pistol" ? 8 : w.id === "ak47" ? 5 : w.id === "bow" ? 18 : 3;
+    wpnKick = wpnKickMax;
+    wpnSeed = (wpnSeed * 48271 + 7) % 2147483647;
+    wpnLastFire = time;
+    const m = gunPoint(sp.muzzle, low, w.id);
+    const lite = perfLow;
+    if (sp.eject && !lite) { const e = gunPoint(sp.eject, low, w.id); gunFx.casing(e.x, e.y, dir, player.y - 1, 1); }
+    if (w.id === "musket") {
+      gunFx.smoke(m.x, m.y, dir, lite ? 3 : 7, 3.4, 1);
+      const pn = gunPoint(sp.pan, low, w.id);
+      gunFx.smoke(pn.x, pn.y - 1, dir * 0.2, lite ? 1 : 3, 1.8, 1);
+      wpnSmokeT = 70;
+    } else if (w.id === "flamer") {
+      if (!lite) gunFx.ember(m.x, m.y, dir, 1, 1);
+      if (!lite && (ownedAmmo[w.id] % 6) === 0) gunFx.smoke(m.x + dir * 10, m.y - 2, dir, 1, 3, 1);
+    } else if (w.id !== "bow") {
+      if (!lite) gunFx.smoke(m.x, m.y, dir, 1, 1.4, 1);
+      wpnSmokeT = w.id === "ak47" ? 50 : 30;
+    }
+  }
   function tickWeapon(canAct) {
     if (wpnCd > 0) wpnCd--;
     if (wpnFlash > 0) wpnFlash--;
+    if (wpnKick > 0) wpnKick--;
+    if (wpnEquipT > 0) wpnEquipT--;
+    if (gunFx) {
+      // a thin wisp curls off the barrel for a moment after the last shot
+      if (wpnSmokeT > 0) {
+        wpnSmokeT--;
+        const aw = armedWeapon();
+        if (aw && aw.id !== "flamer" && aw.id !== "bow" && time - wpnLastFire > 8 && wpnSmokeT % 7 === 0 && !perfLow && ROH.GunArt) {
+          const m = gunPoint(ROH.GunArt.SPECS[aw.id].muzzle, isDucking(), aw.id);
+          gunFx.smoke(m.x, m.y - 1, (player.facing || 1) * 0.2, 1, 1.1, 1);
+        }
+      }
+      gunFx.tick();
+    }
     const w = armedWeapon();
     const want = wpnTrigger || (w && w.auto && heavyHeld());
     wpnTrigger = false;
@@ -6711,54 +6992,118 @@
   }
   function drawHeldWeapon() {
     const w = armedWeapon();
-    if (!w || isMounted() || isMounting() || player.rolling || player.deadT > 0) return;
+    const hidden = !w || isMounted() || isMounting() || player.rolling || player.deadT > 0;
+    if (w && w.id !== wpnShown) { wpnEquipT = wpnShown || !hidden ? 24 : 0; wpnShown = w.id; }
+    if (!w) wpnShown = "";
+    if (hidden) return;
+    const G = ROH.GunArt;
     const f = player.facing || 1;
     const low = isDucking();
-    const hx = Math.round(player.x + footLunge() - camX + f * 8);
-    const hy = Math.round(player.y - (low ? 18 : 30));
+    const hx = player.x + footLunge() - camX + f * 8;
+    const hy = player.y - (low ? 18 : 30);
+    if (!G || !G.SPECS[w.id]) return drawHeldWeaponBasic(w, f, low, hx, hy);
+    const sp = G.SPECS[w.id];
+    // recoil: snap back fast, ease home; climb lifts the muzzle a touch
+    const k = wpnKick > 0 ? Math.pow(wpnKick / wpnKickMax, 1.6) : 0;
+    const kick = w.id === "bow" ? 0 : k * (sp.kick || 0);
+    const climb = w.id === "bow" ? 0 : k * (sp.climb || 0);
+    // equip flourish: swings up from low-ready with a little overshoot and a glint
+    let eq = 0;
+    if (wpnEquipT > 0) { const t = 1 - wpnEquipT / 24; eq = (1 - t) * (1 - t) * 1.1 - Math.sin(t * Math.PI) * 0.12; }
+    const st = { t: time, low: true };
+    if (w.id === "pistol" || w.id === "ak47") st.slide = k;
+    if (w.id === "musket") st.cock = wpnKick > 0 ? 1 : 0;
+    if (w.id === "bow") {
+      // nocked and half drawn at rest, string snaps forward on release then re-nocks
+      if (wpnKick > 10) { st.pull = 0; st.arrow = false; st.twang = (wpnKick - 10) / 8 * 1.4; }
+      else if (wpnKick > 0) { st.pull = 0.15; st.arrow = true; }
+      else { st.pull = heavyHeld() ? 0.85 : 0.35; st.arrow = true; }
+    }
+    if (w.id === "flamer") st.pack = true;
+    ctx.save();
+    const gs = gunScale(w.id);
+    ctx.translate(Math.round(hx) - f * kick * gs, Math.round(hy));
+    ctx.scale(f * gs, gs);
+    ctx.rotate(eq * 0.9 - climb);
+    if (w.id === "bow") ctx.rotate(-0.08);
+    G.draw(ctx, w.id, st);
+    if (wpnEquipT > 0 && wpnEquipT < 16) {
+      // glint sweeping along the barrel
+      const gx = sp.box[0] + (sp.box[2] - sp.box[0]) * (1 - wpnEquipT / 16);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = "rgba(255,246,200,0.85)";
+      ctx.beginPath();
+      ctx.moveTo(gx, -4); ctx.lineTo(gx + 0.8, -1.2); ctx.lineTo(gx + 3.6, -0.8); ctx.lineTo(gx + 0.8, -0.4); ctx.lineTo(gx, 2.4); ctx.lineTo(gx - 0.8, -0.4); ctx.lineTo(gx - 3.6, -0.8); ctx.lineTo(gx - 0.8, -1.2);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    if (wpnFlash > 0 && w.id !== "bow") {
+      const m = sp.muzzle;
+      if (w.id === "flamer") {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createRadialGradient(m[0] + 1, m[1], 0, m[0] + 1, m[1], 5);
+        g.addColorStop(0, "rgba(255,250,215,0.95)"); g.addColorStop(0.5, "rgba(255,160,50,0.6)"); g.addColorStop(1, "rgba(255,90,20,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(m[0] + 1, m[1], 5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else {
+        const fk = wpnFlash / 5;
+        G.flash(ctx, m[0] + 0.5, m[1], w.id === "musket" ? 3.2 : w.id === "ak47" ? 2.2 : 2.0, fk, wpnSeed, w.id);
+        if (w.id === "musket") G.flash(ctx, sp.pan[0], sp.pan[1] - 0.5, 1.3, fk, wpnSeed + 5, "pan");
+      }
+    }
+    ctx.restore();
+  }
+  function drawGunFx() {
+    if (gunFx && gunFx.p.length) gunFx.draw(ctx, camX, 0);
+  }
+  // Pre-GT-15 look, kept only as a fallback if js/gunart.js failed to load.
+  function drawHeldWeaponBasic(w, f, low, hx, hy) {
     const kick = (player.gunRecoilT || 0) > 0 ? -f * 2 : 0;
     ctx.save();
-    ctx.translate(hx + kick, hy);
+    ctx.translate(Math.round(hx) + kick, Math.round(hy));
     ctx.scale(f * 1.35, 1.35);
     const R = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, ww, hh); };
-    if (w.id === "bow") {
-      ctx.strokeStyle = "#7a4a1c"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(2, 0, 9, -1.2, 1.2); ctx.stroke();
-      ctx.strokeStyle = "#e8dcc0"; ctx.lineWidth = 0.8;
-      ctx.beginPath(); ctx.moveTo(2 + Math.cos(-1.2) * 9, Math.sin(-1.2) * 9); ctx.lineTo(2 + Math.cos(1.2) * 9, Math.sin(1.2) * 9); ctx.stroke();
-      if (wpnCd < 8) { R(-4, -0.5, 14, 1, "#3a2a18"); R(9, -1.5, 3, 3, "#c9a227"); }
-    } else if (w.id === "pistol") {
-      R(0, -2, 10, 3, "#2a2a2e"); R(1, 1, 3, 4, "#4a3420"); R(9, -2, 1, 1, "#8a8a90");
-    } else if (w.id === "musket") {
-      R(-6, -1, 24, 2, "#4a3020"); R(-8, -1, 6, 4, "#6a4424"); R(4, -2, 14, 1, "#7a7a80"); R(17, -3, 1, 2, "#c0c0c8");
-    } else if (w.id === "ak47") {
-      R(-6, -2, 20, 3, "#2a2a2e"); R(-8, -2, 5, 4, "#7a4a1c"); R(2, 1, 3, 5, "#2a2a2e"); R(6, 1, 2, 4, "#7a4a1c"); R(13, -2, 6, 1, "#4a4a50");
-    } else if (w.id === "flamer") {
-      R(-6, -3, 16, 4, "#4a5030"); R(10, -2, 6, 2, "#2a2a2e"); R(-10, -6, 5, 10, "#6a2a1a"); R(-9, -5, 3, 8, "#8a3a22");
-      if (time % 6 < 3) R(16, -2, 2, 2, "#5ab0ff");
-    }
-    if (wpnFlash > 0 && w.shot !== "flame" && w.id !== "bow") {
-      ctx.globalCompositeOperation = "lighter";
-      ctx.fillStyle = "rgba(255,226,122,0.9)";
-      const mx = w.id === "musket" ? 19 : w.id === "ak47" ? 20 : 11;
-      ctx.beginPath(); ctx.arc(mx, -1, 3 + wpnFlash * 0.5, 0, Math.PI * 2); ctx.fill();
-    }
+    if (w.id === "pistol") { R(0, -2, 10, 3, "#2a2a2e"); R(1, 1, 3, 4, "#4a3420"); }
+    else if (w.id === "musket") { R(-6, -1, 24, 2, "#4a3020"); R(4, -2, 14, 1, "#7a7a80"); }
+    else if (w.id === "ak47") { R(-6, -2, 20, 3, "#2a2a2e"); R(-8, -2, 5, 4, "#7a4a1c"); R(2, 1, 3, 5, "#2a2a2e"); }
+    else if (w.id === "flamer") { R(-6, -3, 16, 4, "#4a5030"); R(-10, -6, 5, 10, "#6a2a1a"); }
+    else { ctx.strokeStyle = "#7a4a1c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(2, 0, 9, -1.2, 1.2); ctx.stroke(); }
     ctx.restore();
   }
   function drawFlame(s) {
+    // GT-15: a smoky orange body (normal blend, so it reads on snow and sand) under an additive hot core,
+    // turning to dark smoke as it dies.
     const age = (s.age || 0);
     const k = Math.min(1, age / (s.max || 24));
-    const r = 3 + k * 9;
+    const r = 2.5 + k * 8.5;
     const x = s.x - camX;
+    const y = s.y - k * 5;
     ctx.save();
-    if (!perfLow) ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = Math.max(0, 0.85 - k * 0.75);
-    ctx.fillStyle = k < 0.3 ? "#fff6c8" : k < 0.6 ? "#ffb23a" : "#d2461e";
+    ctx.globalAlpha = Math.max(0, 0.6 - k * 0.45);
+    ctx.fillStyle = k < 0.45 ? "#e2581c" : "#8a2e12";
     ctx.beginPath();
-    ctx.arc(x, s.y - k * 4, r, 0, Math.PI * 2);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
+    if (!perfLow) ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = Math.max(0, 0.95 - k * 1.1);
+    ctx.fillStyle = k < 0.3 ? "#fff6c8" : "#ffb23a";
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.58, 0, Math.PI * 2);
+    ctx.fill();
+    if (k > 0.55 && !perfLow) {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = (k - 0.55) * 0.55;
+      ctx.fillStyle = "#3c3430";
+      ctx.beginPath();
+      ctx.arc(x - (s.vx || 0) * 0.5, y - 3, r * 1.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
+
 
   // ---------- timed out-of-era mounts ----------
   const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
@@ -6859,6 +7204,8 @@
   }
   function closeShop() {
     hide(screens.shop);
+    if (ROH.GunArt) ROH.GunArt.unmountAll();
+    shopShownTab = "";
     if (mode === "continue") { contHeld = false; refreshCont(); }
     if (shopFrom === "title") maybeClaimDaily();
     refreshCredits();
@@ -6869,25 +7216,121 @@
     if (text != null) n.textContent = text;
     return n;
   }
+  // GT-15 shop v2: art cards with stat bars, price buttons with a coin, owned / armed badges.
+  function weaponStats(w) {
+    const r = (v) => Math.max(0.08, Math.min(1, v));
+    return [
+      ["POWER", r(WEAPON_MAX.dpsOf(w) / WEAPON_MAX.dps)],
+      ["FIRE RATE", r((60 / w.cd) / WEAPON_MAX.rate)],
+      ["AMMO", r(Math.sqrt(w.ammo / WEAPON_MAX.ammo))],
+    ];
+  }
+  function svgLock() {
+    const n = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    n.setAttribute("viewBox", "0 0 28 28");
+    n.setAttribute("class", "shop-lock");
+    n.innerHTML = '<rect x="6" y="12" width="16" height="12" rx="2" fill="#3a2a18" stroke="#e6c35c" stroke-width="1.6"/><path d="M9 12V9a5 5 0 0 1 10 0v3" fill="none" stroke="#e6c35c" stroke-width="2"/><circle cx="14" cy="18" r="1.8" fill="#e6c35c"/>';
+    return n;
+  }
   function shopItem(opts) {
-    const card = el("div", "shop-item" + (opts.badge ? " best" : ""));
+    const card = el("div", "shop-item" + (opts.badge ? " best" : "") + (opts.cls ? " " + opts.cls : ""));
     if (opts.name && opts.name.length > 9) card.setAttribute("data-long", "1");
+    if (opts.id) card.setAttribute("data-id", opts.id);
+    card.style.setProperty("--i", String(opts.i || 0));
     if (opts.badge) card.appendChild(el("span", "shop-badge", opts.badge));
-    if (opts.icon) card.appendChild(el("span", "shop-icon icon-" + opts.icon));
-    card.appendChild(el("p", "shop-name", opts.name));
+    if (opts.ribbon) card.appendChild(el("span", "shop-ribbon", opts.ribbon));
+    const art = el("div", "shop-art");
+    if (opts.art) {
+      const cv = document.createElement("canvas");
+      cv.className = "shop-canvas";
+      cv.setAttribute("aria-hidden", "true");
+      art.appendChild(cv);
+      card.__art = { canvas: cv, id: opts.art, opts: opts.artOpts || {} };
+    } else if (opts.icon) {
+      art.appendChild(el("span", "shop-icon icon-" + opts.icon));
+    }
+    if (opts.locked) art.appendChild(svgLock());
+    card.appendChild(art);
+    const name = el("p", "shop-name");
+    if (opts.big) { name.appendChild(el("span", "big", opts.big)); name.appendChild(document.createTextNode(opts.name)); }
+    else name.textContent = opts.name;
+    card.appendChild(name);
+    if (opts.era) card.appendChild(el("p", "shop-era", opts.era));
+    if (opts.stats) {
+      const box = el("div", "shop-stats");
+      for (const [label, v] of opts.stats) {
+        const row = el("div", "stat");
+        row.appendChild(el("span", "stat-l", label));
+        const bar = el("span", "stat-bar");
+        const fill = el("i");
+        fill.style.setProperty("--v", v.toFixed(3));
+        bar.appendChild(fill);
+        row.appendChild(bar);
+        box.appendChild(row);
+      }
+      card.appendChild(box);
+    }
+    if (opts.chips && opts.chips.length) {
+      const box = el("div", "shop-chips");
+      for (const c of opts.chips) box.appendChild(el("span", "chip" + (c[1] ? " " + c[1] : ""), c[0]));
+      card.appendChild(box);
+    }
     if (opts.sub) card.appendChild(el("p", "shop-sub", opts.sub));
     if (opts.own) card.appendChild(el("p", "shop-own", opts.own));
-    const b = el("button", "gold-btn shop-buy", opts.btn);
+    const b = el("button", "gold-btn shop-buy");
     b.type = "button";
+    if (opts.coin) b.appendChild(el("span", "coin"));
+    b.appendChild(document.createTextNode(opts.btn));
     if (opts.id) b.setAttribute("data-buy", opts.id);
     if (opts.disabled) b.disabled = true;
+    if (opts.aria) b.setAttribute("aria-label", opts.aria);
     b.addEventListener("click", opts.onBuy);
     card.appendChild(b);
+    if (opts.need) card.appendChild(el("p", "shop-need", opts.need));
     return card;
+  }
+  // Size the shop to the stage: rail (landscape) or top (portrait) tabs, and a type scale for tablets.
+  function shopLayout() {
+    const card = screens.shop && screens.shop.querySelector(".shop-card");
+    const stage = document.getElementById("stage");
+    if (!card || !stage) return;
+    const W = stage.offsetWidth || window.innerWidth;
+    const H = stage.offsetHeight || window.innerHeight;
+    const rail = W >= H * 1.25;
+    const su = rail ? Math.min(W / 840, H / 400) : Math.min(W / 460, H / 820);
+    const s = Math.max(0.86, Math.min(1.5, Math.max(rail ? 0 : Math.min(1, W / 400), su)));
+    const sh = Math.max(1, Math.min(1.35, s));
+    screens.shop.style.setProperty("--su", s.toFixed(3));
+    screens.shop.style.setProperty("--sh", sh.toFixed(3));
+    card.setAttribute("data-lay", rail ? "rail" : "top");
+    if (rail && H * 0.96 < 440 * s) card.setAttribute("data-short", "1"); else card.removeAttribute("data-short");
+  }
+  function mountShopArt(body, animateIn) {
+    const G = ROH.GunArt;
+    if (!G) return;
+    G.unmountAll();
+    if (!shopOpen()) return; // a buy from a hook / pause re-rendered a closed shop: no showcase loop
+    let k = 0;
+    for (const card of body.querySelectorAll(".shop-item")) {
+      const a = card.__art;
+      if (!a) continue;
+      const sc = G.mount(a.canvas, a.id, Object.assign({ phase: k++ }, a.opts));
+      const art = card.querySelector(".shop-art");
+      art.addEventListener("pointerenter", () => { sc.hover = true; if (sc.burst <= 0 && sc.fireT <= 0) sc.trigger(); });
+      art.addEventListener("pointerleave", () => { sc.hover = false; });
+      art.addEventListener("click", () => sc.trigger());
+      if (card.getAttribute("data-id") === shopJust) sc.trigger();
+    }
+    if (animateIn) {
+      body.classList.remove("enter");
+      void body.offsetWidth;
+      body.classList.add("enter");
+    } else body.classList.remove("enter");
   }
   function renderShop() {
     const body = document.getElementById("shop-body");
     if (!body) return;
+    shopLayout();
     const billMode = window.ROHBilling ? window.ROHBilling.mode() : "web";
     const set = (id, t) => { const n = document.getElementById(id); if (n) n.textContent = t; };
     set("shop-credits", String(credits | 0));
@@ -6897,10 +7340,15 @@
       const on = t.getAttribute("data-tab") === shopTab;
       t.classList.toggle("on", on);
       t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
     });
+    const animateIn = shopShownTab !== shopTab;
+    shopShownTab = shopTab;
     body.innerHTML = "";
     body.setAttribute("data-tab", shopTab);
+    body.setAttribute("role", "tabpanel");
     const grid = el("div", "shop-grid");
+    let i = 0;
     if (shopTab === "credits") {
       if (billMode === "web") {
         const box = el("div", "shop-note");
@@ -6915,6 +7363,7 @@
         });
         box.appendChild(g);
         body.appendChild(box);
+        mountShopArt(body, animateIn);
         return;
       }
       if (billMode === "off") {
@@ -6922,22 +7371,43 @@
         box.appendChild(el("p", "shop-note-big", "The Play Store isn't reachable"));
         box.appendChild(el("p", null, "Check you're signed in to Google Play and online, then reopen the shop."));
         body.appendChild(box);
+        mountShopArt(body, animateIn);
         return;
       }
-      for (const p of ROH.PACKS) {
-        const price = window.ROHBilling ? window.ROHBilling.priceOf(p.id) : p.price;
+      const S = ROH.STARTER;
+      if (ROH.STARTER_PACK_ENABLED && S && !starterBought) {
         grid.appendChild(shopItem({
-          id: p.id, icon: "coins", name: p.credits + " CREDITS", sub: billMode === "test" ? "TEST · free" : "", badge: p.badge, btn: price,
-          onBuy: () => buyPack(p.id),
+          id: S.id, i: i++, cls: "pack", art: "coins", artOpts: { tier: 3 }, name: S.name, era: S.credits + " CREDITS + FOUNDER BADGE", sub: billMode === "test" ? "TEST · free" : "", badge: S.badge,
+          btn: window.ROHBilling ? window.ROHBilling.priceOf(S.id) : S.price,
+          onBuy: () => buyPack(S.id),
         }));
       }
+      ROH.PACKS.forEach((p, n) => {
+        const price = window.ROHBilling ? window.ROHBilling.priceOf(p.id) : p.price;
+        grid.appendChild(shopItem({
+          id: p.id, i: i++, cls: "pack", art: "coins", artOpts: { tier: n + 1 }, big: String(p.credits), name: " CREDITS", era: n === 0 ? "A FEW CONTINUES" : n === 1 ? "A WEAPON AND CHANGE" : n === 2 ? "A FULL LOADOUT" : "THE WAR CHEST",
+          sub: billMode === "test" ? "TEST · free" : "", badge: p.badge, btn: price, aria: "Buy " + p.credits + " credits for " + price,
+          onBuy: () => buyPack(p.id),
+        }));
+      });
     } else if (shopTab === "weapons") {
+      const G = ROH.GunArt;
       for (const w of ROH.SHOP_WEAPONS) {
         const have = ownedAmmo[w.id] || 0;
         const short = (credits | 0) < w.price;
+        const armed = have > 0 && activeWeapon === w.id;
+        const sp = G && G.SPECS[w.id];
+        const chips = [["+" + w.ammo + " " + w.unit]];
+        if (w.auto) chips.push(["AUTO"]);
+        if (w.pierce) chips.push([w.pierce >= 99 ? "PIERCES ALL" : "PIERCE " + w.pierce]);
+        if (have) chips.push(["HAVE " + have, "own"]);
         grid.appendChild(shopItem({
-          id: w.id, icon: w.id, name: w.name, sub: "+" + w.ammo + " " + w.unit + (w.auto ? " · AUTO" : ""), own: have ? "HAVE " + have + (activeWeapon === w.id ? " · ARMED" : "") : "",
-          btn: w.price + " CR", disabled: false, short,
+          id: w.id, i: i++, cls: (short ? "short" : "") + (armed ? " armed" : ""), art: G ? w.id : null, icon: G ? null : w.id,
+          name: w.name, era: sp ? sp.era + " · " + sp.model : "", stats: weaponStats(w), chips,
+          ribbon: armed ? "ARMED" : have ? "OWNED" : "",
+          own: have ? "HAVE " + have + (armed ? " · ARMED" : "") : "",
+          btn: w.price + " CR", coin: true, short, aria: "Buy " + w.name + " for " + w.price + " credits",
+          need: short ? "NEED " + (w.price - (credits | 0)) + " MORE" : "",
           onBuy: () => buyWeapon(w.id),
         }));
       }
@@ -6945,15 +7415,19 @@
       for (const m of ROH.SHOP_MOUNTS) {
         if (unlocked < m.kind) {
           grid.appendChild(shopItem({
-            id: m.id, icon: "locked", name: "??????", sub: "REACH ERA " + ROMAN[m.kind], own: "",
-            btn: m.price + " CR", disabled: true, onBuy: () => {},
+            id: m.id, i: i++, cls: "locked", icon: m.id, locked: true, name: "??????", era: "REACH ERA " + ROMAN[m.kind] + " TO UNLOCK", own: "",
+            btn: m.price + " CR", coin: true, disabled: true, onBuy: () => {},
           }));
           continue;
         }
         const why = rentBlock(m);
+        const short = (credits | 0) < m.price;
         grid.appendChild(shopItem({
-          id: m.id, icon: m.id, name: m.name, sub: ECON.rentSecs + "s · " + m.from, own: why ? why : (rental ? "" : "RIDE NOW"),
-          btn: m.price + " CR", disabled: !!why,
+          id: m.id, i: i++, cls: short ? "short" : "", icon: m.id, name: m.name, era: m.from + " · " + ECON.rentSecs + " SECONDS",
+          stats: [["HULL", Math.max(0.1, m.hull / 200)], ["TIME", ECON.rentSecs / 60]],
+          chips: [[why ? why : (rental ? "ONE AT A TIME" : "RIDE NOW"), why ? "warn" : "own"]],
+          own: why ? why : (rental ? "" : "RIDE NOW"),
+          btn: m.price + " CR", coin: true, disabled: !!why,
           onBuy: () => buyMount(m.id),
         }));
       }
@@ -6962,12 +7436,26 @@
     if (shopTab === "weapons") body.appendChild(el("p", "shop-foot", "A bought weapon takes over HEAVY on foot until its ammo runs out. Runs that use one are marked on the leaderboard."));
     if (shopTab === "mounts") body.appendChild(el("p", "shop-foot", "Any era, " + ECON.rentSecs + " seconds, then the rift takes it back. Buy from the pause menu during a run. Not in the 1940 sky."));
     if (shopTab === "credits" && billMode === "test") body.appendChild(el("p", "shop-foot", "Test mode on this preview. In the Android app these are real Google Play purchases."));
+    mountShopArt(body, animateIn);
+    if (shopJust) {
+      const j = body.querySelector('.shop-item[data-id="' + shopJust + '"]');
+      if (j) j.classList.add("just");
+      shopJust = "";
+    }
+    coachSync();
+  }
+  function bumpWallet() {
+    const w = screens.shop && screens.shop.querySelector(".shop-wallet");
+    if (!w) return;
+    w.classList.remove("bump");
+    void w.offsetWidth;
+    w.classList.add("bump");
   }
   function buyPack(id) {
     if (!window.ROHBilling) return Promise.resolve(false);
     shopMsg("…");
     return window.ROHBilling.buy(id).then((r) => {
-      if (r.ok) shopMsg("+" + r.pack.credits + " credits" + (r.mode === "test" ? " (test mode, nothing charged)" : ". Thank you!"));
+      if (r.ok) shopMsg("+" + r.pack.credits + " credits" + (r.pack.starter ? " and the FOUNDER badge" : "") + (r.mode === "test" ? " (test mode, nothing charged)" : ". Thank you!"));
       else if (r.error === "cancelled") shopMsg("Purchase cancelled.");
       else if (r.error === "web") shopMsg("Buy credits in the Android app.");
       else if (r.error === "owned") shopMsg("An earlier purchase was restored. Check your credits, then try again.");
@@ -6978,7 +7466,10 @@
     });
   }
   function onPackGranted(pack) {
+    if (pack.starter) { starterBought = true; founder = true; }
     credits = (credits | 0) + pack.credits;
+    shopJust = pack.id;
+    bumpWallet();
     stats.bought += 1;
     persistSave({ flush: true });
     refreshCredits();
@@ -6995,7 +7486,11 @@
       return false;
     }
     ownedAmmo[w.id] = (ownedAmmo[w.id] || 0) + w.ammo;
+    if (activeWeapon !== w.id) wpnEquipT = 24;
     activeWeapon = w.id;
+    wpnShown = w.id;
+    shopJust = w.id;
+    bumpWallet();
     stats.bought += 1;
     persistSave();
     sfx("pickup");
@@ -7022,6 +7517,147 @@
     });
   }
 
+  // ---------- GT-15 first-run shop tour ----------
+  // One-time coach marks: SHOP button > the tabs > WEAPONS > a weapon card > its price > MOUNTS > CREDITS.
+  // Done is stored in localStorage (roh.tutorial.shop) and in the save's tips (so cloud save carries it).
+  // Skippable at every step, Back closes it, and HOW TO PLAY > SHOP TOUR replays it.
+  function tourDone() {
+    try { if (localStorage.getItem(TOUR_KEY) === "done") return true; } catch (err) { /* ignore */ }
+    return !!(tipsSeen && tipsSeen.shopTour);
+  }
+  function markTourDone() {
+    try { localStorage.setItem(TOUR_KEY, "done"); } catch (err) { /* ignore */ }
+    tipsSeen.shopTour = 1;
+    persistSave();
+  }
+  function coachEl() { return document.getElementById("coach"); }
+  function coachMaybeAuto() {
+    if (coach.on || tourDone()) return;
+    // automated test browsers (navigator.webdriver) never get the auto tour; __roh.tour.start() forces it
+    if (navigator.webdriver) return;
+    if (!titleFront() || dailyBoxOpen()) return;
+    if (screens.how && screens.how.classList.contains("active")) return;
+    coachStart(false);
+  }
+  function coachStart(forced) {
+    const box = coachEl();
+    if (!box) return false;
+    if (shopOpen()) closeShop();
+    coach.on = true;
+    coach.forced = !!forced;
+    coach.i = 0;
+    coach.lastKey = "";
+    box.hidden = false;
+    coachSync();
+    if (!coach.raf) coach.raf = requestAnimationFrame(coachTick);
+    return true;
+  }
+  function coachEnd(skipped) {
+    const box = coachEl();
+    coach.on = false;
+    if (coach.raf) cancelAnimationFrame(coach.raf);
+    coach.raf = 0;
+    if (box) box.hidden = true;
+    markTourDone();
+    coachEnd.last = skipped ? "skipped" : "done";
+  }
+  function coachNext() {
+    if (!coach.on) return;
+    const step = TOUR[coach.i];
+    if (step && step.last) { coachEnd(false); return; }
+    // NEXT does the action the step asks for, so the tour can never get stuck
+    // (coachSync then sees the step's need is met and moves on by itself)
+    const was = coach.i;
+    if (step && step.need === "shop" && !shopOpen()) { hideDailyToast(); openShop(mode === "title" ? "title" : mode, "credits"); }
+    if (step && step.need === "weapons" && shopTab !== "weapons") { shopTab = "weapons"; shopMsg(""); renderShop(); }
+    coachSync();
+    if (coach.i === was) { coach.i = Math.min(TOUR.length - 1, coach.i + 1); coachSync(); }
+  }
+  function coachTick() {
+    coach.raf = 0;
+    if (!coach.on) return;
+    coachSync();
+    coach.raf = requestAnimationFrame(coachTick);
+  }
+  // Rect of an element in stage coordinates (undoes the 90° stage spin on sideways phones).
+  function stageRect(elm) {
+    const stage = document.getElementById("stage");
+    const r = elm.getBoundingClientRect();
+    const sr = stage.getBoundingClientRect();
+    const W = stage.offsetWidth, H = stage.offsetHeight;
+    if (!document.documentElement.classList.contains("force-land")) return { x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height, W, H };
+    let turn = Math.PI / 2;
+    try { const m = new DOMMatrixReadOnly(getComputedStyle(stage).transform); turn = Math.atan2(m.b, m.a); } catch (err) { /* keep 90° */ }
+    const cx = sr.left + sr.width / 2, cy = sr.top + sr.height / 2;
+    const dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
+    const c = Math.cos(turn), sn = Math.sin(turn);
+    const lx = dx * c + dy * sn, ly = -dx * sn + dy * c;
+    const sw = Math.abs(c) > 0.5 ? r.width : r.height, shh = Math.abs(c) > 0.5 ? r.height : r.width;
+    return { x: W / 2 + lx - sw / 2, y: H / 2 + ly - shh / 2, w: sw, h: shh, W, H };
+  }
+  function coachSync() {
+    if (!coach.on) return;
+    const box = coachEl();
+    if (!box) return;
+    let step = TOUR[coach.i];
+    // advance when the player does the thing themselves
+    if (step.need === "shop" && shopOpen()) { coach.i++; step = TOUR[coach.i]; }
+    if (step.need === "weapons" && shopTab === "weapons") { coach.i++; step = TOUR[coach.i]; }
+    // the shop was closed mid-tour (BACK): go back to the SHOP button step
+    if (coach.i > 0 && !shopOpen()) { coach.i = 0; step = TOUR[0]; }
+    // steps 4-5 need the weapons tab showing
+    if ((coach.i === 3 || coach.i === 4) && shopTab !== "weapons") { shopTab = "weapons"; renderShop(); return; }
+    if (!shopOpen() && mode !== "title") { coachEnd(true); return; }
+    const waiting = !shopOpen() && !titleFront(); // another title panel is up: hide and wait
+    box.classList.toggle("wait", waiting);
+    if (waiting) return;
+    const target = document.querySelector(step.sel);
+    if (!target) return;
+    if (coach.i === 3 || coach.i === 4) {
+      const pane = target.closest(".shop-pane");
+      if (pane && coach.lastKey !== "scrolled" + coach.i) { try { target.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (err) { /* ignore */ } coach.lastKey = "scrolled" + coach.i; }
+    }
+    const r = stageRect(target);
+    const pad = 6;
+    const x = Math.max(2, r.x - pad), y = Math.max(2, r.y - pad);
+    const w = Math.min(r.W - x - 2, r.w + pad * 2), h = Math.min(r.H - y - 2, r.h + pad * 2);
+    const px = (n) => Math.round(n) + "px";
+    for (const b of box.querySelectorAll(".coach-block")) {
+      const side = b.getAttribute("data-side");
+      if (side === "t") Object.assign(b.style, { left: "0px", top: "0px", width: "100%", height: px(y) });
+      else if (side === "b") Object.assign(b.style, { left: "0px", top: px(y + h), width: "100%", height: px(Math.max(0, r.H - y - h)) });
+      else if (side === "l") Object.assign(b.style, { left: "0px", top: px(y), width: px(x), height: px(h) });
+      else Object.assign(b.style, { left: px(x + w), top: px(y), width: px(Math.max(0, r.W - x - w)), height: px(h) });
+    }
+    const ring = box.querySelector(".coach-ring");
+    Object.assign(ring.style, { left: px(x), top: px(y), width: px(w), height: px(h) });
+    // tip goes where there is most room; the arrow points from the tip side at the target
+    const tip = box.querySelector(".coach-tip");
+    const hand = box.querySelector(".coach-hand");
+    const key = coach.i + ":" + Math.round(x) + ":" + Math.round(y) + ":" + Math.round(w) + ":" + Math.round(h) + ":" + r.W + ":" + r.H;
+    if (key === coach.lastKey) return;
+    coach.lastKey = key;
+    document.getElementById("coach-step").textContent = (coach.i + 1) + " / " + TOUR.length;
+    document.getElementById("coach-title").textContent = step.title;
+    document.getElementById("coach-text").textContent = step.text;
+    const nx = document.getElementById("coach-next");
+    nx.textContent = step.last ? "GOT IT" : step.need === "shop" ? "OPEN SHOP" : step.need === "weapons" ? "SHOW ME" : "NEXT";
+    const tw = tip.offsetWidth || 280, th = tip.offsetHeight || 140;
+    const room = { below: r.H - (y + h), above: y, right: r.W - (x + w), left: x };
+    let tx, ty, dir;
+    const hs = 40;
+    if (room.below >= th + hs + 8) { dir = "down"; ty = y + h + hs + 4; tx = x + w / 2 - tw / 2; hand.style.left = px(x + w / 2 - hs / 2); hand.style.top = px(y + h + 2); }
+    else if (room.above >= th + hs + 8) { dir = "up"; ty = y - hs - 4 - th; tx = x + w / 2 - tw / 2; hand.style.left = px(x + w / 2 - hs / 2); hand.style.top = px(y - hs - 2); }
+    else if (room.right >= tw + hs + 8) { dir = "right"; tx = x + w + hs + 4; ty = y + h / 2 - th / 2; hand.style.left = px(x + w + 2); hand.style.top = px(y + h / 2 - hs / 2); }
+    else if (room.left >= tw + hs + 8) { dir = "left"; tx = x - hs - 4 - tw; ty = y + h / 2 - th / 2; hand.style.left = px(x - hs - 2); hand.style.top = px(y + h / 2 - hs / 2); }
+    else { dir = "none"; tx = r.W / 2 - tw / 2; ty = r.H - th - 10; }
+    // the arrow svg points down by default: it sits on the far side of the target from the tip
+    hand.hidden = dir === "none";
+    hand.setAttribute("data-dir", dir === "down" ? "up" : dir === "up" ? "down" : dir === "right" ? "left" : "right");
+    tip.style.left = px(Math.max(6, Math.min(r.W - tw - 6, tx)));
+    tip.style.top = px(Math.max(6, Math.min(r.H - th - 6, ty)));
+  }
+
   // ---------- profile ----------
   function fmtTime(ms) {
     const m = Math.floor(ms / 60000);
@@ -7035,6 +7671,17 @@
     if (msg) msg.textContent = playerName ? "" : "Set a name once; it fills in the leaderboard for you.";
     const set = (id, t) => { const n = document.getElementById(id); if (n) n.textContent = t; };
     set("profile-lv", "LV " + progress.level);
+    const fb = document.getElementById("profile-founder");
+    if (fb) fb.hidden = !founder;
+    const pm = document.getElementById("profile-missions");
+    if (pm) fillMissionList(pm);
+    const ps = document.getElementById("profile-streak");
+    if (ps && ROH.MISSIONS) {
+      const st = ROH.MISSIONS.streak();
+      const live = st.day === gmtDay() || st.day === ROH.MISSIONS.prevDay(gmtDay());
+      ps.textContent = live && st.n > 0 ? "LOGIN STREAK · " + st.n + (st.n === 1 ? " DAY" : " DAYS") : "LOGIN STREAK · collect the daily reward to start one";
+    }
+    paintCloud();
     const maxed = progress.level >= ROH.MAX_LEVEL;
     set("profile-xp", maxed ? "XP MAX" : progress.currentXP + " / " + progress.xpToNextLevel + " XP");
     const fill = document.getElementById("profile-xp-fill");
@@ -7057,7 +7704,10 @@
       ["KILLS", stats.kills],
       ["BOSSES", stats.bosses],
       ["ERAS CLEARED", stats.eras],
-      ["BEST", "E " + b.easy + " · M " + b.medium + " · H " + b.hard + (insaneUnlocked || b.insane ? " · ? " + b.insane : "")],
+      ["BEST · EASY", b.easy],
+      ["BEST · MEDIUM", b.medium],
+      ["BEST · HARD", b.hard],
+      ...(insaneUnlocked || b.insane ? [["BEST · ??????", b.insane]] : []),
       ["CONTINUES", stats.continues],
       ["CREDITS", "+" + stats.earned + " earned · " + stats.spent + " spent"],
       ["PLAY TIME", fmtTime(stats.playMs)],
@@ -7095,6 +7745,116 @@
       ["UNLOCKED", "ERA " + ["", "I", "II", "III", "IV", "V", "VI", "VII"][unlocked]],
     ]);
     show(screens.profile);
+  }
+  // ---------- v7 cloud save (js/cloudsave.js) and delete-my-data ----------
+  function cloudPayload() {
+    let save = null;
+    try { save = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (err) { save = null; }
+    let iap = [];
+    try { iap = JSON.parse(localStorage.getItem("roh.iap.granted") || "[]") || []; } catch (err) { iap = []; }
+    return { v: 1, at: Date.now(), save, iap: Array.isArray(iap) ? iap.slice(-200) : [] };
+  }
+  function applyCloudPayload(p) {
+    if (!p || typeof p !== "object" || !p.save || typeof p.save !== "object") return false;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(p.save));
+      const u = parseInt(p.save.unlocked, 10);
+      if (u >= 1 && u <= 7) localStorage.setItem("roh.unlocked", String(u));
+      if (Array.isArray(p.iap)) {
+        let mine = [];
+        try { mine = JSON.parse(localStorage.getItem("roh.iap.granted") || "[]") || []; } catch (err) { mine = []; }
+        const all = Array.from(new Set(mine.concat(p.iap))).slice(-200);
+        localStorage.setItem("roh.iap.granted", JSON.stringify(all));
+      }
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+  function cloudMsg(t) { const n = document.getElementById("cloud-msg"); if (n) n.textContent = t || ""; }
+  function paintCloud() {
+    const C = ROH.cloud;
+    const box = document.getElementById("profile-cloud");
+    if (!box || !C) return;
+    const st = document.getElementById("cloud-status");
+    const codeEl = document.getElementById("cloud-code");
+    const bk = document.getElementById("btn-cloud-backup");
+    const form = document.getElementById("cloud-restore");
+    const ready = C.isReady();
+    const code = C.code();
+    box.classList.toggle("off", ready !== true);
+    if (codeEl) { codeEl.textContent = code; codeEl.hidden = !code; }
+    if (bk) { bk.disabled = ready !== true; bk.textContent = code ? "BACK UP NOW" : "BACK UP MY PROGRESS"; }
+    if (form) form.querySelectorAll("input,button").forEach((n) => { n.disabled = ready !== true; });
+    if (st) {
+      if (ready === true) {
+        const at = C.lastAt();
+        st.textContent = code
+          ? "Backed up " + (at ? new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "soon") + ". Keep this code safe: on a new phone, type it below to get everything back."
+          : "Back up your eras, credits and unlocks. You get a code to restore them on any phone.";
+      } else if (ready === false) {
+        st.textContent = "Cloud save is switching on soon. Your progress is safe on this phone.";
+      } else {
+        st.textContent = "Checking cloud save…";
+        C.probe().then(() => { if (screens.profile && screens.profile.classList.contains("active")) paintCloud(); });
+      }
+    }
+  }
+  function cloudBackup() {
+    const C = ROH.cloud;
+    if (!C) return Promise.resolve(false);
+    persistSave();
+    cloudMsg("Backing up…");
+    return C.backupNow().then((r) => {
+      cloudMsg(r.ok ? "Saved to the cloud." : r.error === "not ready" ? "Cloud save isn't on yet." : "Couldn't back up (" + r.error + "). Try again later.");
+      paintCloud();
+      return !!r.ok;
+    });
+  }
+  function cloudRestore(raw, skipConfirm) {
+    const C = ROH.cloud;
+    if (!C) return Promise.resolve(false);
+    cloudMsg("Looking for that save…");
+    return C.fetchSave(raw).then((r) => {
+      if (!r.ok) { cloudMsg(r.error); return false; }
+      const when = r.at ? new Date(r.at).toLocaleDateString("en-GB") : "the cloud";
+      if (!skipConfirm && !window.confirm("Replace the progress on this phone with the save from " + when + "? This can't be undone.")) { cloudMsg("Restore cancelled."); return false; }
+      if (!applyCloudPayload(r.save)) { cloudMsg("That save couldn't be read."); return false; }
+      C.adopt(r.code, r.at);
+      cloudMsg("Restored. Reloading…");
+      if (!skipConfirm) setTimeout(() => location.reload(), 600);
+      return true;
+    });
+  }
+  function deleteMyData(skipConfirm) {
+    if (!skipConfirm && !window.confirm("Delete all your Rip in History data on this phone (eras, credits, scores, name)? Purchased credits can't be restored afterwards unless you have a cloud save code.")) return false;
+    const id = (() => { try { return localStorage.getItem(TETHER_KEY) || ""; } catch (err) { return ""; } })();
+    const name = playerName;
+    const mail = "mailto:rippleofhistory@gmail.com?subject=" + encodeURIComponent("Delete my Rip in History data")
+      + "&body=" + encodeURIComponent("Please delete my leaderboard scores and saved data.\nName on the board: " + (name || "(none)") + "\nDevice ID: " + (id || "(none)") + "\n");
+    const C = ROH.cloud;
+    const wipe = () => {
+      try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf("roh.") === 0) keys.push(k); }
+        for (const k of keys) localStorage.removeItem(k);
+      } catch (err) { /* ignore */ }
+    };
+    deleteMyData.lastMail = mail;
+    return Promise.resolve(C ? C.forget(true) : null).then(() => {
+      wipe();
+      if (skipConfirm) return true;
+      // Server copies (leaderboard rows, the tether save) are removed by email request.
+      const a = document.createElement("a");
+      a.href = mail;
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      try { a.click(); } catch (err) { /* ignore */ }
+      a.remove();
+      setTimeout(() => location.reload(), 900);
+      return true;
+    });
   }
   function saveProfileName(raw) {
     const msg = document.getElementById("profile-msg");
@@ -7170,6 +7930,8 @@
     if (doorOpen && !door.taken && player.x > door.x - 16) {
       door.taken = true;
       stats.eras += 1;
+      missionEv("era");
+      maybeAskReview();
       if (era === 1) {
         saveUnlock(2);
         startWarp(2);
@@ -9799,6 +10561,7 @@
       }
       drawSwing();
       drawHeldWeapon();
+      drawGunFx();
       if ((era === 6 || era === 7) && player.attacking && (player.kind === "heavy" || player.kind === "mega") && player.phase === "wu") {
         const tankAim = !!(horse && horse.mounted && horse.kind === 7);
         const hueyAim = !!(horse && horse.mounted && horse.kind === 6);
@@ -10535,6 +11298,16 @@
     dropFrom: (type) => { const e = makeEnemy(type, player.x + 40); dropCreditsFrom(e); return coins.length; },
     rollDrops: (type, n) => { let t = 0; const e = { type }; for (let i = 0; i < n; i++) t += ROH.rollDrop(dropKind(e)); return t; },
     openShop: (tab) => openShop(mode === "title" ? "title" : mode, tab),
+    tour: {
+      start: () => coachStart(true),
+      next: () => coachNext(),
+      skip: () => coachEnd(true),
+      state: () => ({ on: coach.on, i: coach.i, n: TOUR.length, done: tourDone(), last: coachEnd.last || "", title: (document.getElementById("coach-title") || {}).textContent, ls: (() => { try { return localStorage.getItem(TOUR_KEY); } catch (e) { return null; } })(), tip: !!(tipsSeen && tipsSeen.shopTour) }),
+      reset: () => { try { localStorage.removeItem(TOUR_KEY); } catch (e) { /* ignore */ } delete tipsSeen.shopTour; persistSave(); },
+      auto: () => { const w = navigator.webdriver; Object.defineProperty(navigator, "webdriver", { get: () => false, configurable: true }); coachMaybeAuto(); Object.defineProperty(navigator, "webdriver", { get: () => w, configurable: true }); return coach.on; },
+    },
+    gun: () => ({ shown: wpnShown, kick: wpnKick, equipT: wpnEquipT, fx: gunFx ? gunFx.p.length : -1, casings: gunFx ? gunFx.p.filter((p) => p.t === "c").length : 0, smoke: gunFx ? gunFx.p.filter((p) => p.t === "s").length : 0, art: !!ROH.GunArt, showcases: ROH.GunArt ? ROH.GunArt.liveCount() : 0 }),
+    giveAmmo: (id, n) => { ownedAmmo[id] = (ownedAmmo[id] || 0) + (n | 0); if (!activeWeapon) activeWeapon = id; if (shopOpen()) renderShop(); return ownedAmmo[id]; },
     closeShop: () => closeShop(),
     buyPack: (id) => buyPack(id),
     buyWeapon: (id) => buyWeapon(id),
@@ -10553,6 +11326,25 @@
     setRunStartEra: (n) => { runStartEra = n; },
     setScore: (n) => { score = n | 0; },
     clearAch: () => { achievements = {}; persistSave(); },
+    // v7 hooks
+    missions: () => (ROH.MISSIONS ? ROH.MISSIONS.today() : []),
+    missionEv: (ev, n) => missionEv(ev, n),
+    vols: () => ({ musicVol, sfxVol, muted, sfxBus: sfxBus ? +sfxBus.gain.value.toFixed(3) : null }),
+    setVol: (which, pct) => setVolume(which, pct, true),
+    askReview: (stub) => maybeAskReview(stub),
+    reviewState: () => ({ reviewAsked, bosses: stats.bosses }),
+    setBosses: (n) => { stats.bosses = n | 0; },
+    resetReview: () => { reviewAsked = false; persistSave(); },
+    starter: () => ({ starterBought, founder, enabled: !!ROH.STARTER_PACK_ENABLED }),
+    cloudPayload: () => cloudPayload(),
+    applyCloud: (p) => applyCloudPayload(p),
+    cloudRestore: (code) => cloudRestore(code, true),
+    cloudBackup: () => cloudBackup(),
+    deleteData: () => deleteMyData(true),
+    deleteMail: () => deleteMyData.lastMail || "",
+    inRunSideways: () => inRunSideways(),
+    paintDaily: () => paintDailyBox(),
+    togglePause: () => togglePause(),
     winNow: () => { era = 7; addScore(2500); ending = true; setWinCopy(7); mode = "win"; recordRunEnd(); fillScoreScreens(); show(screens.win); checkRunAchievements(true); },
     saveName: (n) => saveProfileName(n),
     fire: () => { wpnTrigger = true; },
@@ -10570,6 +11362,9 @@
       refreshCredits();
       if (window.ROHBilling) window.ROHBilling.init();
       pullTether();
+      // Cloud save probes lazily (Profile open, or the first backup), never on every launch.
+      if (ROH.cloud) ROH.cloud.init({ api: liveApi("/api/cloudsave"), getSave: cloudPayload, probe: false, quiet: isLocalPreview() });
+      if (ROH.updates) ROH.updates.check();
       hide(screens.load);
       maybeClaimDaily();
       bindTouch();
@@ -10592,7 +11387,10 @@
         const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
         if (isNativeApp() && capApp && typeof capApp.addListener === "function") {
           capApp.addListener("pause", () => autoPause());
-          capApp.addListener("appStateChange", (st) => { if (st && st.isActive === false) autoPause(); });
+          capApp.addListener("appStateChange", (st) => {
+            if (st && st.isActive === false) { autoPause(); if (ROH.cloud) ROH.cloud.flush(); }
+            else if (st && st.isActive && ROH.updates) ROH.updates.onResume();
+          });
         }
       } catch (err) { /* plugin optional */ }
       if (!devTools()) {

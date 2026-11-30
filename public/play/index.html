@@ -92,11 +92,14 @@
         <div class="daily-card">
           <p class="daily-kicker" id="daily-kicker">DAILY REWARD</p>
           <p class="daily-amt">+100 CREDITS</p>
+          <p class="daily-streak" id="daily-streak"></p>
+          <p class="daily-sub">TODAY'S MISSIONS</p>
+          <ul class="mission-list" id="daily-missions"></ul>
           <button type="button" id="btn-daily-collect" class="gold-btn">COLLECT</button>
         </div>
       </div>
       <a class="privacy-link" id="btn-privacy" href="https://www.rippleofhistory.com/privacy.html" target="_blank" rel="noopener">Privacy</a>
-      <p class="ver" id="game-ver">v 1.0</p>
+      <p class="ver" id="game-ver">v 1.1</p>
     </div>
 
     <div id="diff-screen" class="screen">
@@ -145,7 +148,9 @@
           <div><dt>GUARD</dt><dd>L or C, gamepad B, or G on touch — hold to block; tap early to parry for a white-gold flash</dd></div>
           <div data-how="mount"><dt>MOUNT</dt><dd>Space or MOUNT — fill the steed bar with kills, then swap into the vehicle. The hull is its own HP. When it hits zero the mount wrecks and Kael drops back on foot. Era V starts you in the SAS jeep; light or heavy fires the twin Vickers. Era VI calls a Huey: light is the door minigun raking the trail, heavy is rockets, and troops fire machine guns and rockets up at the ship. Bail out before it hits the trees. A gold tear in the desert drops you into the Jurassic</dd></div>
           <div data-how="flight"><dt>FLIGHT</dt><dd>Era V opens in a Spitfire over the white cliffs. BINDING THE TETHER unloads the sword eras and loads WASD flight, guns, and bombs</dd></div>
-          <div><dt>MUTE</dt><dd>M, the speaker on the title, pause SOUND, or on-screen ♪</dd></div>
+          <div><dt>MUTE</dt><dd>M, the speaker on the title, pause SOUND, or on-screen ♪. The pause menu has separate MUSIC and SFX volume</dd></div>
+          <div><dt>MISSIONS</dt><dd>Three daily missions (one easy, one medium, one hard) pay credits, plus a bonus for all three. Collect the daily reward on days in a row for a streak bonus, up to +60. See them on the daily reward and in PROFILE</dd></div>
+          <div><dt>CLOUD</dt><dd>PROFILE &gt; CLOUD SAVE backs up your eras, credits and unlocks with a code. Type the code on a new phone to restore them</dd></div>
           <div><dt>PAUSE</dt><dd>Esc or II</dd></div>
           <div><dt>KEYS</dt><dd>On PC, the list sits on screen. H or HIDE KEYS turns it off</dd></div>
           <div><dt>DIFF</dt><dd>After Start: Easy, Medium, or Hard. Beat Hard to unlock ??????</dd></div>
@@ -158,7 +163,10 @@
           <div><dt>SCORE</dt><dd>Kills, combos, and flawless bosses. A continue keeps your score, but runs that used a continue, a bought weapon or a bought mount carry a + mark. The board has weekly, monthly and all-time tabs per difficulty; PURE shows only runs with no help. Clear all seven eras that way for the NO HELP NEEDED achievement. Era Select stars: era cleared, flawless boss, no tether lost.</dd></div>
         </dl>
         <p class="hint">Era V opens in 1940, the Battle of Britain, in a Spitfire over the white cliffs: arrows or WASD fly, Space or J fires, X drops a bomb. Those are the same lives as the rest of the war. Clear the coast, then the SAS desert in 1942. Era VI is 1969 Vietnam: jump punji pits, flashing mines explode on contact, and NVA and VC drop from the trees with AK-47s. Duck the red aim line. Light is the M16; heavy is a LAW. Call the Huey and hose the jungle from above — minigun on light, rockets on heavy. Troops fire up at the ship; jump clear before it burns. Era VII is today. A gold aim line is a bolt you jump. A red aim line is a shot you roll or duck. Troops wind up for half a second before they fire. From Napoleon on, hold Down to duck and fire low — standing shots sit above kneeling troops and cannon. Each era locks its own weapon. Early eras stay with steel. From Napoleon on, light is a firearm and the bullet crosses the screen; heavy is a blunderbuss, a bazooka, a LAW, or a shotgun. Crates, sandbags, and wrecks stop enemy shots. Pits kill; jump the layered stones, and don’t linger on cracking planks. Fill the steed bar with kills, then call the mount; its hull is separate from Kael. Beat a boss without taking a hit on that life for a bonus tether. Kills grant XP; Kael’s level, health, and attack persist with lives and cleared eras.</p>
-        <button type="button" id="btn-how-close" class="gold-btn">CLOSE</button>
+        <div class="how-btns">
+          <button type="button" id="btn-how-tour" class="gold-btn ghost">SHOP TOUR</button>
+          <button type="button" id="btn-how-close" class="gold-btn">CLOSE</button>
+        </div>
       </div>
     </div>
 
@@ -169,6 +177,10 @@
         <div class="btn-col">
           <button type="button" id="btn-resume" class="gold-btn">RESUME</button>
           <button type="button" id="btn-pause-mute" class="gold-btn ghost">SOUND ON</button>
+          <div class="vol-row" role="group" aria-label="Volume">
+            <label class="vol"><span>MUSIC</span><input type="range" id="vol-music" min="0" max="100" step="5" value="80" aria-label="Music volume" /><b id="vol-music-val">80%</b></label>
+            <label class="vol"><span>SFX</span><input type="range" id="vol-sfx" min="0" max="100" step="5" value="100" aria-label="Sound effects volume" /><b id="vol-sfx-val">100%</b></label>
+          </div>
           <button type="button" id="btn-pause-haptics" class="gold-btn ghost">HAPTICS ON</button>
           <button type="button" id="btn-pause-keys" class="gold-btn ghost">KEYS ON</button>
           <button type="button" id="btn-pause-shop" class="gold-btn ghost">SHOP</button>
@@ -212,20 +224,49 @@
     </div>
 
     <div id="shop-screen" class="screen">
-      <div class="card shop-card">
+      <div class="card shop-card" data-lay="top">
         <div class="shop-head">
           <h2>SHOP</h2>
-          <p class="shop-wallet"><span class="coin" aria-hidden="true"></span><span id="shop-credits">0</span> CREDITS</p>
+          <p class="shop-wallet"><span class="coin" aria-hidden="true"></span><span id="shop-credits">0</span> <span class="shop-wallet-lbl">CREDITS</span></p>
         </div>
-        <p class="test-badge" id="shop-test" hidden>TEST MODE · purchases are free and nothing is charged</p>
-        <div class="shop-tabs" role="tablist">
-          <button type="button" role="tab" class="shop-tab on" data-tab="credits" id="tab-credits">CREDITS</button>
-          <button type="button" role="tab" class="shop-tab" data-tab="weapons" id="tab-weapons">WEAPONS</button>
-          <button type="button" role="tab" class="shop-tab" data-tab="mounts" id="tab-mounts">MOUNTS</button>
+        <div class="shop-tabs" role="tablist" aria-label="Shop sections">
+          <button type="button" role="tab" class="shop-tab on" data-tab="credits" id="tab-credits" aria-selected="true">
+            <svg class="tab-ico" viewBox="0 0 32 32" aria-hidden="true"><g stroke="#5a4210" stroke-width="1.4"><ellipse cx="12" cy="23" rx="8" ry="3.2" fill="#a37a1e"/><path d="M4 23v-3c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2v3" fill="#c9a227"/><ellipse cx="12" cy="20" rx="8" ry="3.2" fill="#e3bd4a"/><path d="M4 20v-3c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2v3" fill="#c9a227"/><ellipse cx="12" cy="17" rx="8" ry="3.2" fill="#ffe27a"/><circle cx="22.5" cy="11" r="6.5" fill="#ffe27a"/></g><text x="22.5" y="14.2" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="9" fill="#8a6416">R</text></svg>
+            <span class="tab-lbl">CREDITS</span>
+          </button>
+          <button type="button" role="tab" class="shop-tab" data-tab="weapons" id="tab-weapons" aria-selected="false">
+            <svg class="tab-ico" viewBox="0 0 32 32" aria-hidden="true"><g stroke="#0b0907" stroke-width="1" stroke-linejoin="round"><path d="M2 15l9-1.2 1.4-1.8h12.6l1.4-1h3.6v2.4h-3l-.6 1.4H14.8l-1 2.2 1.8 6.4-3.2.8-1.8-6-2.4.6-5.4 3z" fill="#a2501f"/><path d="M12.4 12h12.6l1.4-1h3.6v2.4h-3l-.6 1.4H12.6z" fill="#4b525d"/><path d="M16.6 15.6h3.2c.4 3 1.6 5.6 3.4 7.6l-2.6 1.6c-2-2.4-3.4-5.6-4-9.2z" fill="#23272e"/></g><circle cx="27" cy="22" r="4.2" fill="none" stroke="#ffe27a" stroke-width="1.3"/><path d="M27 16.6v3M27 24.4v3M21.6 22h3M29.4 22h3" stroke="#ffe27a" stroke-width="1.3"/></svg>
+            <span class="tab-lbl">WEAPONS</span>
+          </button>
+          <button type="button" role="tab" class="shop-tab" data-tab="mounts" id="tab-mounts" aria-selected="false">
+            <svg class="tab-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 27V15a8 8 0 0 1 16 0v12h-5V15a3 3 0 0 0-6 0v12z" fill="#9aa3af" stroke="#0b0907" stroke-width="1.3" stroke-linejoin="round"/><g fill="#23272e"><circle cx="10.5" cy="17" r="1"/><circle cx="10.5" cy="22" r="1"/><circle cx="21.5" cy="17" r="1"/><circle cx="21.5" cy="22" r="1"/><circle cx="12.2" cy="12" r="1"/><circle cx="19.8" cy="12" r="1"/></g><path d="M6.5 27h7M18.5 27h7" stroke="#e6c35c" stroke-width="1.6"/></svg>
+            <span class="tab-lbl">MOUNTS</span>
+          </button>
         </div>
-        <div class="shop-body" id="shop-body"></div>
+        <div class="shop-pane">
+          <p class="test-badge" id="shop-test" hidden>TEST MODE · purchases are free and nothing is charged</p>
+          <div class="shop-body" id="shop-body"></div>
+        </div>
         <p class="shop-msg" id="shop-msg" aria-live="polite"></p>
         <button type="button" id="btn-shop-close" class="gold-btn">BACK</button>
+      </div>
+    </div>
+
+    <div id="coach" class="coach" hidden aria-live="polite">
+      <div class="coach-block" data-side="t"></div>
+      <div class="coach-block" data-side="b"></div>
+      <div class="coach-block" data-side="l"></div>
+      <div class="coach-block" data-side="r"></div>
+      <div class="coach-ring" aria-hidden="true"></div>
+      <div class="coach-hand" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 4v18M12 14l8 8 8-8" fill="none" stroke="#ffe27a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="coach-tip" role="dialog" aria-labelledby="coach-title">
+        <p class="coach-step" id="coach-step">1 / 6</p>
+        <p class="coach-title" id="coach-title">THE SHOP</p>
+        <p class="coach-text" id="coach-text"></p>
+        <div class="coach-btns">
+          <button type="button" id="coach-skip" class="coach-skip">SKIP TOUR</button>
+          <button type="button" id="coach-next" class="gold-btn coach-next">NEXT</button>
+        </div>
       </div>
     </div>
 
@@ -239,6 +280,7 @@
         <p class="profile-msg" id="profile-msg" aria-live="polite"></p>
         <div class="profile-level">
           <span id="profile-lv">LV 1</span>
+          <span class="founder-badge" id="profile-founder" hidden>★ FOUNDER</span>
           <span class="profile-xp"><span id="profile-xp-fill"></span></span>
           <span id="profile-xp">0 / 0 XP</span>
         </div>
@@ -247,7 +289,20 @@
           <section><h3>LOADOUT</h3><dl id="profile-loadout"></dl></section>
           <section><h3 id="profile-periods-h">BESTS</h3><dl id="profile-periods"></dl></section>
           <section><h3>ACHIEVEMENTS</h3><ul id="profile-ach" class="profile-ach"></ul></section>
+          <section class="profile-daily"><h3>TODAY'S MISSIONS</h3><p class="profile-streak" id="profile-streak"></p><ul id="profile-missions" class="mission-list"></ul></section>
+          <section class="profile-cloud" id="profile-cloud">
+            <h3>CLOUD SAVE</h3>
+            <p class="cloud-status" id="cloud-status"></p>
+            <p class="cloud-code" id="cloud-code" hidden></p>
+            <button type="button" id="btn-cloud-backup" class="gold-btn ghost">BACK UP MY PROGRESS</button>
+            <form id="cloud-restore" class="cloud-restore" autocomplete="off">
+              <input id="cloud-code-in" type="text" maxlength="20" placeholder="RIP-XXXX-XXXX-XXXX" aria-label="Cloud save code" autocapitalize="characters" spellcheck="false" />
+              <button type="submit" class="gold-btn ghost">RESTORE</button>
+            </form>
+            <p class="cloud-msg" id="cloud-msg" aria-live="polite"></p>
+          </section>
         </div>
+        <p class="profile-foot"><button type="button" id="btn-delete-data" class="link-btn">Delete my data</button></p>
         <button type="button" id="btn-profile-close" class="gold-btn">BACK</button>
       </div>
     </div>
@@ -401,8 +456,12 @@
   <script src="js/progress.js"></script>
   <script src="js/inventory.js"></script>
   <script src="js/economy.js"></script>
+  <script src="js/gunart.js"></script>
   <script src="js/billing.js"></script>
   <script src="js/boards.js"></script>
+  <script src="js/missions.js"></script>
+  <script src="js/cloudsave.js"></script>
+  <script src="js/updates.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

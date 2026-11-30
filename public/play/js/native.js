@@ -775,6 +775,52 @@
     }
   });
 
+  // node_modules/@capawesome/capacitor-app-update/dist/esm/web.js
+  var web_exports6 = {};
+  __export(web_exports6, {
+    AppUpdateWeb: () => AppUpdateWeb
+  });
+  var AppUpdateWeb;
+  var init_web6 = __esm({
+    "node_modules/@capawesome/capacitor-app-update/dist/esm/web.js"() {
+      init_dist();
+      AppUpdateWeb = class extends WebPlugin {
+        async getAppUpdateInfo() {
+          throw new Error("Web platform is not supported.");
+        }
+        async openAppStore() {
+          throw new Error("Web platform is not supported.");
+        }
+        async performImmediateUpdate() {
+          throw new Error("Web platform is not supported.");
+        }
+        async startFlexibleUpdate() {
+          throw new Error("Web platform is not supported.");
+        }
+        async completeFlexibleUpdate() {
+          throw new Error("Web platform is not supported.");
+        }
+      };
+    }
+  });
+
+  // node_modules/@capacitor-community/in-app-review/dist/esm/web.js
+  var web_exports7 = {};
+  __export(web_exports7, {
+    InAppReviewWeb: () => InAppReviewWeb
+  });
+  var InAppReviewWeb;
+  var init_web7 = __esm({
+    "node_modules/@capacitor-community/in-app-review/dist/esm/web.js"() {
+      init_dist();
+      InAppReviewWeb = class extends WebPlugin {
+        async requestReview() {
+          throw this.unimplemented("Not implemented on web.");
+        }
+      };
+    }
+  });
+
   // js/native-entry.js
   init_dist();
 
@@ -860,6 +906,49 @@
     web: () => Promise.resolve().then(() => (init_web5(), web_exports5)).then((m) => new m.NativePurchasesWeb())
   });
 
+  // node_modules/@capawesome/capacitor-app-update/dist/esm/index.js
+  init_dist();
+
+  // node_modules/@capawesome/capacitor-app-update/dist/esm/definitions.js
+  var AppUpdateAvailability;
+  (function(AppUpdateAvailability2) {
+    AppUpdateAvailability2[AppUpdateAvailability2["UNKNOWN"] = 0] = "UNKNOWN";
+    AppUpdateAvailability2[AppUpdateAvailability2["UPDATE_NOT_AVAILABLE"] = 1] = "UPDATE_NOT_AVAILABLE";
+    AppUpdateAvailability2[AppUpdateAvailability2["UPDATE_AVAILABLE"] = 2] = "UPDATE_AVAILABLE";
+    AppUpdateAvailability2[AppUpdateAvailability2["UPDATE_IN_PROGRESS"] = 3] = "UPDATE_IN_PROGRESS";
+  })(AppUpdateAvailability || (AppUpdateAvailability = {}));
+  var FlexibleUpdateInstallStatus;
+  (function(FlexibleUpdateInstallStatus2) {
+    FlexibleUpdateInstallStatus2[FlexibleUpdateInstallStatus2["UNKNOWN"] = 0] = "UNKNOWN";
+    FlexibleUpdateInstallStatus2[FlexibleUpdateInstallStatus2["PENDING"] = 1] = "PENDING";
+    FlexibleUpdateInstallStatus2[FlexibleUpdateInstallStatus2["DOWNLOADING"] = 2] = "DOWNLOADING";
+    FlexibleUpdateInstallStatus2[FlexibleUpdateInstallStatus2["INSTALLING"] = 3] = "INSTALLING";
+    FlexibleUpdateInstallStatus2[FlexibleUpdateInstallStatus2["INSTALLED"] = 4] = "INSTALLED";
+    FlexibleUpdateInstallStatus2[FlexibleUpdateInstallStatus2["FAILED"] = 5] = "FAILED";
+    FlexibleUpdateInstallStatus2[FlexibleUpdateInstallStatus2["CANCELED"] = 6] = "CANCELED";
+    FlexibleUpdateInstallStatus2[FlexibleUpdateInstallStatus2["DOWNLOADED"] = 11] = "DOWNLOADED";
+  })(FlexibleUpdateInstallStatus || (FlexibleUpdateInstallStatus = {}));
+  var AppUpdateResultCode;
+  (function(AppUpdateResultCode2) {
+    AppUpdateResultCode2[AppUpdateResultCode2["OK"] = 0] = "OK";
+    AppUpdateResultCode2[AppUpdateResultCode2["CANCELED"] = 1] = "CANCELED";
+    AppUpdateResultCode2[AppUpdateResultCode2["FAILED"] = 2] = "FAILED";
+    AppUpdateResultCode2[AppUpdateResultCode2["NOT_AVAILABLE"] = 3] = "NOT_AVAILABLE";
+    AppUpdateResultCode2[AppUpdateResultCode2["NOT_ALLOWED"] = 4] = "NOT_ALLOWED";
+    AppUpdateResultCode2[AppUpdateResultCode2["INFO_MISSING"] = 5] = "INFO_MISSING";
+  })(AppUpdateResultCode || (AppUpdateResultCode = {}));
+
+  // node_modules/@capawesome/capacitor-app-update/dist/esm/index.js
+  var AppUpdate = registerPlugin("AppUpdate", {
+    web: () => Promise.resolve().then(() => (init_web6(), web_exports6)).then((m) => new m.AppUpdateWeb())
+  });
+
+  // node_modules/@capacitor-community/in-app-review/dist/esm/index.js
+  init_dist();
+  var InAppReview = registerPlugin("InAppReview", {
+    web: () => Promise.resolve().then(() => (init_web7(), web_exports7)).then((m) => new m.InAppReviewWeb())
+  });
+
   // js/native-entry.js
   function isNative() {
     try {
@@ -909,7 +998,13 @@
     unlockOrientation: () => ScreenOrientation.unlock().catch(() => {
     }),
     // Google Play Billing (js/billing.js falls back to Capacitor.Plugins when this bundle is older)
-    purchases: NativePurchases
+    purchases: NativePurchases,
+    // v7: Google Play in-app updates (js/updates.js) and the Play In-App Review sheet.
+    appUpdate: AppUpdate,
+    appInfo: () => App.getInfo(),
+    // Native GET (no CORS) for the website's /play/version.json; the static file has no CORS header.
+    httpGetJson: (url) => CapacitorHttp.get({ url, headers: { "Cache-Control": "no-cache" }, responseType: "json" }),
+    requestReview: () => InAppReview.requestReview()
   };
 })();
 /*! Bundled license information:

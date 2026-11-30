@@ -29,6 +29,13 @@
     { id: "credits_2000", credits: 2000, price: "£9.99", badge: "BEST VALUE" },
   ];
 
+  // Starter "Founder" pack (v7): one per player, cheap first purchase, credits plus a gold FOUNDER badge on
+  // the profile. Needs a NEW Play product "starter_pack" (consumable, £1.99). Stays hidden until it exists:
+  // flip STARTER_PACK_ENABLED to true in the build after the product is Active in Play Console.
+  // (No ads in this game, so there is no "remove ads" option.)
+  const STARTER_PACK_ENABLED = false;
+  const STARTER = { id: "starter_pack", credits: 600, price: "£1.99", name: "FOUNDER PACK", badge: "ONE TIME", starter: true };
+
   // Bought weapons. While ammo lasts they take over HEAVY on foot.
   // shot: projectile type reused from the shot system; auto: hold to keep firing.
   const WEAPONS = [
@@ -73,7 +80,9 @@
   R.SHOP_MOUNTS = MOUNTS;
   R.weaponById = (id) => WEAPONS.find((w) => w.id === id) || null;
   R.mountById = (id) => MOUNTS.find((m) => m.id === id) || null;
-  R.packById = (id) => PACKS.find((p) => p.id === id) || null;
+  R.packById = (id) => PACKS.find((p) => p.id === id) || (id === STARTER.id ? STARTER : null);
+  R.STARTER = STARTER;
+  R.STARTER_PACK_ENABLED = STARTER_PACK_ENABLED;
   R.continueCost = continueCost;
   R.rollDrop = rollDrop;
 })();

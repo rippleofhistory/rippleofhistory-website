@@ -70,6 +70,12 @@
   function granted(token) { return !!token && ledger().indexOf(token) >= 0; }
 
   function packs() { return R.PACKS || []; }
+  // Ids asked of Play: the four packs, plus the Founder pack once ECON says the product exists.
+  function productIds() {
+    const ids = packs().map((p) => p.id);
+    if (R.STARTER_PACK_ENABLED && R.STARTER) ids.push(R.STARTER.id);
+    return ids;
+  }
 
   function emitGrant(pack, info) {
     for (const fn of listeners) {
@@ -123,13 +129,13 @@
       }
       if (mode === "native") {
         try {
-          const res = await plugin.getProducts({ productIdentifiers: packs().map((p) => p.id), productType: "inapp" });
+          const res = await plugin.getProducts({ productIdentifiers: productIds(), productType: "inapp" });
           found = new Set();
           for (const p of (res && res.products) || []) {
             if (p && p.identifier) found.add(p.identifier);
             if (p && p.identifier && p.priceString) prices[p.identifier] = p.priceString;
           }
-          if (!found.size) errInfo({ code: "PRODUCT_NOT_FOUND", message: "Play returned none of " + packs().map((p) => p.id).join(",") }, "getProducts");
+          if (!found.size) errInfo({ code: "PRODUCT_NOT_FOUND", message: "Play returned none of " + productIds().join(",") }, "getProducts");
         } catch (err) { found = null; errInfo(err, "getProducts"); }
         recover();
       }

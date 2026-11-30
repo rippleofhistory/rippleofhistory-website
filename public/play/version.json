@@ -1,0 +1,6 @@
+{
+  "minVersionCode": 7,
+  "latestVersionCode": 7,
+  "message": "",
+  "note": "Android app update check. Players below minVersionCode are blocked behind UPDATE NOW; below latestVersionCode they get a small UPDATE bar. Served at https://www.rippleofhistory.com/play/version.json (copied by scripts/copy-play.js)."
+}

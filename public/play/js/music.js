@@ -519,13 +519,17 @@
   let cl = null, clStep = 0;
 
   let masterNode = null;
+  // v7: music volume slider (0..1) on top of the theme's own level; mute still wins.
+  let vol = 1;
+  let mutedM = false;
+  function musicLevel() { return mutedM ? 0 : 0.85 * vol; }
   function ensureFx(actx, master) {
     if (ctx === actx && gain && masterNode === master) return;
     if (gain) { try { gain.disconnect(); } catch (err) { /* ignore */ } }
     ctx = actx;
     masterNode = master;
     gain = actx.createGain();
-    gain.gain.value = 0.85;
+    gain.gain.value = musicLevel();
     delay = actx.createDelay(1);
     delay.delayTime.value = 0.27;
     fb = actx.createGain(); fb.gain.value = 0.3;
@@ -602,7 +606,17 @@
   };
 
   R.musicMute = function (on) {
-    if (gain) gain.gain.value = on ? 0 : 0.85;
+    mutedM = !!on;
+    if (gain) gain.gain.value = musicLevel();
+  };
+
+  R.musicVolume = function (v) {
+    const n = Number(v);
+    vol = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+    if (gain) gain.gain.value = musicLevel();
+    // The delay send feeds master directly; follow the slider so a silent theme leaves no echo.
+    if (wet) wet.gain.value = 0.22 * (mutedM ? 0 : vol);
+    return vol;
   };
 
   // Boss reharmonisation; switches on the next bar line so the groove never breaks.
