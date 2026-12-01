@@ -61,6 +61,7 @@
   let keysOn = true;
   let hapticsOn = true;
   let credits = 0;
+  let playerId = "";
   let dailyClaimGmt = "";
   // First-time tips (stay on this device; never sent).
   let tipsSeen = {};
@@ -1048,6 +1049,7 @@
     founder = !!s.founder;
     if (ROH.MISSIONS) ROH.MISSIONS.load(s);
     tipsSeen = s.tips && typeof s.tips === "object" ? Object.assign({}, s.tips) : {};
+    ensurePlayerId(s.playerId);
     medals = {};
     if (s.medals && typeof s.medals === "object") {
       for (let i = 1; i <= 7; i++) {
@@ -1091,6 +1093,7 @@
         reviewAsked,
         starterBought,
         founder,
+        playerId: ensurePlayerId(),
         missions: ROH.MISSIONS ? ROH.MISSIONS.toJSON().missions : undefined,
         streak: ROH.MISSIONS ? ROH.MISSIONS.toJSON().streak : undefined,
       }));
@@ -1348,6 +1351,22 @@
     } catch (err) {
       return "";
     }
+  }
+  function validPlayerId(id) {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id || ""));
+  }
+  function ensurePlayerId(fromSave) {
+    if (validPlayerId(fromSave)) playerId = String(fromSave).toLowerCase();
+    else if (!validPlayerId(playerId)) {
+      try {
+        const stored = localStorage.getItem("roh.playerId") || "";
+        if (validPlayerId(stored)) playerId = stored.toLowerCase();
+      } catch (err) { /* ignore */ }
+    }
+    if (!validPlayerId(playerId)) playerId = newDeviceId();
+    try { localStorage.setItem("roh.playerId", playerId); } catch (err) { /* ignore */ }
+    if (ROH.promo && typeof ROH.promo.adopt === "function") ROH.promo.adopt(playerId);
+    return playerId;
   }
   function queueTether(flush) {
     if (isLocalPreview()) return;
@@ -7203,6 +7222,7 @@
     }
   }
   function closeShop() {
+    if (ROH.promo) ROH.promo.close();
     hide(screens.shop);
     if (ROH.GunArt) ROH.GunArt.unmountAll();
     shopShownTab = "";
@@ -11364,6 +11384,11 @@
       pullTether();
       // Cloud save probes lazily (Profile open, or the first backup), never on every launch.
       if (ROH.cloud) ROH.cloud.init({ api: liveApi("/api/cloudsave"), getSave: cloudPayload, probe: false, quiet: isLocalPreview() });
+      if (ROH.promo) ROH.promo.init({
+        api: liveApi("/api/redeem"),
+        getPlayerId: () => ensurePlayerId(),
+        grant: (n) => { addCredits(n); bumpWallet(); persistSave({ flush: true }); if (shopOpen()) renderShop(); sfx("life"); },
+      });
       if (ROH.updates) ROH.updates.check();
       hide(screens.load);
       maybeClaimDaily();

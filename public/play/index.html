@@ -227,7 +227,10 @@
       <div class="card shop-card" data-lay="top">
         <div class="shop-head">
           <h2>SHOP</h2>
-          <p class="shop-wallet"><span class="coin" aria-hidden="true"></span><span id="shop-credits">0</span> <span class="shop-wallet-lbl">CREDITS</span></p>
+          <div class="shop-head-right">
+            <p class="shop-wallet"><span class="coin" aria-hidden="true"></span><span id="shop-credits">0</span> <span class="shop-wallet-lbl">CREDITS</span></p>
+            <button type="button" id="btn-shop-redeem" class="shop-redeem-btn">REDEEM CODE</button>
+          </div>
         </div>
         <div class="shop-tabs" role="tablist" aria-label="Shop sections">
           <button type="button" role="tab" class="shop-tab on" data-tab="credits" id="tab-credits" aria-selected="true">
@@ -249,6 +252,18 @@
         </div>
         <p class="shop-msg" id="shop-msg" aria-live="polite"></p>
         <button type="button" id="btn-shop-close" class="gold-btn">BACK</button>
+      </div>
+      <div id="redeem-modal" class="redeem-modal" hidden>
+        <div class="redeem-card" role="dialog" aria-labelledby="redeem-title" aria-modal="true">
+          <h3 id="redeem-title">REDEEM CODE</h3>
+          <p class="redeem-lead">Enter a code from our socials to add credits.</p>
+          <form id="redeem-form" autocomplete="off">
+            <input id="redeem-code" type="text" maxlength="24" placeholder="YOUR CODE" aria-label="Promo code" autocapitalize="characters" autocomplete="off" spellcheck="false" />
+            <button type="submit" id="btn-redeem-go" class="gold-btn">REDEEM</button>
+          </form>
+          <p class="redeem-msg" id="redeem-msg" aria-live="polite"></p>
+          <button type="button" id="btn-redeem-close" class="gold-btn ghost">CLOSE</button>
+        </div>
       </div>
     </div>
 
@@ -462,6 +477,7 @@
   <script src="js/missions.js"></script>
   <script src="js/cloudsave.js"></script>
   <script src="js/updates.js"></script>
+  <script src="js/promo.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
