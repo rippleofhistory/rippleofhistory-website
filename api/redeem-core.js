@@ -110,7 +110,7 @@ export async function redeemCode(sql, body, rateKeys) {
       ),
       bumped AS (
         UPDATE promo_codes p
-        SET uses = uses + 1
+        SET uses = p.uses + 1
         FROM existing e
         WHERE p.code = e.code
           AND e.active = true
@@ -157,8 +157,9 @@ export async function createPromoCode(sql, opts) {
     if (!Number.isFinite(maxUses) || maxUses < 1) throw new Error("max uses must be a positive integer");
   }
   let expiresAt = null;
-  if (opts && opts.days != null && opts.days !== "") {
-    const days = Number(opts.days);
+  {
+    // Default: codes expire after 30 days unless --days is given.
+    const days = (opts && opts.days != null && opts.days !== "") ? Number(opts.days) : 30;
     if (!Number.isFinite(days) || days <= 0) throw new Error("days must be a positive number");
     expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   }

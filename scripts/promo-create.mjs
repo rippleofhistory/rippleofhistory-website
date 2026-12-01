@@ -38,7 +38,7 @@ loadRipEnv();
 const code = process.argv[2];
 const credits = process.argv[3];
 if (!code || credits == null || process.argv.includes("--help") || process.argv.includes("-h")) {
-  console.error("Usage: node scripts/promo-create.mjs CODE CREDITS [--max N] [--days N]");
+  console.error("Usage: node scripts/promo-create.mjs CODE CREDITS [--max N] [--days N (default 30)]");
   console.error("Example: node scripts/promo-create.mjs RIPLAUNCH 100 --max 500 --days 30");
   process.exit(2);
 }
