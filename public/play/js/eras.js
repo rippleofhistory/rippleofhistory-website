@@ -62,6 +62,34 @@
     },
   };
 
+  // v8 (GT-17): legendary blades. Earned, never sold. ~1.55x / ~2.0x the Era III sword.
+  // "special" replaces MEGA (Light, Light, Heavy) while the blade is armed.
+  R.BLADES = {
+    basic: { id: "basic", name: "BASIC BLADE", sub: "ALWAYS YOURS" },
+    chrono: {
+      id: "chrono", name: "CHRONOBLADE", sub: "EARN ON HARD", call: "IAI",
+      light: [
+        { wu: 4, act: 8, rec: 9, dmg: 14, kb: 3.6, range: 46, lift: 0, blade: "chrono" },
+        { wu: 3, act: 8, rec: 10, dmg: 18, kb: 4.2, range: 50, lift: 0, blade: "chrono" },
+        { wu: 6, act: 12, rec: 16, dmg: 36, kb: 7.6, range: 58, lift: -3.2, tall: 44, overhead: true, blade: "chrono" },
+      ],
+      heavy: { wu: 7, act: 12, rec: 16, dmg: 38, kb: 7.4, range: 72, lift: -1.2, cd: 80, tall: 38, blade: "chrono" },
+      special: { wu: 8, act: 14, rec: 16, dmg: 70, kb: 9.6, range: 96, lift: -2.6, tall: 52, overhead: true, mega: true, cd: 240, special: "iai", blade: "chrono" },
+    },
+    infinite: {
+      id: "infinite", name: "INFINITE BLADE", sub: "EARN ON INSANE", call: "TIME CUT",
+      light: [
+        { wu: 3, act: 8, rec: 9, dmg: 18, kb: 4.0, range: 50, lift: 0, blade: "infinite" },
+        { wu: 3, act: 8, rec: 10, dmg: 24, kb: 4.6, range: 54, lift: 0, blade: "infinite" },
+        { wu: 5, act: 12, rec: 15, dmg: 48, kb: 8.2, range: 62, lift: -3.4, tall: 46, overhead: true, blade: "infinite" },
+      ],
+      heavy: { wu: 6, act: 12, rec: 15, dmg: 52, kb: 8.0, range: 78, lift: -1.4, cd: 76, tall: 40, blade: "infinite" },
+      // three slashes of ~37 (about 110 in all) while foes are slowed
+      special: { wu: 7, act: 18, rec: 18, dmg: 37, kb: 6.4, range: 104, lift: -2.2, tall: 56, overhead: true, mega: true, cd: 360, special: "timecut", hits: 3, blade: "infinite" },
+    },
+  };
+  R.bladeById = function (id) { return R.BLADES[id] || null; };
+
   R.AQUA = { x: 1480, w: 700, y: 148 };
   R.AQUA_STEPS = [{ x: 1410, w: 72, y: 188 }];
   R.GATE_X = 1680;

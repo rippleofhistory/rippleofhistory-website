@@ -1637,6 +1637,7 @@ html.force-land #stage {
 .founder-badge { padding: 1px 6px; border: 1px solid #d4af37; background: #3a1428; color: #ffe27a; font-size: 9px; letter-spacing: 0.18em; white-space: nowrap; }
 .founder-badge[hidden] { display: none; }
 
+.profile-err { margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: 11px; line-height: 1.35; color: #e8d48a; white-space: pre-wrap; word-break: break-word; }
 .profile-cloud .cloud-status { margin: 0 0 4px; font-family: Georgia, serif; font-size: 10px; line-height: 1.35; color: #c9b88a; }
 .profile-cloud .cloud-code { margin: 0 0 4px; font-family: "Cinzel", serif; font-weight: 900; font-size: 13px; letter-spacing: 0.12em; color: #ffe27a; user-select: all; -webkit-user-select: all; }
 .profile-cloud .cloud-code[hidden] { display: none; }
@@ -2004,3 +2005,61 @@ html.force-land .cont-card h2 { font-size: 20px; margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .redeem-card, .redeem-modal.ok .redeem-card { animation: none; }
 }
+
+/* GT-19: first-play name box. One tap accepts the pre-filled suggestion. */
+.name-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 10, 22, 0.78);
+  pointer-events: auto;
+}
+.name-gate.show { display: flex; }
+.name-gate-card {
+  width: min(300px, 88%);
+  padding: 22px 22px 18px;
+  text-align: center;
+  background: #0c0e1c;
+  border: 1px solid #d4af37;
+  box-shadow: 0 0 28px rgba(176, 16, 40, 0.3), inset 0 1px 0 rgba(232, 213, 163, 0.12);
+}
+.name-gate-kicker {
+  margin: 0 0 8px;
+  font-family: "Cinzel", serif;
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  color: #d4af37;
+}
+.name-gate-sub {
+  margin: 0 0 14px;
+  font-family: Georgia, serif;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #c9b88a;
+}
+.name-gate-card input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  background: #0a1424;
+  border: 1px solid #8a6a24;
+  color: #f6e7a8;
+  font-family: "Cinzel", serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  font-size: 14px;
+}
+.name-gate-msg {
+  min-height: 14px;
+  margin: 0 0 10px;
+  font-size: 11px;
+  color: #e6c35c;
+  font-family: Georgia, serif;
+}
+.name-gate-card .gold-btn { min-width: 180px; }

@@ -184,6 +184,15 @@
     paintLabel(ctx, () => origPause.call(this, ctx));
   };
 
+  // GT-19: Wings draws a round pause in the top-right of the canvas; RIP already has
+  // #btn-flight-pause in the gutter. Hide the in-canvas button and ignore its hit target.
+  game.drawPauseButton = function () {};
+  const origHudHit = game.hudHit ? game.hudHit.bind(game) : null;
+  game.hudHit = function (x, y) {
+    const hit = origHudHit ? origHudHit(x, y) : null;
+    return hit === "pause" ? null : hit;
+  };
+
   game.drawEnd = function (ctx) {
     if (this.mode !== "victory") return;
     ctx.save();

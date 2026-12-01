@@ -77,6 +77,8 @@
   const ECON = ROH.ECON;
   const BOOST_KEY = "roh.boosted";
   let playerName = "";
+  let pendingFirstRun = null;
+  let lastNameSuggest = "";
   let stats = freshStats();
   let ownedAmmo = {};
   let activeWeapon = "";
@@ -124,6 +126,10 @@
   let boardView = { period: "week", pure: true, difficulty: "" }; // after a SHOP visit the count stays at 0 and never auto-gives-up
   let contFrom = "ground";
   let runBoosted = false;
+  let runUsedGun = false; // v8 STEEL ALONE: any player gun shot this run (the 1940 flight is ignored)
+  let blades = { chrono: 0, infinite: 0, armed: "" }; // v8 legendary blades (earned timestamps), rides in roh.save + cloud save
+  let bladeDrawT = 0;
+  const toastQ = []; // v8: achievement / blade toasts from the same win queue up
   let runRecorded = false;
   let shopFrom = "";
   let shopTab = "credits";
@@ -425,9 +431,10 @@
   function drainToPool(list, pool) {
     while (list.length) pool.push(list.pop());
   }
-  const HIT_PAUSE_FRAMES = 3;
-  const HIT_HEAVY_MS = 50;
-  const HIT_MEGA_MS = 60;
+  const HIT_PAUSE_FRAMES = 5; // v8: light hits land (~85 ms)
+  const HIT_OVERHEAD_FRAMES = 7;
+  const HIT_HEAVY_MS = 70;
+  const HIT_MEGA_MS = 90;
   const PARRY_MS = 80;
   const COMBO_BUF_MS = 150;
   const AIM_LATE_MS = 150;
@@ -1012,9 +1019,49 @@
     return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
   }
 
-  function lightMoves() { return ROH.lightMoves(moveEra()); }
-  function heavyMove() { return ROH.heavyMove(moveEra()); }
-  function megaMove() { return ROH.megaMove(moveEra()); }
+  function lightMoves() { const L = legendNow(); return L ? ROH.BLADES[L].light : ROH.lightMoves(bladeEra()); }
+  function heavyMove() { const L = legendNow(); return L ? ROH.BLADES[L].heavy : ROH.heavyMove(bladeEra()); }
+  function megaMove() { const L = legendNow(); return L ? ROH.BLADES[L].special : ROH.megaMove(bladeEra()); }
+  // ---------- v8 blades (GT-17) ----------
+  function loadBlades(b) {
+    const o = { chrono: 0, infinite: 0, armed: "" };
+    if (b && typeof b === "object") {
+      const c = Number(b.chrono), n = Number(b.infinite);
+      if (Number.isFinite(c) && c > 0) o.chrono = c;
+      if (Number.isFinite(n) && n > 0) o.infinite = n;
+      if (o.infinite && !o.chrono) o.chrono = o.infinite;
+      if (b.armed === "basic" || (b.armed === "chrono" && o.chrono) || (b.armed === "infinite" && o.infinite)) o.armed = b.armed;
+    }
+    return o;
+  }
+  function bladeOwned(id) { return id === "basic" || (id === "chrono" && blades.chrono > 0) || (id === "infinite" && blades.infinite > 0); }
+  function bladeArmed() { return blades.armed && bladeOwned(blades.armed) ? blades.armed : ""; }
+  // Eras IV-VII on foot with a blade drawn: LIGHT / HEAVY / MEGA use the sword, guns stay holstered.
+  function bladeStance() {
+    return era >= 4 && !!bladeArmed() && !isMounted() && !isMounting() && scene !== "flight" && mode !== "cliffs";
+  }
+  function meleeNow() { return !isMounted() && (era <= 3 || bladeStance()); }
+  function legendNow() { const b = bladeArmed(); return (b === "chrono" || b === "infinite") && meleeNow() ? b : ""; }
+  function bladeEra() { return bladeStance() ? 3 : moveEra(); }
+  function meleeEra() { return bladeStance() ? 3 : era; }
+  function bestBlade() { return blades.infinite ? "infinite" : blades.chrono ? "chrono" : "basic"; }
+  function equipBlade(id, quiet) {
+    const was = bladeArmed();
+    blades.armed = id && bladeOwned(id) ? id : "";
+    if (blades.armed && blades.armed !== was) bladeDrawT = 20;
+    persistSave();
+    if (!quiet && mode === "play") floatText(player.x, player.y - 60, blades.armed ? ROH.BLADES[blades.armed].name + " DRAWN" : "BLADE SHEATHED", blades.armed ? "#ffe27a" : "#e6c35c");
+    return blades.armed;
+  }
+  function toggleBlade() { return equipBlade(bladeArmed() ? "" : bestBlade()); }
+  function markGunShot() { if (scene !== "flight" && mode !== "cliffs") runUsedGun = true; }
+  function awardBlade(id) {
+    if (blades[id] > 0) return false;
+    blades[id] = Date.now();
+    persistSave({ flush: true });
+    showToast("LEGENDARY BLADE", ROH.BLADES[id].name);
+    return true;
+  }
 
   function loadUnlock() {
     const n = parseInt(localStorage.getItem("roh.unlocked") || "1", 10);
@@ -1037,6 +1084,7 @@
     playerName = typeof s.name === "string" ? (cleanBoardName(s.name) || "") : "";
     if (!s.name) playerName = "";
     stats = loadStats(s.stats);
+    blades = loadBlades(s.blades);
     achievements = {};
     if (s.ach && typeof s.ach === "object") for (const k of Object.keys(s.ach)) { const n = Number(s.ach[k]); if (Number.isFinite(n) && n > 0) achievements[k] = n; }
     ownedAmmo = loadAmmo(s.ammo);
@@ -1081,6 +1129,7 @@
         name: playerName || "",
         stats,
         ach: achievements,
+        blades: { chrono: blades.chrono || 0, infinite: blades.infinite || 0, armed: blades.armed || "" },
         ammo: ownedAmmo,
         weapon: activeWeapon || "",
         dailyClaimGmt: dailyClaimGmt || "",
@@ -1141,6 +1190,7 @@
     if (screens.board && screens.board.classList.contains("active")) return false;
     if (screens.shop && screens.shop.classList.contains("active")) return false;
     if (screens.profile && screens.profile.classList.contains("active")) return false;
+    if (nameGateOpen()) return false;
     return true;
   }
 
@@ -1321,12 +1371,21 @@
     return location.protocol === "file:";
   }
 
+  // GT-19 / C1: on a local preview, ?api=live or localStorage.rohApi="live" uses the
+  // production API host (same as npm start on :4173). Tests on another port need this
+  // so a request mock for rippleofhistory.com actually fires. Not honoured in the app
+  // or on the live site (devTools() is off there).
+  function wantLiveApi() {
+    if (!devTools()) return false;
+    try { if ((localStorage.getItem("rohApi") || "").toLowerCase() === "live") return true; } catch (err) {}
+    try { return new URLSearchParams(location.search).get("api") === "live"; } catch (err) { return false; }
+  }
   function liveApi(path) {
     if (isNativeApp()) return "https://www.rippleofhistory.com" + path;
     const host = location.hostname;
     const port = location.port;
     if (location.protocol === "file:") return "https://www.rippleofhistory.com" + path;
-    if ((host === "localhost" || host === "127.0.0.1") && (port === "4173" || !port)) {
+    if (wantLiveApi() || ((host === "localhost" || host === "127.0.0.1") && (port === "4173" || !port))) {
       return "https://www.rippleofhistory.com" + path;
     }
     return path;
@@ -2080,16 +2139,17 @@
       const sy = wy - (seat.lift || 28);
       return {
         crownX: sx - f * 2,
-        crownY: sy - 16,
+        crownY: sy - visPx(16),
         chinX: sx + f * 1,
-        chinY: sy - 6,
+        chinY: sy - visPx(6),
       };
     }
+    const sc = kaelVisScale();
     return {
       crownX: wx - f * 2.5,
-      crownY: wy - (roll ? 16 : 36),
+      crownY: wy - (roll ? 16 : 36) * sc,
       chinX: wx + f * 1.4,
-      chinY: wy - (roll ? 8 : 18),
+      chinY: wy - (roll ? 8 : 18) * sc,
     };
   }
 
@@ -2493,6 +2553,7 @@
         brassSting();
         announce("CENTURION OF HOURS", 140);
         lock = { left: Math.floor(player.x - 80), right: Math.floor(player.x + 520) };
+        showTip("centurion", "HEAVY BASHES THE SHIELD");
       }
       if (s.type === "elephant") {
         announce("THE LINE BREAKS", 120);
@@ -2603,18 +2664,73 @@
   }
 
   function firearmEra() {
-    return era >= 4;
+    return era >= 4 && !bladeStance();
   }
 
   function isDucking() {
     return !!(player.ducking && firearmEra() && !isMounted());
   }
 
+  // GT-19: match Kael to the era's infantry so he isn't oversized in Era I (soldiers 52)
+  // or undersized in IV–VII (soldiers 76). Slightly taller than the rank and file.
+  function eraInfantryDrawH() {
+    if (era >= 4) return 76;
+    if (era >= 2) return 56;
+    return 52;
+  }
+  function kaelVisScale() {
+    return (eraInfantryDrawH() * 1.06) / 62;
+  }
   function footDrawH() {
-    if (player.rolling) return 48;
-    if (isDucking()) return 58;
-    if (player.anim === "death") return 38;
-    return 62;
+    const stand = Math.round(eraInfantryDrawH() * 1.06);
+    if (player.rolling) return Math.max(28, Math.round(stand * 48 / 62));
+    if (isDucking()) return Math.max(36, Math.round(stand * 58 / 62));
+    if (player.anim === "death") return Math.max(24, Math.round(stand * 38 / 62));
+    return stand;
+  }
+
+  // GT-19 leftover: mounts were authored against the old 62px Kael. Scale
+  // jeep, cart, tank, Huey and steeds with his standing height in this era.
+  function mountBaseH(kind) {
+    const k = kind == null ? ((horse && horse.kind) || era) : kind;
+    if (k >= 7) return 48;
+    if (k === 6) return 56;
+    if (k === 5) return 42;
+    if (k === 4) return 64;
+    return 58;
+  }
+  function mountDrawH(kind) {
+    const stand = Math.round(eraInfantryDrawH() * 1.06);
+    return Math.round(mountBaseH(kind) * stand / 62);
+  }
+  function visPx(n) {
+    const stand = Math.round(eraInfantryDrawH() * 1.06);
+    return Math.round(n * stand / 62);
+  }
+  function mountSprite(kind) {
+    const k = kind == null ? ((horse && horse.kind) || era) : kind;
+    if (k >= 7) return SPR.tank || SPR.horse;
+    if (k === 6) return SPR.huey || SPR.jeep || SPR.horse;
+    if (k === 5) return SPR.jeep || SPR.horse;
+    if (k === 4) return SPR.cart || SPR.horse;
+    if (k === 3) return SPR.horse3 || SPR.horse;
+    return SPR.horse;
+  }
+  function mountDrawW(kind) {
+    const spr = mountSprite(kind);
+    const dh = mountDrawH(kind);
+    if (!spr || !spr.h) return visPx(kind === 7 ? 74 : kind === 5 ? 64 : 56);
+    return (spr.w / spr.h) * dh;
+  }
+  // Distance from the hull's anchor to Kael that keeps him clear of the sprite.
+  function mountParkGap(kind) {
+    const k = kind == null ? ((horse && horse.kind) || era) : kind;
+    const min = visPx(k === 7 ? 74 : k === 5 ? 64 : 56);
+    const spr = mountSprite(k);
+    if (!spr || !spr.h) return min;
+    const w = mountDrawW(k);
+    const ax = spr.anchor != null ? spr.anchor : 0.5;
+    return Math.max(min, Math.round(Math.max(ax, 1 - ax) * w + visPx(24)));
   }
 
   function wantDuckHold() {
@@ -2625,11 +2741,11 @@
   function riderSeat() {
     const kind = (horse && horse.kind) || era;
     const facing = player.facing;
-    if (kind >= 7) return { sitH: 20, lift: 26, saddle: facing * 2, srcFrac: 0.48, squash: 0.92, baseLean: 0.04, vehicle: true };
-    if (kind === 6) return { sitH: 20, lift: 18, saddle: facing * 8, srcFrac: 0.48, squash: 0.9, baseLean: 0.03, vehicle: true };
-    if (kind === 5) return { sitH: 24, lift: 22, saddle: facing * 2, srcFrac: 0.48, squash: 0.9, baseLean: 0.05, vehicle: true };
-    if (kind === 4) return { sitH: 26, lift: 30, saddle: facing * 28, srcFrac: 0.46, squash: 0.88, baseLean: 0.08, vehicle: true };
-    return { sitH: 32, lift: 36, saddle: facing * 4, srcFrac: 0.46, squash: 0.86, baseLean: 0.1, vehicle: false };
+    if (kind >= 7) return { sitH: visPx(20), lift: visPx(26), saddle: facing * visPx(2), srcFrac: 0.48, squash: 0.92, baseLean: 0.04, vehicle: true };
+    if (kind === 6) return { sitH: visPx(20), lift: visPx(18), saddle: facing * visPx(8), srcFrac: 0.48, squash: 0.9, baseLean: 0.03, vehicle: true };
+    if (kind === 5) return { sitH: visPx(24), lift: visPx(22), saddle: facing * visPx(2), srcFrac: 0.48, squash: 0.9, baseLean: 0.05, vehicle: true };
+    if (kind === 4) return { sitH: visPx(26), lift: visPx(30), saddle: facing * visPx(28), srcFrac: 0.46, squash: 0.88, baseLean: 0.08, vehicle: true };
+    return { sitH: visPx(32), lift: visPx(36), saddle: facing * visPx(4), srcFrac: 0.46, squash: 0.86, baseLean: 0.1, vehicle: false };
   }
 
   function playerHitbox() {
@@ -2690,14 +2806,14 @@
       const pitch = isWrecking()
         ? wreck * 0.55 * (facing < 0 ? -1 : 1)
         : (horse.tilt || 0) + Math.sin(time * 0.1) * 0.02 * (facing < 0 ? -1 : 1);
-      return { facing, bob, pitch, squash: 1, h: dh || 56 };
+      return { facing, bob, pitch, squash: 1, h: dh || mountDrawH(6) };
     }
     if (kind === 5) {
       const gallop = Math.abs(player.vx) > 0.45;
       const gait = time * (gallop ? 0.42 : 0.12);
       const bob = (horse.suspY || 0) + Math.sin(gait) * (gallop ? 0.7 : 0.25);
       const pitch = (horse.tilt || 0) + Math.sin(gait) * (gallop ? 0.02 : 0.008) * (facing < 0 ? -1 : 1);
-      return { facing, bob, pitch, squash: 1, h: dh || 42 };
+      return { facing, bob, pitch, squash: 1, h: dh || mountDrawH(5) };
     }
     const vehicle = kind >= 4;
     const gallop = Math.abs(player.vx) > 0.45;
@@ -2706,7 +2822,7 @@
     const pitchAmt = vehicle ? (gallop ? 0.03 : 0.01) : (gallop ? 0.12 : 0.03);
     const pitch = Math.sin(gait) * pitchAmt * (facing < 0 ? -1 : 1);
     const squash = gallop ? 1 - Math.cos(gait * 2) * (vehicle ? 0.02 : 0.055) : 1;
-    return { facing, bob, pitch, squash, h: (dh || 58) * squash };
+    return { facing, bob, pitch, squash, h: (dh || mountDrawH(kind)) * squash };
   }
 
   function spriteMuzzle(spr, maxV) {
@@ -2773,25 +2889,27 @@
 
   function jeepGunTips() {
     const spr = SPR.jeep;
+    const dh = mountDrawH(5);
     if (!spr) {
       const dir = player.facing;
       return [
-        { x: player.x + dir * 34, y: player.y - 24 },
-        { x: player.x + dir * 34, y: player.y - 18 },
+        { x: player.x + dir * visPx(34), y: player.y - visPx(24) },
+        { x: player.x + dir * visPx(34), y: player.y - visPx(18) },
       ];
     }
-    return [mountPoint(spr, 42, 0.99, 0.38), mountPoint(spr, 42, 0.99, 0.47)];
+    return [mountPoint(spr, dh, 0.99, 0.38), mountPoint(spr, dh, 0.99, 0.47)];
   }
 
   function hueyGunTips() {
     const spr = SPR.huey;
-    if (!spr) return [{ x: player.x + player.facing * 16, y: player.y - 12 }];
-    return [mountPoint(spr, 56, 0.74, 0.58)];
+    const dh = mountDrawH(6);
+    if (!spr) return [{ x: player.x + player.facing * visPx(16), y: player.y - visPx(12) }];
+    return [mountPoint(spr, dh, 0.74, 0.58)];
   }
 
   function riderPoint(spr, u, v) {
     const seat = riderSeat();
-    const pose = mountPose(58);
+    const pose = mountPose(mountDrawH());
     const gallop = Math.abs(player.vx) > 0.45;
     const gait = time * (gallop ? 0.5 : 0.14);
     const bob = pose.bob * 0.85 + Math.sin(gait + 0.4) * (gallop ? 0.8 : 0.3);
@@ -2838,12 +2956,12 @@
     if (isMounted() && horse.kind === 5) return jeepGunTips();
     if (isMounted() && horse.kind === 7 && SPR.tank) {
       const m = spriteMuzzle(SPR.tank, 0.46);
-      return [mountPoint(SPR.tank, 48, m.u, m.v)];
+      return [mountPoint(SPR.tank, mountDrawH(7), m.u, m.v)];
     }
     const spec = currentSpec() || {};
     if (isMounted() && horse.kind === 4 && SPR.cart && !spec.shotgun) {
       const m = spriteMuzzle(SPR.cart, 0.52);
-      return [mountPoint(SPR.cart, 64, m.u, m.v)];
+      return [mountPoint(SPR.cart, mountDrawH(4), m.u, m.v)];
     }
     const spr = footGunSprite();
     const dh = footDrawH();
@@ -2855,7 +2973,7 @@
       if (m.v <= seat.srcFrac - 0.02) return [riderPoint(spr, m.u, m.v)];
       if (horse.kind === 4 && SPR.cart) {
         const c = spriteMuzzle(SPR.cart, 0.52);
-        return [mountPoint(SPR.cart, 64, c.u, c.v)];
+        return [mountPoint(SPR.cart, mountDrawH(4), c.u, c.v)];
       }
     }
     const pt = spritePoint(player.x + footLunge(), player.y, spr, dh, player.facing, m.u, m.v, gunDrawKick());
@@ -2872,6 +2990,7 @@
   }
 
   function firePistol() {
+    markGunShot();
     const spec = currentSpec() || {};
     if (!isMounted()) applyGunRecoil(spec);
     if (player.kind === "heavy" || player.kind === "mega" || spec.bazooka || spec.mega) haptic(30);
@@ -3240,10 +3359,38 @@
     if (!horse || !isMounted()) return;
     if (horse.kind === 6) bailFromHuey();
     horse.mounted = false;
-    horse.alive = false;
     horse.mountT = 0;
     horse.facing = player.facing;
     player.invuln = Math.max(player.invuln, 12);
+    const vehicle = horse.kind === 4 || horse.kind === 5 || horse.kind === 7;
+    if (horse.kind === 6) {
+      horse.alive = false;
+      return;
+    }
+    if (vehicle) {
+      // GT-19: park the jeep/cart/tank behind Kael so a blade-stance dismount
+      // doesn't leave him standing inside the cabin.
+      horse.alive = true;
+      const face = player.facing || 1;
+      const gap = mountParkGap(horse.kind);
+      // Keep the now-wider hull on-world: a start-of-era dismount parked the
+      // scaled jeep at x=-4, half off the left edge.
+      const minX = Math.round(mountDrawW(horse.kind) * ((mountSprite(horse.kind) && mountSprite(horse.kind).anchor) || 0.5) + visPx(8));
+      let ahead = false;
+      let park = player.x - face * gap;
+      if (holeAt(park) || overPit(park) || park < minX) {
+        const alt = player.x + face * gap;
+        if (!holeAt(alt) && !overPit(alt) && alt >= minX) { park = alt; ahead = true; }
+        else park = nearestSolidX(Math.max(minX, park));
+      }
+      horse.x = park;
+      horse.y = floorY(horse.x);
+      const clear = player.x + (ahead ? -face : face) * visPx(22);
+      if (!holeAt(clear) && !overPit(clear)) player.x = clear;
+      floatText(player.x, player.y - 50, "ON FOOT", "#ffe27a");
+    } else {
+      horse.alive = false;
+    }
   }
 
   function dumpHorse(opts) {
@@ -3475,10 +3622,13 @@
     const hw = Math.max(12, (e.w || 18) * 0.5);
     const pw = Math.max(8, player.w * 0.45);
     const face = player.x <= e.x ? e.x - hw - pw : e.x + hw + pw;
-    if (!holeAt(face)) player.x = face;
-    else if (!holeAt(player.x)) { /* stay */ }
-    else player.x = pitLip(holeAt(face) || holeAt(player.x), player.x);
-    player.vx *= 0.08;
+    // v8: only push out of an overlap (never pull Kael onto the foe) and keep some momentum, so strings cut through a pack
+    if (Math.abs(player.x - e.x) < hw + pw) {
+      if (!holeAt(face)) player.x = face;
+      else if (!holeAt(player.x)) { /* stay */ }
+      else player.x = pitLip(holeAt(face) || holeAt(player.x), player.x);
+    }
+    player.vx *= 0.45;
     player.struckT = 18;
   }
 
@@ -3668,6 +3818,9 @@
   }
 
   function startAttack(kind, combo) {
+    if (kind === "light" && combo === 1 && meleeNow()) {
+      showTip("combo", touchWords() ? "TAP LIGHT THREE TIMES  \u00b7  LIGHT, LIGHT, HEAVY = MEGA" : "J J J = COMBO  \u00b7  J, J, K = MEGA");
+    }
     if (kind === "light" && combo === 2) {
       showTip("mega", touchWords() ? "NOW HEAVY  \u00b7  LIGHT, LIGHT, HEAVY = MEGA" : "NOW K / X  \u00b7  LIGHT, LIGHT, HEAVY = MEGA");
     }
@@ -3688,11 +3841,29 @@
       player.heavyCd = Math.round((spec.cd || 96) * diffCfg().cd);
       player.combo = 3;
       brassSting();
-      announce("MEGA", 70);
-      floatText(player.x, player.y - player.h - 12, "MEGA", "#ffe27a");
-      addLunge(2.6);
-      addScore(80);
+      if (spec.special) {
+        const call = ROH.BLADES[spec.blade].call;
+        announce(call, 80);
+        floatText(player.x, player.y - player.h - 12, call, spec.special === "timecut" ? "#d9ccff" : "#ffe27a");
+        player.invuln = Math.max(player.invuln || 0, 18);
+        if (spec.special === "iai") addLunge(4.2);
+        else { addLunge(2.4); slowmo = Math.max(slowmo, 400); }
+        bumpShake(8);
+        addScore(120);
+      } else {
+        announce("MEGA", 70);
+        floatText(player.x, player.y - player.h - 12, "MEGA", "#ffe27a");
+        addLunge(2.6);
+        addScore(80);
+      }
+      setSquash(1.14, 0.88);
+    } else if (kind === "dash") {
+      floatText(player.x, player.y - player.h - 12, "DASH CUT", "#fff6c8");
+      addLunge(3.2);
+      setSquash(1.16, 0.86);
+      addScore(30);
     } else {
+      if (meleeNow()) setSquash(combo >= 3 ? 1.1 : combo === 2 ? 0.95 : 1.06, combo >= 3 ? 0.9 : combo === 2 ? 1.06 : 0.95);
       addLunge(combo >= 3 ? 2.0 : 0.7);
       if (combo >= 3) {
         announce("OVERHEAD", 54);
@@ -3702,7 +3873,15 @@
     }
   }
 
+  const dashSpecs = new WeakMap();
+  function dashSpec() {
+    const h = heavyMove();
+    let d = dashSpecs.get(h);
+    if (!d) { d = Object.assign({}, h, { wu: 2, rec: Math.max(8, (h.rec || 18) - 8), dash: true }); delete d.cd; dashSpecs.set(h, d); }
+    return d;
+  }
   function currentSpec() {
+    if (player.kind === "dash") return dashSpec();
     if (player.kind === "mega") return megaMove();
     if (player.kind === "heavy") return heavyMove();
     return lightMoves()[Math.max(0, player.combo - 1)] || lightMoves()[0];
@@ -3860,11 +4039,15 @@
       if (e.code === "ArrowUp" || e.code === "KeyW") tap.jump = true;
       if (e.code === "ArrowDown" || e.code === "KeyS") tap.roll = true;
       if (e.code === "Space") tap.mount = true;
-      if (e.code === "Enter" && mode === "title") begin(true);
+      if (e.code === "Enter" && mode === "title") {
+        if (nameGateOpen()) return;
+        requestFirstRun(() => begin(true));
+      }
       if (e.code === "Escape") togglePause();
       if (e.code === "KeyM") toggleMute();
       if (e.code === "KeyH") toggleKeys();
       if (e.code === "KeyQ") usePotion();
+      if (e.code === "KeyB" && mode === "play") toggleBlade();
     }
     keys.add(e.code);
   });
@@ -4669,6 +4852,7 @@
     if (scene === "flight") leaveFlight();
     hideAllPlay();
     hideDailyToast();
+    hideNameGate();
     show(screens.title);
     mode = "title";
     if (ROH.musicStart && actx) ROH.musicStart(actx, master, "intro");
@@ -4683,6 +4867,7 @@
   function handleBack() {
     if (window.ROHWings && window.ROHWings.back()) return true;
     if (coach.on) { coachEnd(true); return true; }
+    if (nameGateOpen()) { hideNameGate(); return true; }
     if (dailyBoxOpen()) return true;
     if (shopOpen()) { closeShop(); return true; }
     if (screens.profile && screens.profile.classList.contains("active")) { hide(screens.profile); maybeClaimDaily(); return true; }
@@ -4865,6 +5050,13 @@
     const inp = document.getElementById("profile-name");
     saveProfileName(inp && inp.value);
   });
+  const nameGateForm = document.getElementById("name-gate-form");
+  if (nameGateForm) nameGateForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    acceptNameGate();
+  });
+  const nameGateInp = document.getElementById("name-gate-input");
+  if (nameGateInp) nameGateInp.addEventListener("keydown", (e) => e.stopPropagation());
   for (const id of ["dead-name", "win-name"]) {
     const n = document.getElementById(id);
     if (n) n.addEventListener("input", () => { n.dataset.auto = "0"; });
@@ -4887,11 +5079,13 @@
     btn.addEventListener("click", () => {
       if (i > eraCap()) return;
       hide(screens.eras);
-      if (i === 5 && window.ROHCliffs) {
-        gotoFlight({});
-        return;
-      }
-      begin(i === 1, i);
+      requestFirstRun(() => {
+        if (i === 5 && window.ROHCliffs) {
+          gotoFlight({});
+          return;
+        }
+        begin(i === 1, i);
+      });
     });
   }
   document.getElementById("btn-resume").addEventListener("click", () => resumePlay());
@@ -4929,7 +5123,7 @@
       if (!screens.diff || !screens.diff.classList.contains("active")) return;
       if (difficulty !== id) return;
       hide(screens.diff);
-      begin(true, 1);
+      requestFirstRun(() => begin(true, 1));
     });
   });
   const keysHide = document.getElementById("btn-keys-hide");
@@ -4993,6 +5187,8 @@
       else if (!mountHorse()) floatText(player.x, player.y - 48, "KILL TO CALL MOUNT", "#e6c35c");
     }
 
+    if (mounted && era >= 4 && bladeArmed() && scene !== "flight") showTip("bladeMount", "DISMOUNT TO USE THE BLADE");
+    if (bladeDrawT > 0) bladeDrawT--;
     if (isMounting()) {
       player.vx *= 0.55;
       player.rolling = false;
@@ -5007,7 +5203,18 @@
       player.h = player.rolling ? 20 : 40;
       player.vx = player.rollDir * 4.6;
       if (time % 2 === 0) sparkBurst(player.x - player.rollDir * 8, player.y - 4, 2, false);
-      if (!player.rolling) {
+      // v8 dash-cut: LIGHT in the last third of a roll spends it on a lunging slash (melee eras / blade stance)
+      if (player.rolling && canAct && !mounted && meleeNow() && player.rollT <= Math.floor((player.rollMax || 22) / 3) && consumeTap("light")) {
+        player.rollT = 0;
+        player.rolling = false;
+        player.h = 40;
+        player.rollCd = 12;
+        player.inputBuf = null;
+        player.inputBufMs = 0;
+        startAttack("dash", 0);
+        player.vx = player.facing * 3.4;
+      }
+      if (!player.rolling && player.kind !== "dash") {
         player.h = 40;
         player.rollCd = 12;
         player.vx *= 0.4;
@@ -5055,6 +5262,10 @@
       const spec = currentSpec();
       const len = player.phase === "wu" ? spec.wu : player.phase === "active" ? spec.act : spec.rec;
       player.phaseT++;
+      if (player.phase === "active" && spec.hits > 1) {
+        const every = Math.max(2, Math.floor(spec.act / spec.hits));
+        if (player.phaseT < spec.act && player.phaseT % every === 0) player.swingId += 1;
+      }
       if (player.phase === "wu" && player.phaseT === 1 && !isGunSpec(spec)) {
         addLunge(player.kind === "heavy" || player.kind === "mega" ? 1.8 : player.combo >= 3 ? 1.4 : 0.9);
       }
@@ -5263,7 +5474,7 @@
     else if (player.attacking) {
       const specNow = currentSpec();
       const gunNow = isGunSpec(specNow);
-      player.anim = (player.kind === "heavy" || player.kind === "mega" || (!gunNow && player.kind === "light" && player.combo >= 3)) ? "heavy" : "attack";
+      player.anim = (player.kind === "heavy" || player.kind === "mega" || player.kind === "dash" || (!gunNow && player.kind === "light" && player.combo >= 3)) ? "heavy" : "attack";
     }
     else if (mounted) {
       player.anim = "idle";
@@ -5305,9 +5516,11 @@
       const spec = hb.spec;
       const dir = player.facing;
       const mega = player.kind === "mega";
-      const power = player.kind === "heavy" || mega;
-      const bash = (era === 2 && power) || (mega && spec.stun);
-      const cleave = (era === 3 && power) || (mega && spec.overhead);
+      const power = player.kind === "heavy" || mega || player.kind === "dash";
+      const mEra = meleeEra();
+      const special = !!spec.special; // v8 blade specials cut through front plate / nests / cover
+      const bash = (mEra === 2 && power) || (mega && spec.stun);
+      const cleave = (mEra === 3 && power) || (mega && spec.overhead);
       if (e.type === "legionary" && e.stunT <= 0 && !bash && !mega) {
         sparkBurst(e.x, e.y - 24, 8, true);
         floatText(e.x, e.y - e.h - 8, "THE SCUTUM HOLDS", "#e8d48a");
@@ -5315,19 +5528,19 @@
         e.vx = dir * 0.8;
         continue;
       }
-      if (e.type === "mgnest" && player.x < e.x + 8 && player.y > e.y - 24) {
+      if (e.type === "mgnest" && !special && player.x < e.x + 8 && player.y > e.y - 24) {
         sparkBurst(e.x - 16, e.y - 24, 8, true);
         floatText(e.x, e.y - e.h - 8, "THE NEST HOLDS", "#e8d48a");
         sfx("block");
         continue;
       }
-      if ((e.type === "armorcar" || e.type === "ifv") && player.x < e.x + 8) {
+      if ((e.type === "armorcar" || e.type === "ifv") && !special && player.x < e.x + 8) {
         sparkBurst(e.x - 10, e.y - 20, 8, true);
         floatText(e.x, e.y - e.h - 8, "THE PLATE HOLDS", "#e8d48a");
         sfx("block");
         continue;
       }
-      if (e.type === "modinf" && e.guarded && player.x < e.x) {
+      if (e.type === "modinf" && e.guarded && !special && player.x < e.x) {
         sparkBurst(e.x - 12, e.y - 22, 6, true);
         floatText(e.x, e.y - e.h - 8, "COVER", "#e8d48a");
         sfx("block");
@@ -5363,7 +5576,7 @@
         if (e.type === "centurion") {
           e.guarded = false;
           e.openT = 150;
-          floatText(e.x, e.y - e.h - 10, "VISOR OPENS", "#ffe27a");
+          floatText(e.x, e.y - e.h - 10, "SHIELD BROKEN", "#ffe27a");
         } else {
           floatText(e.x, e.y - e.h - 8, "STUNNED", "#ffe27a");
         }
@@ -5392,11 +5605,14 @@
       } else {
         const dealt = Math.max(1, Math.round(progress.dealDamage(spec.dmg) * diffCfg().dmgOut));
         e.hp -= dealt;
-        e.hurtT = power ? 16 : 12;
+        // v8 feel: real stagger + a front-loaded shove for rank-and-file; bosses keep the short v7 flinch
+        const boss = ROH.isBoss(e.type);
+        e.hurtT = boss ? (power ? 16 : 12) : (power ? 32 : player.combo === 3 ? 26 : 22);
+        e.hurtMax = e.hurtT;
         e.flashT = 0;
         e.state = "hurt";
-        e.vx = dir * spec.kb;
-        e.vy = spec.lift || (power ? -1.8 : player.combo === 3 ? -2.4 : -0.8);
+        e.vx = dir * spec.kb * (boss ? 1 : 1.35);
+        e.vy = spec.lift || (power ? -1.8 : player.combo === 3 ? -2.8 : -0.8);
         e.facing = -dir;
         sparkBurst(e.x, e.y - e.h * 0.5, power || player.combo === 3 ? 18 : 10, true);
         bloodBurst(e.x, e.y - e.h * 0.45, dir, power || player.combo === 3 ? 16 : 8, e.hp <= 0);
@@ -5407,15 +5623,16 @@
         if (mega) {
           hitFreeze(HIT_MEGA_MS);
           microShake(dir, 3);
-        } else if (player.kind === "heavy") {
+          bumpShake(special ? 9 : 7, dir);
+        } else if (player.kind === "heavy" || player.kind === "dash") {
           hitFreeze(HIT_HEAVY_MS);
-          microShake(dir, 2.4);
+          microShake(dir, 2.8);
         } else if (player.combo === 3) {
-          hitstop = Math.max(hitstop, 3);
-          microShake(dir, 2);
+          hitstop = Math.max(hitstop, HIT_OVERHEAD_FRAMES);
+          microShake(dir, 2.6);
         } else {
-          hitstop = Math.max(hitstop, 2);
-          microShake(dir, 1.2);
+          hitstop = Math.max(hitstop, HIT_PAUSE_FRAMES);
+          microShake(dir, player.combo === 2 ? 2.4 : 2.1);
         }
         if (e.hp <= 0) killEnemy(e);
       }
@@ -5641,6 +5858,7 @@
   }
 
   function updateEnemy(e) {
+    if (e.type === "centurion" && e.hp > 0 && e.deadT === 0) showTip("centurion", "HEAVY BASHES THE SHIELD");
     if (e.deadT > 0) {
       e.deadT--;
       e.vx *= 0.85;
@@ -5661,7 +5879,7 @@
         const floor = standY(e.x, e.y, e.vy);
         landed(e, floor);
       }
-      e.vx *= 0.9;
+      e.vx *= 0.84;
       if (e.hurtT === 0) e.state = "idle";
       return;
     }
@@ -6842,7 +7060,11 @@
   // ---------- achievements (local; no native achievements system in this game) ----------
   const ACHIEVEMENTS = [
     { id: "noHelp", name: "NO HELP NEEDED", desc: "Clear all seven eras in one run from Era I with no continues, bought weapons or timed mounts." },
+    { id: "bladeOnly", name: "STEEL ALONE", desc: "Clear all seven eras in one run from Era I using only a blade. Continues are fine; the 1940 flight doesn't count." },
   ];
+  function steelAloneEarned(run) {
+    return !!run && run.won && run.startEra === 1 && run.era === 7 && !run.usedGun;
+  }
   function noHelpEarned(run) {
     return !!run && run.won && run.startEra === 1 && run.era === 7 && !run.boosted && !(run.continues > 0);
   }
@@ -6860,6 +7082,9 @@
   function showToast(kicker, name) {
     const t = document.getElementById("ach-toast");
     if (!t) return;
+    // toasts from the same moment (e.g. a win that unlocks two things) queue; an older one is simply replaced
+    if (t.classList.contains("show") && Date.now() - (showToast.at || 0) < 1500) { toastQ.push([kicker, name]); return; }
+    showToast.at = Date.now();
     const k = t.querySelector("span");
     if (k) k.textContent = kicker;
     const n = document.getElementById("ach-toast-name");
@@ -6867,7 +7092,12 @@
     t.hidden = false;
     t.classList.add("show");
     clearTimeout(showAchToast.timer);
-    showAchToast.timer = setTimeout(() => { t.classList.remove("show"); t.hidden = true; }, 4200);
+    showAchToast.timer = setTimeout(() => {
+      t.classList.remove("show");
+      t.hidden = true;
+      const nx = toastQ.shift();
+      if (nx) setTimeout(() => showToast(nx[0], nx[1]), 250);
+    }, 4200);
   }
   // v7: ask for a Play rating once, at a happy moment: walking out of the first era whose boss fell.
   // Google decides whether the sheet actually shows (quota); we never ask again either way.
@@ -6883,6 +7113,12 @@
   }
   function checkRunAchievements(won) {
     if (noHelpEarned({ won, startEra: runStartEra, era, boosted: runBoosted, continues: contUsed })) unlockAchievement("noHelp");
+    if (steelAloneEarned({ won, startEra: runStartEra, era, usedGun: runUsedGun })) unlockAchievement("bladeOnly");
+    // v8 legendary blades: the whole game from Era I on Hard (ChronoBlade) or Insane (both). Continues allowed.
+    if (won && runStartEra === 1 && era === 7) {
+      if (difficulty === "hard" || difficulty === "insane") awardBlade("chrono");
+      if (difficulty === "insane") awardBlade("infinite");
+    }
   }
 
   // ---------- leaderboard marks for boosted runs ----------
@@ -6903,6 +7139,7 @@
   // ---------- bought weapons ----------
   function heavyHeld() { return keys.has("KeyK") || keys.has("KeyX") || pad.heavy || gp.heavyHeld; }
   function armedWeapon() {
+    if (bladeArmed()) return null; // v8: a drawn blade holsters bought guns
     if (!activeWeapon || !(ownedAmmo[activeWeapon] > 0)) return null;
     return ROH.weaponById(activeWeapon);
   }
@@ -6917,7 +7154,7 @@
     const dir = player.facing || 1;
     const low = isDucking();
     const mx = player.x + footLunge() + dir * 20;
-    const my = player.y - (low ? 18 : 30);
+    const my = player.y - (low ? 18 : 30) * kaelVisScale();
     if (w.shot === "flame") {
       for (let i = 0; i < 2; i++) {
         pushRound({ type: "flame", x: mx + dir * 2, y: my + rand(-2, 2), vx: dir * (w.speed + rand(-0.6, 0.8)), vy: rand(-0.35, 0.25), dmg: w.dmg, life: w.life || 24, pierce: w.pierce, age: 0, wpn: w.id });
@@ -6927,6 +7164,7 @@
       pushRound({ type: w.shot, x: mx, y: my, vx: dir * w.speed, vy: spread, dmg: w.dmg, pierce: w.pierce || 0, grav: w.grav || 0, wpn: w.id, life: w.shot === "arrow" ? 90 : undefined });
     }
     ownedAmmo[w.id] = Math.max(0, (ownedAmmo[w.id] || 0) - 1);
+    markGunShot();
     wpnCd = w.cd;
     wpnFlash = w.shot === "flame" ? 2 : 5;
     runBoosted = true;
@@ -6951,7 +7189,7 @@
   // GT-15: world-space anchor for the held gun (matches drawHeldWeapon) and the FX each shot leaves.
   function gunAnchor(low) {
     const f = player.facing || 1;
-    return { f, x: player.x + footLunge() + f * 8, y: player.y - (low ? 18 : 30) };
+    return { f, x: player.x + footLunge() + f * 8, y: player.y - (low ? 18 : 30) * kaelVisScale() };
   }
   function gunPoint(pt, low, id) {
     const a = gunAnchor(low);
@@ -7014,12 +7252,13 @@
     const hidden = !w || isMounted() || isMounting() || player.rolling || player.deadT > 0;
     if (w && w.id !== wpnShown) { wpnEquipT = wpnShown || !hidden ? 24 : 0; wpnShown = w.id; }
     if (!w) wpnShown = "";
+    if (!w) { drawHeldBlade(); return; }
     if (hidden) return;
     const G = ROH.GunArt;
     const f = player.facing || 1;
     const low = isDucking();
     const hx = player.x + footLunge() - camX + f * 8;
-    const hy = player.y - (low ? 18 : 30);
+    const hy = player.y - (low ? 18 : 30) * kaelVisScale();
     if (!G || !G.SPECS[w.id]) return drawHeldWeaponBasic(w, f, low, hx, hy);
     const sp = G.SPECS[w.id];
     // recoil: snap back fast, ease home; climb lifts the muzzle a touch
@@ -7073,6 +7312,37 @@
         if (w.id === "musket") G.flash(ctx, sp.pan[0], sp.pan[1] - 0.5, 1.3, fk, wpnSeed + 5, "pan");
       }
     }
+    ctx.restore();
+  }
+  // v8: procedural blade in the hand. Always in blade stance (eras IV-VII) or with a legendary armed;
+  // in eras I-III with the basic blade only an after-image during the swing (the sprites already carry a weapon).
+  function bladeAngle() {
+    if (!player.attacking) return -1.05;
+    const spec = currentSpec() || {};
+    const over = !!(spec.overhead || player.kind === "mega");
+    const t = player.phase === "wu" ? player.phaseT / Math.max(1, spec.wu || 1) : player.phase === "active" ? Math.min(1, player.phaseT / Math.max(1, spec.act || 1)) : 1;
+    if (player.phase === "wu") return over ? -1.6 - t * 0.6 : player.combo === 2 ? 0.9 + t * 0.3 : -1.2 - t * 0.5;
+    if (player.phase === "active") return over ? -2.2 + t * 2.9 : player.combo === 2 ? 1.2 - t * 2.4 : -1.7 + t * 2.3;
+    return 0.45;
+  }
+  function drawHeldBlade() {
+    const G = ROH.GunArt;
+    if (!G || !G.BLADE_SPECS || player.deadT > 0 || player.rolling || isMounted() || isMounting() || !meleeNow()) return;
+    const id = bladeArmed() || "basic";
+    const legend = id === "chrono" || id === "infinite";
+    const always = bladeStance() || legend;
+    if (!always && !(player.attacking && player.phase === "active")) return;
+    const f = player.facing || 1;
+    const hx = player.x + footLunge() - camX + f * 6;
+    const hy = player.y - (isDucking() ? 18 : 30) * kaelVisScale();
+    let a = bladeAngle();
+    if (bladeDrawT > 0) a = -1.05 + (bladeDrawT / 20) * 2.2;
+    ctx.save();
+    ctx.translate(Math.round(hx), Math.round(hy));
+    ctx.scale(f, 1);
+    ctx.rotate(a);
+    if (!always) ctx.globalAlpha = 0.55;
+    G.draw(ctx, "blade_" + id, { t: time });
     ctx.restore();
   }
   function drawGunFx() {
@@ -7431,6 +7701,26 @@
           onBuy: () => buyWeapon(w.id),
         }));
       }
+      // v8 blades: basic is always yours; legendaries are earned, never sold
+      for (const id of ["basic", "chrono", "infinite"]) {
+        const b = ROH.BLADES && ROH.BLADES[id];
+        if (!b) continue;
+        const owned = bladeOwned(id);
+        const on = bladeArmed() === id;
+        const earn = id === "chrono" ? "EARN ON HARD" : "EARN ON INSANE";
+        const how = id === "basic" ? "ANY ERA · ALWAYS YOURS" : id === "chrono" ? "1.55x · IAI SPECIAL" : "2x · TIME CUT SPECIAL";
+        grid.appendChild(shopItem({
+          id: "blade_" + id, i: i++, cls: "blade" + (owned ? "" : " locked") + (on ? " armed" : ""),
+          art: G ? "blade_" + id : null, icon: G ? null : "bow", artOpts: owned ? {} : { locked: true }, locked: !owned,
+          name: b.name, era: how,
+          chips: owned ? [[on ? "EQUIPPED" : "OWNED", "own"]] : [[earn, "warn"]],
+          ribbon: on ? "EQUIPPED" : owned ? "" : earn,
+          own: owned ? (on ? "EQUIPPED" : "") : (id === "infinite" && !insaneUnlocked ? "Beat Hard to unlock Insane" : "Clear Era I to VII"),
+          btn: owned ? (on ? "SHEATHE" : "EQUIP") : "LOCKED", disabled: !owned,
+          aria: owned ? (on ? "Sheathe " : "Equip ") + b.name : b.name + " locked: " + earn,
+          onBuy: () => { if (!bladeOwned(id)) return; equipBlade(on ? "" : id, true); shopJust = "blade_" + id; shopMsg(on ? b.name + " sheathed. Guns are back." : b.name + " equipped. LIGHT, HEAVY and MEGA use it in every era."); renderShop(); },
+        }));
+      }
     } else {
       for (const m of ROH.SHOP_MOUNTS) {
         if (unlocked < m.kind) {
@@ -7453,7 +7743,7 @@
       }
     }
     body.appendChild(grid);
-    if (shopTab === "weapons") body.appendChild(el("p", "shop-foot", "A bought weapon takes over HEAVY on foot until its ammo runs out. Runs that use one are marked on the leaderboard."));
+    if (shopTab === "weapons") body.appendChild(el("p", "shop-foot", "A bought weapon takes over HEAVY on foot until its ammo runs out. Runs that use one are marked on the leaderboard. EQUIP a blade to fight with steel in every era (guns stay holstered; B on a keyboard). Legendary blades are prizes for clearing the whole game from Era I. They stay yours."));
     if (shopTab === "mounts") body.appendChild(el("p", "shop-foot", "Any era, " + ECON.rentSecs + " seconds, then the rift takes it back. Buy from the pause menu during a run. Not in the 1940 sky."));
     if (shopTab === "credits" && billMode === "test") body.appendChild(el("p", "shop-foot", "Test mode on this preview. In the Android app these are real Google Play purchases."));
     mountShopArt(body, animateIn);
@@ -7506,6 +7796,7 @@
       return false;
     }
     ownedAmmo[w.id] = (ownedAmmo[w.id] || 0) + w.ammo;
+    if (bladeArmed()) equipBlade("", true);
     if (activeWeapon !== w.id) wpnEquipT = 24;
     activeWeapon = w.id;
     wpnShown = w.id;
@@ -7684,6 +7975,17 @@
     const h = Math.floor(m / 60);
     return h > 0 ? h + "h " + (m % 60) + "m" : m + "m";
   }
+  // GT-19: last JS error, stored locally only (see the early hook in index.html). There is no error-report endpoint to post to.
+  const ERR_KEY = "roh.lastError";
+  function readLastError() {
+    if (window.__rohLastError && typeof window.__rohLastError === "object") return window.__rohLastError;
+    try {
+      const raw = localStorage.getItem(ERR_KEY);
+      if (!raw) return null;
+      const o = JSON.parse(raw);
+      return o && typeof o === "object" ? o : null;
+    } catch (err) { return null; }
+  }
   function openProfile() {
     const inp = document.getElementById("profile-name");
     if (inp) inp.value = playerName;
@@ -7758,9 +8060,23 @@
       }
     }
     const weps = ROH.SHOP_WEAPONS.filter((w) => ownedAmmo[w.id] > 0).map((w) => w.name + " " + ownedAmmo[w.id] + (activeWeapon === w.id ? "*" : ""));
+    const crashBox = document.getElementById("profile-crash-wrap");
+    const crashP = document.getElementById("profile-last-error");
+    const crash = readLastError();
+    if (crashBox && crashP) {
+      if (crash) {
+        crashBox.hidden = false;
+        const when = crash.at ? new Date(crash.at).toLocaleString("en-GB", { timeZone: "Europe/London" }) : "";
+        crashP.textContent = (when ? when + "\n" : "") + (crash.msg || "error") + (crash.stack ? "\n" + crash.stack : "") + (crash.era ? "\nera " + crash.era : "");
+      } else {
+        crashBox.hidden = true;
+        crashP.textContent = "";
+      }
+    }
     dl("profile-loadout", [
       ["CREDITS", credits | 0],
       ["WEAPONS", weps.length ? weps.join(" · ") : "None. Visit the shop."],
+      ["BLADES", ["basic", "chrono", "infinite"].filter((id) => bladeOwned(id)).map((id) => ROH.BLADES[id].name + (bladeArmed() === id ? "*" : "")).join(" · ")],
       ["MOUNTS", rental ? rental.name + " " + Math.ceil(rental.t / 60) + "s left" : ROH.SHOP_MOUNTS.filter((m) => unlocked >= m.kind).map((m) => m.name + " " + m.price).join(" · ") + " CR (" + ECON.rentSecs + "s, from pause in a run)"],
       ["UNLOCKED", "ERA " + ["", "I", "II", "III", "IV", "V", "VI", "VII"][unlocked]],
     ]);
@@ -7876,7 +8192,103 @@
       return true;
     });
   }
+  // GT-19: one-tap name box before the first run, if no leaderboard name is saved yet.
+  // There is no Play Games / Games Services plugin in this project (see native-entry.js /
+  // package.json). We try an optional runtime hook in case one is added later, and otherwise
+  // fall back to a random fun name such as PRIVATE KAEL 482.
+  const FUN_RANKS = ["PRIVATE", "SCOUT", "RIDER", "WATCH", "BLADE", "SENTRY"];
+  function makeFunName() {
+    const rank = FUN_RANKS[(Math.random() * FUN_RANKS.length) | 0];
+    const room = 16 - (rank.length + 6); // " KAEL " is 6 characters
+    const digits = room >= 4 ? 4 : Math.max(3, room);
+    let n = "";
+    for (let i = 0; i < digits; i++) n += String((Math.random() * 10) | 0);
+    if (/^0+$/.test(n)) n = ("4821").slice(0, digits);
+    return (rank + " KAEL " + n).slice(0, 16);
+  }
+  function readPlayGamesName() {
+    return Promise.resolve().then(() => {
+      try {
+        const cap = window.Capacitor;
+        const platform = cap && typeof cap.getPlatform === "function" ? cap.getPlatform() : "";
+        if (platform && platform !== "android") return "";
+        const plugins = (cap && cap.Plugins) || {};
+        const pg = plugins.PlayGames || plugins.GooglePlayGames || window.ROHPlayGames;
+        if (!pg) return "";
+        const fn = pg.getPlayer || pg.getCurrentPlayer || pg.getDisplayName;
+        if (typeof fn !== "function") return "";
+        return Promise.resolve(fn.call(pg)).then((p) => {
+          const raw = (p && (p.displayName || p.playerName || p.name)) || (typeof p === "string" ? p : "");
+          return cleanBoardName(raw) || "";
+        }).catch(() => "");
+      } catch (err) { return ""; }
+    });
+  }
+  function suggestPlayerName() {
+    return readPlayGamesName().then((pg) => {
+      lastNameSuggest = pg || makeFunName();
+      return lastNameSuggest;
+    });
+  }
+  function nameGateEl() { return document.getElementById("name-gate"); }
+  function nameGateOpen() {
+    const el = nameGateEl();
+    return !!(el && !el.hidden && el.classList.contains("show"));
+  }
+  function hideNameGate() {
+    const el = nameGateEl();
+    if (!el) return;
+    el.classList.remove("show");
+    el.hidden = true;
+    pendingFirstRun = null;
+  }
+  function acceptNameGate() {
+    const inp = document.getElementById("name-gate-input");
+    const msg = document.getElementById("name-gate-msg");
+    const raw = inp ? inp.value : lastNameSuggest;
+    const name = cleanBoardName(raw);
+    if (!name) {
+      if (msg) msg.textContent = "That name can't be used. Try another.";
+      if (inp) { inp.value = ""; inp.focus(); }
+      return false;
+    }
+    const go = pendingFirstRun;
+    playerName = name;
+    persistSave({ flush: true });
+    prefillNames();
+    const pinp = document.getElementById("profile-name");
+    if (pinp) pinp.value = name;
+    if (inp) inp.value = name;
+    if (msg) msg.textContent = "";
+    const el = nameGateEl();
+    if (el) { el.classList.remove("show"); el.hidden = true; }
+    pendingFirstRun = null;
+    if (typeof go === "function") go();
+    return true;
+  }
+  function showNameGate(suggestion, go) {
+    hideDailyToast();
+    pendingFirstRun = go;
+    lastNameSuggest = suggestion || makeFunName();
+    const el = nameGateEl();
+    const inp = document.getElementById("name-gate-input");
+    const msg = document.getElementById("name-gate-msg");
+    if (inp) inp.value = lastNameSuggest;
+    if (msg) msg.textContent = "";
+    if (el) { el.hidden = false; el.classList.add("show"); }
+    const btn = document.getElementById("btn-name-gate");
+    if (btn && btn.focus) setTimeout(() => { try { btn.focus(); } catch (err) { /* ignore */ } }, 0);
+  }
+  function requestFirstRun(go) {
+    if (playerName) { go(); return; }
+    suggestPlayerName().then((sug) => {
+      if (playerName) { go(); return; }
+      showNameGate(sug, go);
+    });
+  }
+
   function saveProfileName(raw) {
+
     const msg = document.getElementById("profile-msg");
     const trimmed = String(raw || "").trim();
     if (!trimmed) {
@@ -7909,6 +8321,9 @@
   function newRunEconomy() {
     contUsed = 0;
     runBoosted = false;
+    runUsedGun = false;
+    toastQ.length = 0;
+    { const t = document.getElementById("ach-toast"); if (t) { t.classList.remove("show"); t.hidden = true; } }
     runRecorded = false;
     rental = null;
     coins.length = 0;
@@ -8332,14 +8747,17 @@
 
   function drawJeepGuns() {
     const dir = player.facing > 0 ? 1 : -1;
+    const len = visPx(20);
+    const thick = Math.max(3, visPx(3));
+    const cap = Math.max(4, visPx(4));
     ctx.save();
     for (const m of jeepGunTips()) {
       const x = m.x - camX;
       const y = m.y;
       ctx.fillStyle = "#14160f";
-      ctx.fillRect(dir > 0 ? x - 20 : x, y - 1.5, 20, 3);
+      ctx.fillRect(dir > 0 ? x - len : x, y - thick / 2, len, thick);
       ctx.fillStyle = "#3a4030";
-      ctx.fillRect(dir > 0 ? x - 4 : x, y - 2.2, 4, 4.4);
+      ctx.fillRect(dir > 0 ? x - cap : x, y - cap / 2, cap, cap);
     }
     ctx.restore();
   }
@@ -8417,7 +8835,7 @@
     ctx.drawImage(spr.canvas, -w * ax, -h, w, h);
     if (flash) {
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = typeof flash === "number" ? Math.min(1, flash) : 0.55;
       ctx.drawImage(spr.canvas, -w * ax, -h, w, h);
     }
     ctx.restore();
@@ -8791,10 +9209,10 @@
     const kind = horse && horse.kind ? horse.kind : era;
     let ox = player.x - camX + dir * (riding ? 14 : 8) + (seat ? seat.saddle : 0);
     let oy = player.y - (riding ? seat.lift + 6 : 22);
-    if (riding && kind >= 7) { ox += dir * 26; oy = player.y - 22; }
-    else if (riding && kind === 6) { ox += dir * 10; oy = player.y - 10; }
-    else if (riding && kind === 5) { ox += dir * 16; oy = player.y - 18; }
-    else if (riding && kind === 4) { ox += dir * 10; oy = player.y - 28; }
+    if (riding && kind >= 7) { ox += dir * visPx(26); oy = player.y - visPx(22); }
+    else if (riding && kind === 6) { ox += dir * visPx(10); oy = player.y - visPx(10); }
+    else if (riding && kind === 5) { ox += dir * visPx(16); oy = player.y - visPx(18); }
+    else if (riding && kind === 4) { ox += dir * visPx(10); oy = player.y - visPx(28); }
     const gun = isGunSpec(spec);
     const t = player.phase === "wu" ? player.phaseT / Math.max(1, spec.wu) : player.phase === "active" ? 1 : 0.35;
     const mega = player.kind === "mega";
@@ -8844,19 +9262,23 @@
       ctx.restore();
       return;
     }
-    const heavy = player.kind === "heavy" || mega;
+    const heavy = player.kind === "heavy" || mega || player.kind === "dash";
     const overhead = !!(spec.overhead || mega);
-    const reach = spec.range * (heavy ? 1.08 : overhead ? 1.05 : player.combo === 2 ? 0.72 : 0.52);
+    const reach = spec.range * (heavy ? 1.08 : overhead ? 1.05 : player.combo === 2 ? 0.8 : 0.66);
     const ridingMelee = riding && !gun;
     const saber = ridingMelee && !heavy;
     const lance = ridingMelee && heavy;
-    const thrust = (era === 5 && !heavy && !riding) || lance;
-    const spear = (era === 1 && heavy && !riding) || lance;
-    const bash = era === 2 && heavy && !riding;
-    const cleave = era === 3 && heavy && !riding;
-    const a = player.phase === "active" ? 0.95 : player.phase === "wu" ? 0.28 + t * 0.25 : 0.18;
+    const mEra = meleeEra();
+    const legend = spec.blade || "";
+    const thrust = (mEra === 5 && !heavy && !riding) || lance;
+    const spear = (mEra === 1 && heavy && !riding && !legend) || lance;
+    const bash = mEra === 2 && heavy && !riding && !legend;
+    const cleave = mEra === 3 && heavy && !riding;
+    const a = player.phase === "active" ? 1 : player.phase === "wu" ? 0.3 + t * 0.3 : 0.22;
+    const hiCol = legend === "infinite" ? "#efe6ff" : "#fff6c8";
+    const loCol = legend === "infinite" ? "#8a5cff" : legend === "chrono" ? "#ffe27a" : "#e6c35c";
     ctx.globalAlpha = a;
-    ctx.strokeStyle = mega ? "#ffe27a" : heavy ? "#fff6c8" : "#f3e2a0";
+    ctx.strokeStyle = mega ? (legend === "infinite" ? "#c9b2ff" : "#ffe27a") : heavy ? hiCol : "#f3e2a0";
     ctx.lineWidth = mega ? 6 : heavy ? (cleave ? 5 : 3.4) : overhead ? 4 : 1.8;
     ctx.lineCap = "round";
     if ((overhead || mega) && player.phase === "active") {
@@ -8929,26 +9351,57 @@
       ctx.stroke();
     } else {
       const anticipate = player.phase === "wu" && player.phaseT <= 3;
-      const start = dir > 0 ? (overhead ? -2.35 : -1.15) : Math.PI - (overhead ? -0.4 : 0.4);
-      const span = (cleave || mega ? 2.65 : heavy ? 2.05 : overhead ? 2.2 : player.combo === 2 ? 1.45 : 1.05) * dir * (anticipate ? 0.45 : 1);
+      // v8: each hit of the string has its own arc. L1 = low forward slash, L2 = rising backhand, L3 / heavy = overhead
+      const rising = player.kind === "light" && player.combo === 2;
+      const low = player.kind === "light" && player.combo === 1;
+      const start = rising
+        ? (dir > 0 ? 1.0 : Math.PI - 1.0)
+        : dir > 0 ? (overhead ? -2.35 : low ? -0.75 : -1.15) : Math.PI - (overhead ? -0.4 : low ? 0.75 : 0.4);
+      const span = (cleave || mega ? 2.65 : heavy ? 2.15 : overhead ? 2.3 : rising ? -1.9 : 1.5) * dir * (anticipate ? 0.45 : 1);
       const r = 10 + reach * (player.phase === "wu" ? (anticipate ? 0.22 : 0.4 + t * 0.25) : player.phase === "rec" ? 0.72 : 0.95);
-      const lift = overhead ? -22 : cleave ? -8 : 2;
+      const lift = overhead ? -22 : cleave ? -8 : rising ? -6 : low ? 6 : 2;
+      const ccw = (dir < 0) !== (span * dir < 0);
       if (player.phase === "active") {
-        const smears = (overhead || heavy || player.combo === 3) ? 4 : 3;
+        const smears = (overhead || heavy || player.combo === 3) ? 6 : 5;
+        const prog = Math.min(1, (player.phaseT + 1) / Math.max(1, spec.act * 0.6));
+        ctx.save();
+        if (!perfLow) ctx.globalCompositeOperation = "lighter";
         for (let i = smears; i >= 1; i--) {
-          ctx.globalAlpha = 0.16 * i;
-          ctx.lineWidth = (mega ? 7 : heavy ? 5 : 2.4) * (i / smears);
-          ctx.strokeStyle = i === 1 ? "#fff6c8" : "#e6c35c";
+          ctx.globalAlpha = Math.min(1, 0.2 * i);
+          ctx.lineWidth = (mega ? 9 : heavy ? 6.5 : overhead ? 5 : 3.6) * (i / smears);
+          ctx.strokeStyle = i === 1 ? hiCol : loCol;
           ctx.beginPath();
-          ctx.arc(ox - dir * i * 3, oy + lift + i, r - i * 3, start, start + span, dir < 0);
+          ctx.arc(ox - dir * i * 2.5, oy + lift + i, r - i * 2.4, start, start + span * prog, ccw);
           ctx.stroke();
         }
-        ctx.globalAlpha = 0.7;
+        ctx.restore();
+        ctx.globalAlpha = 0.9;
         ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 1.1;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(ox, oy + lift, r * 0.7, start, start + span * 0.88, dir < 0);
+        ctx.arc(ox, oy + lift, r * 0.72, start, start + span * prog * 0.9, ccw);
         ctx.stroke();
+        // blade after-image at the leading edge of the arc
+        const tipA = start + span * prog;
+        ctx.globalAlpha = 0.75;
+        ctx.strokeStyle = hiCol;
+        ctx.lineWidth = heavy ? 2.6 : 2;
+        ctx.beginPath();
+        ctx.moveTo(ox + Math.cos(tipA) * r * 0.35, oy + lift + Math.sin(tipA) * r * 0.35);
+        ctx.lineTo(ox + Math.cos(tipA) * r, oy + lift + Math.sin(tipA) * r);
+        ctx.stroke();
+        if (spec.special === "timecut" && !perfLow) {
+          // two extra crossing cuts for Time Cut
+          ctx.globalAlpha = 0.6;
+          ctx.strokeStyle = "#78f0ff";
+          ctx.lineWidth = 2;
+          for (let k = 1; k <= 2; k++) {
+            ctx.beginPath();
+            ctx.moveTo(ox + dir * 8, oy - 34 + k * 14);
+            ctx.lineTo(ox + dir * (8 + reach), oy - 4 - k * 12);
+            ctx.stroke();
+          }
+        }
       } else {
         ctx.beginPath();
         ctx.arc(ox, oy + lift, r, start, start + span, dir < 0);
@@ -10031,7 +10484,13 @@
 
   function kaelSprite() {
     const p = kaelPrefix();
-    switch (player.anim) {
+    let anim = player.anim;
+    // Blade stance: the era IV–VII attack/heavy sheets are gun-firing poses.
+    // Keep the era costume and let the procedural blade carry the swing.
+    if (bladeStance() && (anim === "attack" || anim === "heavy")) {
+      anim = (player.onGround && Math.abs(player.vx || 0) > 0.35) ? "run" : "idle";
+    }
+    switch (anim) {
       case "run": {
         const g = gaitFrom(player.gait || player.runT || 0);
         if (g.swing < -0.2 && g.plant > 0.45) return SPR[p + "idle"] || SPR["kael-idle"];
@@ -10063,12 +10522,27 @@
     ctx.restore();
   }
 
+  // GT-19: status text is at least 10px virtual, with a dark outline so it reads on bright skies
+  function hudFont(px) {
+    ctx.font = Math.max(10, px | 0) + "px Cinzel, serif";
+  }
+  function hudText(text, x, y, color) {
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.miterLimit = 2;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(8, 6, 4, 0.92)";
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = color || "#e6c35c";
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
   function drawHUD() {
     for (let i = 0; i < player.lives; i++) drawHeart(16 + i * 18, 12, true);
-    ctx.fillStyle = "#e6c35c";
-    ctx.font = "9px Cinzel, serif";
     ctx.textAlign = "left";
-    ctx.fillText("LV " + progress.level, 16 + player.lives * 18 + 6, 16);
+    hudFont(10);
+    hudText("LV " + progress.level, 16 + player.lives * 18 + 6, 16, "#e6c35c");
     ctx.fillStyle = "#1a120c";
     ctx.fillRect(8, 24, 104, 8);
     ctx.fillStyle = "#5a2018";
@@ -10088,44 +10562,40 @@
     ctx.fillRect(9, 34, 102 * Math.max(0, Math.min(1, xpFill)), 3);
     ctx.strokeStyle = "#c9a227";
     ctx.strokeRect(8.5, 33.5, 103, 4);
-    ctx.fillStyle = "#c9a227";
-    ctx.font = "7px Cinzel, serif";
     ctx.textAlign = "left";
-    ctx.fillText(progress.level >= ROH.MAX_LEVEL ? "XP MAX" : progress.currentXP + "/" + progress.xpToNextLevel, 116, 37);
+    hudFont(10);
+    hudText(progress.level >= ROH.MAX_LEVEL ? "XP MAX" : progress.currentXP + "/" + progress.xpToNextLevel, 116, 37, "#c9a227");
     const pots = inventory.getQuantity("health_potion_small") + inventory.getQuantity("health_potion_large");
-    if (pots > 0) ctx.fillText("Q " + pots, 168, 37);
+    if (pots > 0) hudText("Q " + pots, 168, 37, "#c9a227");
     if (rpgDebugOn && (time % 10 === 0)) refreshRpgDebug();
 
-    ctx.fillStyle = "#e6c35c";
-    ctx.font = "9px Cinzel, serif";
     ctx.textAlign = "center";
-    ctx.fillText(String(score), VW / 2, 16);
+    hudFont(11);
+    hudText(String(score), VW / 2, 14, "#e6c35c");
     const touchHud = playTouchOn;
-    ctx.font = "8px Cinzel, serif";
     ctx.textAlign = "right";
-    ctx.fillText(era === 7 ? "ERA VII  TODAY" : era === 6 ? "ERA VI  1969" : era === 5 ? (jurassic ? "ERA V  JURASSIC" : "ERA V  1942") : era === 4 ? "ERA IV  NAPOLEON" : era === 3 ? "ERA III  KNIGHTS" : era === 2 ? "ERA II  ROME" : "ERA I  ALEXANDER", VW - 10, touchHud ? 44 : 16);
+    hudFont(10);
+    hudText(era === 7 ? "ERA VII  TODAY" : era === 6 ? "ERA VI  1969" : era === 5 ? (jurassic ? "ERA V  JURASSIC" : "ERA V  1942") : era === 4 ? "ERA IV  NAPOLEON" : era === 3 ? "ERA III  KNIGHTS" : era === 2 ? "ERA II  ROME" : "ERA I  ALEXANDER", VW - 10, touchHud ? 44 : 16, "#e6c35c");
 
     {
       let ry = touchHud ? 56 : 28;
       ctx.textAlign = "right";
-      ctx.font = "8px Cinzel, serif";
+      hudFont(10);
       ctx.fillStyle = "#ffe27a";
       ctx.beginPath();
       ctx.arc(VW - 14, ry - 3, 3, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillText(String(credits | 0), VW - 20, ry);
+      hudText(String(credits | 0), VW - 20, ry, "#ffe27a");
       const aw = armedWeapon();
       if (aw) {
-        ry += 11;
+        ry += 12;
         const left = ownedAmmo[aw.id] | 0;
-        ctx.fillStyle = left <= Math.max(3, aw.ammo * 0.15) && time % 20 < 10 ? "#d23a3a" : "#f3e2a0";
-        ctx.fillText(aw.name + "  " + left, VW - 10, ry);
+        hudText(aw.name + "  " + left, VW - 10, ry, left <= Math.max(3, aw.ammo * 0.15) && time % 20 < 10 ? "#d23a3a" : "#f3e2a0");
       }
       if (rental) {
-        ry += 11;
+        ry += 12;
         const secs = Math.max(0, Math.ceil(rental.t / 60));
-        ctx.fillStyle = secs <= 5 && time % 20 < 10 ? "#d23a3a" : "#ffe27a";
-        ctx.fillText(rental.name + "  0:" + String(secs).padStart(2, "0"), VW - 10, ry);
+        hudText(rental.name + "  0:" + String(secs).padStart(2, "0"), VW - 10, ry, secs <= 5 && time % 20 < 10 ? "#d23a3a" : "#ffe27a");
         ctx.fillStyle = "#1a120c";
         ctx.fillRect(VW - 70, ry + 3, 60, 3);
         ctx.fillStyle = "#ffe27a";
@@ -10136,18 +10606,19 @@
     ctx.fillStyle = player.heavyCd > 0 ? "#5a4a28" : "#e6c35c";
     const vickers = era === 5 && isMounted();
     const hueyGun = era === 6 && isMounted();
-    const ready = vickers ? "VICKERS READY" : hueyGun ? "MINIGUN READY" : era === 7 ? "SHOTGUN READY" : era === 6 ? "M16 READY" : era === 5 ? "RIFLE READY" : era === 4 ? "PISTOL READY" : era === 3 ? "CLEAVE READY" : era === 2 ? "BASH READY" : "SPEAR READY";
-    const wait = vickers ? "VICKERS" : hueyGun ? "ROCKETS" : era === 7 ? "SHOTGUN" : era === 6 ? "LAW" : era === 5 ? "RIFLE" : era === 4 ? "PISTOL" : era === 3 ? "CLEAVE" : era === 2 ? "BASH" : "SPEAR";
+    const drawn = bladeStance() ? bladeArmed() : "";
+    const ready = drawn && ROH.BLADES[drawn] ? ROH.BLADES[drawn].name + " READY" : vickers ? "VICKERS READY" : hueyGun ? "MINIGUN READY" : era === 7 ? "SHOTGUN READY" : era === 6 ? "M16 READY" : era === 5 ? "RIFLE READY" : era === 4 ? "PISTOL READY" : era === 3 ? "CLEAVE READY" : era === 2 ? "BASH READY" : "SPEAR READY";
+    const wait = drawn && ROH.BLADES[drawn] ? ROH.BLADES[drawn].name : vickers ? "VICKERS" : hueyGun ? "ROCKETS" : era === 7 ? "SHOTGUN" : era === 6 ? "LAW" : era === 5 ? "RIFLE" : era === 4 ? "PISTOL" : era === 3 ? "CLEAVE" : era === 2 ? "BASH" : "SPEAR";
     const showSteed = !!horse;
     if (showSteed) {
       const filled = (horse.hp || 0) / Math.max(1, horse.maxHp);
       const mountedNow = isMounted() || isMounting();
       const callReady = !mountedNow && filled >= 1;
       ctx.fillStyle = callReady ? "#ffe27a" : "#8a7340";
-      ctx.font = "7px Cinzel, serif";
-      ctx.fillText(mountedNow
+      hudFont(10);
+      hudText(mountedNow
         ? (horse.rental && rental ? rental.name : mountKind() === 5 ? "VICKERS" : mountName(mountKind()))
-        : (callReady ? "MOUNT READY" : "MOUNT"), 116, 49);
+        : (callReady ? "MOUNT READY" : "MOUNT"), 116, 49, callReady ? "#ffe27a" : "#8a7340");
       ctx.fillStyle = "#1a120c";
       ctx.fillRect(8, 43, 104, 7);
       ctx.fillStyle = "#3a3428";
@@ -10158,50 +10629,53 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(8.5, 43.5, 103, 6);
       ctx.fillStyle = player.heavyCd > 0 ? "#5a4a28" : "#e6c35c";
-      ctx.font = "8px Cinzel, serif";
-      ctx.fillText(weaponReady() ? armedWeapon().name + " ON HEAVY" : (player.heavyCd > 0 ? wait : ready), 8, 60);
+      hudFont(10);
+      hudText(weaponReady() ? armedWeapon().name + " ON HEAVY" : (player.heavyCd > 0 ? wait : ready), 8, 62, player.heavyCd > 0 ? "#5a4a28" : "#e6c35c");
     } else {
-      ctx.font = "8px Cinzel, serif";
-      ctx.fillText(weaponReady() ? armedWeapon().name + " ON HEAVY" : (player.heavyCd > 0 ? wait : ready), 8, 46);
+      hudFont(10);
+      hudText(weaponReady() ? armedWeapon().name + " ON HEAVY" : (player.heavyCd > 0 ? wait : ready), 8, 48, player.heavyCd > 0 ? "#5a4a28" : "#e6c35c");
     }
 
     const boss = enemies.find((e) => (e.type === "boss" || e.type === "centurion" || e.type === "baron" || e.type === "powder" || e.type === "colonel" || e.type === "rex" || e.type === "cadre" || e.type === "fracture") && (e.hp > 0 || e.deadT > 0));
     if (boss && boss.hp > 0) {
+      // GT-19: bar + name sit under the score (was y20, overlapping the 9px score at y16)
+      const by = 28;
       ctx.fillStyle = "rgba(0,0,0,0.45)";
-      ctx.fillRect(VW / 2 - 80, 22, 160, 12);
+      ctx.fillRect(VW / 2 - 80, by, 160, 12);
       ctx.fillStyle = "#c9a227";
-      ctx.fillRect(VW / 2 - 78, 24, 156 * (boss.hp / boss.maxHp), 8);
+      ctx.fillRect(VW / 2 - 78, by + 2, 156 * (boss.hp / boss.maxHp), 8);
       ctx.strokeStyle = "#e6c35c";
-      ctx.strokeRect(VW / 2 - 80.5, 21.5, 161, 13);
-      ctx.fillStyle = "#f3e2a0";
-      ctx.font = "8px Cinzel, serif";
+      ctx.strokeRect(VW / 2 - 80.5, by - 0.5, 161, 13);
       ctx.textAlign = "center";
+      hudFont(10);
       const name = boss.type === "fracture" ? "THE FRACTURE" : boss.type === "cadre" ? "THE CADRE" : boss.type === "rex" ? "THE KING" : boss.type === "colonel" ? "RADIO COLONEL" : boss.type === "powder" ? "POWDER GENERAL" : boss.type === "baron" ? "CLOCKWORK BARON" : boss.type === "centurion" ? "CENTURION OF HOURS" : "MARBLE HETAIROI";
-      ctx.fillText(name + "  ·  PH " + boss.phase, VW / 2, 20);
+      hudText(name + "  ·  PH " + boss.phase, VW / 2, by + 24, "#f3e2a0");
     }
 
     const ele = enemies.find((e) => e.type === "elephant" && e.hp > 0);
     if (ele && ele.x > camX - 40 && ele.x < camX + VW + 40) {
-      ctx.fillStyle = "#f3e2a0";
-      ctx.font = "9px Cinzel, serif";
       ctx.textAlign = "center";
-      ctx.fillText("STRIKE THE GOLDEN LEGS   " + ele.hits + " / 3", VW / 2, VH - 12);
+      hudFont(10);
+      hudText("STRIKE THE GOLDEN LEGS   " + ele.hits + " / 3", VW / 2, VH - 12, "#f3e2a0");
     }
 
     if (horse && !isMounted() && !isMounting() && !isWrecking() && (horse.hp || 0) >= horse.maxHp) {
-      ctx.fillStyle = "#f3e2a0";
-      ctx.font = "9px Cinzel, serif";
-      ctx.textAlign = "center";
       const touchOn = playTouchOn;
-      ctx.fillText(touchOn ? "MOUNT READY" : "SPACE  ·  CALL MOUNT", VW / 2, VH - 12);
+      const keysVisible = keysOn && !isTouchHud();
+      // GT-19 leftover: the key bar already lists SPACE MOUNT. Drawing the same
+      // hint at VH-12 sat on top of that bar (e5-stance-l1).
+      if (!keysVisible) {
+        ctx.textAlign = "center";
+        hudFont(10);
+        hudText(touchOn ? "MOUNT READY" : "SPACE  ·  CALL MOUNT", VW / 2, VH - 28, "#f3e2a0");
+      }
       if (mode === "play") showTip("mount", touchOn ? "TAP MOUNT TO RIDE  \u00b7  ITS HULL HAS ITS OWN HP" : "SPACE TO RIDE  \u00b7  ITS HULL HAS ITS OWN HP");
     }
     const gateHint = enemies.find((e) => e.type === "gate" && e.hp > 0);
     if (gateHint && Math.abs(player.x - gateHint.x) < 90) {
-      ctx.fillStyle = "#f3e2a0";
-      ctx.font = "9px Cinzel, serif";
       ctx.textAlign = "center";
-      ctx.fillText("SMASH THE GATEHOUSE", VW / 2, VH - 12);
+      hudFont(10);
+      hudText("SMASH THE GATEHOUSE", VW / 2, VH - 12, "#f3e2a0");
     }
 
     if (tip.t > 0) {
@@ -10209,16 +10683,15 @@
       const ta = tip.t > 30 ? 1 : tip.t / 30;
       ctx.save();
       ctx.globalAlpha = ta;
-      ctx.font = "9px Cinzel, serif";
+      hudFont(10);
       ctx.textAlign = "center";
       const tw = Math.min(VW - 16, ctx.measureText(tip.text).width + 20);
       ctx.fillStyle = "rgba(10, 8, 4, 0.78)";
-      ctx.fillRect(VW / 2 - tw / 2, VH - 44, tw, 16);
+      ctx.fillRect(VW / 2 - tw / 2, VH - 46, tw, 18);
       ctx.strokeStyle = "#e6c35c";
       ctx.lineWidth = 1;
-      ctx.strokeRect(Math.round(VW / 2 - tw / 2) + 0.5, VH - 43.5, Math.round(tw) - 1, 15);
-      ctx.fillStyle = "#ffe27a";
-      ctx.fillText(tip.text, VW / 2, VH - 33);
+      ctx.strokeRect(Math.round(VW / 2 - tw / 2) + 0.5, VH - 45.5, Math.round(tw) - 1, 17);
+      hudText(tip.text, VW / 2, VH - 33, "#ffe27a");
       ctx.restore();
     }
     if (mode === "play" && firearmEra() && tip.t <= 0 && !tipsSeen.duck && introT >= 240) {
@@ -10388,20 +10861,21 @@
         ctx.save();
         ctx.globalAlpha = 0.75;
       }
-      blit(gWalk && !gWalk.step ? strideOf(spr) : spr, e.x, e.y + deadSink, e.facing, dh, telegraph || e.hurtT > 0, bob, squash);
+      const pop = e.hurtT > 0 ? ((e.hurtMax || 12) - e.hurtT < 4 ? 1 : 0.4) : 0;
+      blit(gWalk && !gWalk.step ? strideOf(spr) : spr, e.x, e.y + deadSink, e.facing, dh, pop || telegraph, bob, squash);
       if (winding && e.aim && e.deadT === 0) {
         ctx.fillStyle = isRedAim(e.aim) ? "rgba(255, 70, 50, 0.22)" : "rgba(230, 195, 92, 0.22)";
         ctx.fillRect(e.x - camX - 16, e.y + deadSink - dh, 32, dh);
       }
       if (e.hurtT > 0) {
-        ctx.fillStyle = "rgba(180, 20, 20, 0.28)";
+        ctx.fillStyle = "rgba(180, 20, 20, 0.12)";
         ctx.fillRect(e.x - camX - 16, e.y + deadSink - dh, 32, dh);
         ctx.restore();
       }
       if (e.type === "fracture" && e.deadT === 0) {
         ctx.globalAlpha = 0.38;
         if (e.phase === 1 && SPR.boss) blit(SPR.boss, e.x, e.y, e.facing, 78, false, bob);
-        if (e.phase === 3 && SPR.tank) blit(SPR.tank, e.x + e.facing * 6, e.y, e.facing, 34, false, bob);
+        if (e.phase === 3 && SPR.tank) blit(SPR.tank, e.x + e.facing * visPx(6), e.y, e.facing, visPx(34), false, bob);
         ctx.globalAlpha = 1;
       }
       if ((e.type === "javelin" || e.type === "pilum") && e.deadT === 0 && e.state !== "attack") {
@@ -10444,6 +10918,25 @@
         ctx.beginPath();
         ctx.arc(sx - camX, sy, (late ? 3.4 : 1.8) + p * 2.2, 0, Math.PI * 2);
         ctx.fill();
+        // GT-19: shape cue so gold (jump) and red (duck/roll) stay distinct without colour
+        const mx = (sx + tx) / 2 - camX;
+        const my = (sy + ty) / 2;
+        const mark = (late ? 6 : 4.5) + p * 1.5;
+        ctx.beginPath();
+        if (gold) {
+          ctx.moveTo(mx, my - mark);
+          ctx.lineTo(mx - mark * 0.7, my + mark * 0.5);
+          ctx.lineTo(mx + mark * 0.7, my + mark * 0.5);
+        } else {
+          ctx.moveTo(mx, my + mark);
+          ctx.lineTo(mx - mark * 0.7, my - mark * 0.5);
+          ctx.lineTo(mx + mark * 0.7, my - mark * 0.5);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(8,6,4,0.85)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
         ctx.restore();
       }
       if ((e.type === "spear" || e.type === "slinger" || e.type === "javelin") && SPR.crackStamp && e.deadT === 0) {
@@ -10472,11 +10965,11 @@
         : hk === 5 ? (SPR.jeep || SPR.horse)
         : hk === 4 ? (SPR.cart || SPR.horse)
         : hk === 3 ? (SPR.horse3 || SPR.horse) : SPR.horse;
-      const dh = hk === 7 ? 48 : huey ? 56 : hk === 5 ? 42 : hk === 4 ? 64 : 58;
+      const dh = mountDrawH(hk);
       ctx.save();
       if (isMounting()) ctx.globalAlpha = 1 - horse.mountT / (horse.mountMax || MOUNT_UP);
       if (isWrecking()) ctx.globalAlpha = Math.max(0.18, horse.wreckT / (huey ? HUEY_WRECK : WRECK_T));
-      drawBlobShadow(hx, huey ? GROUND : hy + 2, huey ? 22 : horse.kind >= 7 ? 22 : horse.kind >= 5 ? 18 : horse.kind === 4 ? 20 : 16);
+      drawBlobShadow(hx, huey ? GROUND : hy + 2, visPx(huey ? 22 : horse.kind >= 7 ? 22 : horse.kind >= 5 ? 18 : horse.kind === 4 ? 20 : 16));
       if (horse.rental && rental && isMounted() && rental.t < 300 && time % 10 < 5) ctx.globalAlpha *= 0.55;
       if (hs) blitMount(hs, hx, hy + 2, horse.facing || player.facing, dh);
       if (horse.rental && !perfLow) {
@@ -10490,6 +10983,12 @@
       if (horse.kind === 5 && isMounted()) drawJeepGuns();
       if (huey) drawHueyRotors(hx, hy + 2, horse.facing || player.facing, dh);
       ctx.restore();
+    } else if (horse && horse.alive && !horse.mounted && (horse.kind === 4 || horse.kind === 5 || horse.kind === 7)) {
+      const hk = horse.kind;
+      const hs = hk === 7 ? (SPR.tank || SPR.horse) : hk === 5 ? (SPR.jeep || SPR.horse) : (SPR.cart || SPR.horse);
+      const dh = mountDrawH(hk);
+      drawBlobShadow(horse.x, horse.y + 2, visPx(hk >= 7 ? 22 : hk === 5 ? 18 : 20));
+      if (hs) blitMount(hs, horse.x, horse.y + 2, horse.facing || 1, dh);
     }
 
     if (player.rolling || player.invuln === 0 || time % 4 < 2 || player.deadT > 0) {
@@ -10582,7 +11081,7 @@
       drawSwing();
       drawHeldWeapon();
       drawGunFx();
-      if ((era === 6 || era === 7) && player.attacking && (player.kind === "heavy" || player.kind === "mega") && player.phase === "wu") {
+      if ((era === 6 || era === 7) && !bladeStance() && player.attacking && (player.kind === "heavy" || player.kind === "mega") && player.phase === "wu") {
         const tankAim = !!(horse && horse.mounted && horse.kind === 7);
         const hueyAim = !!(horse && horse.mounted && horse.kind === 6);
         const aim = gunMuzzles()[0];
@@ -10670,7 +11169,7 @@
         }
       } else if (s.type === "ghosthorse") {
         ctx.globalAlpha = 0.45;
-        blit(SPR.horse, s.x, s.y, s.facing || 1, 50, true, 0);
+        blit(SPR.horse, s.x, s.y, s.facing || 1, visPx(50), true, 0);
         ctx.globalAlpha = 1;
       } else if (s.type === "shell" && s.warn > 0) {
         ctx.strokeStyle = "rgba(230,195,92,0.7)";
@@ -10930,7 +11429,7 @@
       v: 1, kind: "cliffs-cleared", reason: reason || "", era: 5, savedAt: Date.now(),
       difficulty, maxLives, lives: clamp(player.lives | 0, 1, maxLives),
       score: score | 0, airScore: fs.score | 0,
-      runStartedAt, runKills, runBosses, contUsed, runBoosted, runStartEra,
+      runStartedAt, runKills, runBosses, contUsed, runBoosted, runStartEra, runUsedGun,
       credits: credits | 0, weapon: activeWeapon || "", ammo: Object.assign({}, ownedAmmo),
     };
   }
@@ -10957,6 +11456,7 @@
     runBosses = s.runBosses | 0;
     contUsed = s.contUsed | 0;
     runBoosted = !!s.runBoosted;
+    runUsedGun = s.runUsedGun == null ? true : !!s.runUsedGun; // pre-v8 snapshots can't prove a blade-only run
     runRecorded = false;
     runStartEra = s.runStartEra || 5;
     rental = null;
@@ -10978,6 +11478,7 @@
   window.ROHRun = {
     mode: () => mode,
     busy: () => mode === "continue" || shopOpen() || rotHeld || !!rotPending || cliffsHeld || (mode === "title" && dailyBoxOpen())
+      || nameGateOpen()
       || !!(screens.pause && screens.pause.classList.contains("active"))
       || !!(screens.profile && screens.profile.classList.contains("active")),
     snapshot: (reason) => wingsSnapshot(reason),
@@ -11027,6 +11528,7 @@
       doorX: door.x | 0,
       checkpoint,
       horse: horse && { x: horse.x | 0, y: horse.y | 0, hp: horse.hp, maxHp: horse.maxHp, mounted: horse.mounted, alive: horse.alive, kind: horse.kind || 0, mountT: horse.mountT | 0, wreckT: horse.wreckT | 0, tilt: +(horse.tilt || 0).toFixed(3), suspY: +(horse.suspY || 0).toFixed(2), bob: +(horse.bob || 0).toFixed(2) },
+      drawH: footDrawH(),
       unlocked,
       maxLives,
       muted,
@@ -11368,6 +11870,46 @@
     winNow: () => { era = 7; addScore(2500); ending = true; setWinCopy(7); mode = "win"; recordRunEnd(); fillScoreScreens(); show(screens.win); checkRunAchievements(true); },
     saveName: (n) => saveProfileName(n),
     fire: () => { wpnTrigger = true; },
+    liveApi: (p) => liveApi(p),
+    lastError: () => readLastError(),
+    dismount: () => dismountHorse(),
+    drawH: () => footDrawH(),
+    infantryH: () => eraInfantryDrawH(),
+    mountH: (k) => mountDrawH(k),
+    mountGap: (k) => mountParkGap(k),
+    seat: () => riderSeat(),
+    suggestName: () => makeFunName(),
+    nameGate: () => ({
+      open: nameGateOpen(),
+      value: ((document.getElementById("name-gate-input") || {}).value || ""),
+      msg: ((document.getElementById("name-gate-msg") || {}).textContent || ""),
+      suggest: lastNameSuggest || "",
+    }),
+    requestBegin: (intro, era) => requestFirstRun(() => begin(!!intro, era)),
+    acceptNameGate: () => acceptNameGate(),
+    fillNameGate: (v) => {
+      const inp = document.getElementById("name-gate-input");
+      if (inp) inp.value = v == null ? "" : String(v);
+    },
+    wipeFoes: () => { enemies.length = 0; },
+    seeTips: () => {
+      ["duck", "aimGold", "aimRed", "aimRedDuck", "combo", "mega", "mount", "centurion", "parry", "bladeMount", "shopTour"].forEach((id) => { tipsSeen[id] = 1; });
+      tip.t = 0;
+      tip.text = "";
+      floats.length = 0;
+    },
+    // v8 GT-17 hooks
+    blades: () => ({ chrono: blades.chrono, infinite: blades.infinite, armed: blades.armed, drawn: bladeArmed(), stance: bladeStance(), melee: meleeNow(), legend: legendNow() }),
+    setBlades: (o) => { blades = loadBlades(Object.assign({}, blades, o || {})); persistSave(); return blades; },
+    equipBlade: (id) => equipBlade(id),
+    toggleBlade: () => toggleBlade(),
+    runUsedGun: () => runUsedGun,
+    setRunUsedGun: (v) => { runUsedGun = !!v; },
+    setDiffRaw: (d) => { if (DIFF[d]) difficulty = d; },
+    spec: () => { const sp = player.attacking ? currentSpec() : null; return sp && { dmg: sp.dmg, range: sp.range, special: sp.special || "", blade: sp.blade || "", dash: !!sp.dash, shot: !!sp.shot }; },
+    feel: () => ({ hitstop, kind: player.kind, combo: player.combo, vx: +player.vx.toFixed(2), x: +player.x.toFixed(1), invuln: player.invuln, slowmo, swingId: player.swingId }),
+    foes: () => enemies.filter((e) => e.hp > 0 && e.deadT === 0).map((e) => ({ type: e.type, x: +e.x.toFixed(1), hp: e.hp, hurtT: e.hurtT, hurtMax: e.hurtMax || 0, vx: +(e.vx || 0).toFixed(2), state: e.state })),
+    spawnFoe: (type, dx) => { const e = makeEnemy(type, player.x + (dx == null ? 30 : dx)); enemies.push(e); return enemies.length; },
     muzzles: () => gunMuzzles().map((m) => ({ x: +m.x.toFixed(1), y: +m.y.toFixed(1) })),
   };
 

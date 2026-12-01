@@ -373,8 +373,88 @@
     flamer: { draw: drawFlamer, muzzle: [24.4, -1.55], eject: null, box: [-20.8, -14.8, 26.5, 11], tilt: 0, era: "WORLD WAR II", model: "M2 FLAMETHROWER", kick: 0.25, climb: 0.02 },
   };
 
+
+  // ---------- v8 (GT-17): blades, drawn the same way (art units, origin at the grip, edge along +x) ----------
+  function bladeShape(ctx, len, curve, w) {
+    // a single-edged blade from the guard (x=2) to the tip, curving up by `curve`
+    ctx.beginPath();
+    ctx.moveTo(2, -w * 0.5);
+    ctx.quadraticCurveTo(len * 0.55, -w * 0.55 - curve, len, -curve * 1.6);
+    ctx.quadraticCurveTo(len * 0.6, w * 0.5 - curve * 0.6, 2, w * 0.5);
+    ctx.closePath();
+  }
+  function drawBasicBlade(ctx, st) {
+    // grip + pommel
+    ctx.fillStyle = "#4a2c18"; ctx.fillRect(-6, -1, 7, 2);
+    ctx.fillStyle = "#b08a3c"; ctx.beginPath(); ctx.arc(-6.4, 0, 1.4, 0, TAU); ctx.fill();
+    // cross guard
+    ctx.fillStyle = "#c9a24a"; ctx.fillRect(0.6, -3.6, 1.8, 7.2);
+    // blade
+    const g = ctx.createLinearGradient(0, -1.6, 0, 1.6);
+    g.addColorStop(0, "#f1efe6"); g.addColorStop(0.5, "#b9bcc2"); g.addColorStop(1, "#7d828c");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(2.4, -1.5); ctx.lineTo(20, -1.1); ctx.lineTo(23, 0); ctx.lineTo(20, 1.1); ctx.lineTo(2.4, 1.5); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(60,60,70,0.7)"; ctx.lineWidth = 0.35; ctx.beginPath(); ctx.moveTo(3, 0); ctx.lineTo(19, 0); ctx.stroke();
+  }
+  function drawChronoBlade(ctx, st) {
+    const t = st.t || 0;
+    ctx.fillStyle = "#1d1a24"; ctx.fillRect(-9, -1.1, 10, 2.2);
+    ctx.fillStyle = "#e6c35c";
+    for (let i = 0; i < 4; i++) ctx.fillRect(-8.2 + i * 2.4, -1.1, 0.7, 2.2);
+    // clock-ring tsuba
+    ctx.strokeStyle = "#e6c35c"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(1.4, 0, 3.2, 0, TAU); ctx.stroke();
+    ctx.save(); ctx.translate(1.4, 0); ctx.rotate(t * 0.05);
+    ctx.strokeStyle = "#fff6c8"; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -2.4); ctx.moveTo(0, 0); ctx.lineTo(1.6, 0); ctx.stroke();
+    ctx.restore();
+    const g = ctx.createLinearGradient(0, -2, 0, 2);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.45, "#cfd6e2"); g.addColorStop(1, "#6f7890");
+    ctx.fillStyle = g; bladeShape(ctx, 30, 1.6, 2.6); ctx.fill();
+    ctx.strokeStyle = "rgba(255,226,122,0.75)"; ctx.lineWidth = 0.45;
+    ctx.beginPath(); ctx.moveTo(4, -0.6); ctx.quadraticCurveTo(17, -1.6, 28, -2.4); ctx.stroke();
+  }
+  function drawInfiniteBlade(ctx, st) {
+    const t = st.t || 0;
+    ctx.fillStyle = "#0d0a14"; ctx.fillRect(-10, -1.2, 11, 2.4);
+    ctx.fillStyle = "#8a5cff";
+    for (let i = 0; i < 4; i++) ctx.fillRect(-9.2 + i * 2.6, -1.2, 0.7, 2.4);
+    ctx.fillStyle = "#2a2140"; ctx.beginPath(); ctx.ellipse(1.4, 0, 1.6, 3.8, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "#b99cff"; ctx.lineWidth = 0.5; ctx.stroke();
+    const g = ctx.createLinearGradient(0, -2, 0, 2);
+    g.addColorStop(0, "#5b5f78"); g.addColorStop(0.5, "#22243a"); g.addColorStop(1, "#0b0c16");
+    ctx.fillStyle = g; bladeShape(ctx, 34, 1.9, 2.7); ctx.fill();
+    // time-rift edge: a thin flickering violet/cyan line
+    const k = 0.6 + 0.4 * Math.sin(t * 0.21);
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = "rgba(170,140,255," + (0.85 * k) + ")"; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(3, -1.2); ctx.quadraticCurveTo(18, -2.6, 33.4, -3.1); ctx.stroke();
+    ctx.strokeStyle = "rgba(120,240,255," + (0.6 * k) + ")"; ctx.lineWidth = 0.3;
+    ctx.beginPath(); ctx.moveTo(6, -1.4); ctx.quadraticCurveTo(19, -2.4, 31, -2.9); ctx.stroke();
+    ctx.restore();
+  }
+  const BLADE_SPECS = {
+    blade_basic: { draw: drawBasicBlade, blade: "basic", box: [-8, -4, 23.5, 4], tilt: -0.5, era: "ANY ERA", model: "TRUSTY SWORD", trail: "#fff6c8", glow: "#e6c35c", len: 23 },
+    blade_chrono: { draw: drawChronoBlade, blade: "chrono", box: [-10, -5, 30.5, 4], tilt: -0.5, era: "HARD · FULL CLEAR", model: "IAI SPECIAL", trail: "#fff6c8", glow: "#ffe27a", len: 30 },
+    blade_infinite: { draw: drawInfiniteBlade, blade: "infinite", box: [-11, -5.5, 34.5, 4.5], tilt: -0.5, era: "INSANE · FULL CLEAR", model: "TIME CUT SPECIAL", trail: "#d9ccff", glow: "#8a5cff", len: 34 },
+  };
+  function specOf(id) { return SPECS[id] || BLADE_SPECS[id]; }
+  // A quick crescent slash in art units, used by the shop showcase. k 1 = fresh.
+  function slash(ctx, sp, k) {
+    if (k <= 0) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const r = (sp.len || 24) * 0.95;
+    for (let i = 3; i >= 1; i--) {
+      ctx.strokeStyle = i === 1 ? sp.trail : sp.glow;
+      ctx.globalAlpha = Math.min(1, k * 0.35 * i);
+      ctx.lineWidth = 2.6 * (i / 3) * k + 0.4;
+      ctx.beginPath(); ctx.arc(-2, 2, r - i * 1.5, -1.9, 0.5 + (1 - k) * 0.6); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function draw(ctx, id, st) {
-    const s = SPECS[id];
+    const s = specOf(id);
     if (!s) return;
     ctx.save();
     ctx.lineJoin = "round";
@@ -531,6 +611,7 @@
   };
   Showcase.prototype.trigger = function () {
     if (this.id === "coins") { this.fireT = 40; return; }
+    if (BLADE_SPECS[this.id]) { if (!this.o.locked) this.fireT = 28; return; }
     const auto = this.id === "ak47" || this.id === "flamer";
     this.burst = auto ? (this.id === "flamer" ? 26 : 5) : 1;
     this.nextFire = 0;
@@ -544,7 +625,7 @@
   };
   Showcase.prototype.layout = function () {
     if (this.id === "coins") return { s: Math.min(this.w, this.h) / 30, cx: this.w / 2, cy: this.h / 2 };
-    const sp = SPECS[this.id];
+    const sp = specOf(this.id);
     const b = sp.box;
     const tilt = sp.tilt || 0;
     const bw = (b[2] - b[0]), bh = (b[3] - b[1]);
@@ -557,11 +638,19 @@
     this.t++;
     if (this.id === "coins") { if (this.fireT > 0) this.fireT--; return; }
     if (this.fireT > 0) this.fireT--;
+    if (BLADE_SPECS[this.id]) {
+      if (!still && !this.o.locked) {
+        if (this.nextFire > 0) this.nextFire--;
+        else { this.nextFire = 240 + Math.random() * 120; this.fireT = 28; }
+      }
+      this.fx.tick();
+      return;
+    }
     if (!still) {
       if (this.nextFire > 0) this.nextFire--;
       else if (this.burst <= 0) { this.nextFire = 210 + Math.random() * 120; this.trigger(); }
     }
-    const sp = SPECS[this.id];
+    const sp = specOf(this.id);
     const auto = this.id === "ak47" || this.id === "flamer";
     if (this.burst > 0 && this.fireT <= (auto ? (this.id === "flamer" ? 0 : 3) : 0)) {
       this.burst--;
@@ -577,7 +666,7 @@
     this.fx.tick();
   };
   Showcase.prototype.world = function (pt, L) {
-    const sp = SPECS[this.id];
+    const sp = specOf(this.id);
     const k = this.kickNow();
     const a = (L.tilt || 0) + this.bobA() - k * (sp.climb || 0);
     const x = pt[0] - k * (sp.kick || 0), y = pt[1];
@@ -585,6 +674,7 @@
     return [L.cx + (x * Math.cos(a) - y * Math.sin(a)) * L.s, L.cy + by * L.s + (x * Math.sin(a) + y * Math.cos(a)) * L.s];
   };
   Showcase.prototype.kickNow = function () {
+    if (BLADE_SPECS[this.id]) return 0;
     const total = this.id === "musket" ? 26 : this.id === "bow" ? 30 : 12;
     if (this.id === "flamer" || this.id === "bow") return 0;
     const f = this.fireT / total;
@@ -607,7 +697,7 @@
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.beginPath(); ctx.ellipse(W / 2, H * 0.9, W * 0.34, H * 0.05, 0, 0, TAU); ctx.fill();
     if (this.id === "coins") { drawCoins(ctx, W, H, this.o.tier || 1, this.t, this.fireT, still); return; }
-    const sp = SPECS[this.id];
+    const sp = specOf(this.id);
     const L = this.layout();
     const k = this.kickNow();
     const st = { t: this.t, low: false };
@@ -661,7 +751,9 @@
     ctx.save();
     place(ctx);
     // muzzle flash / flame
-    if (this.fireT > 0 && this.id !== "bow") {
+    if (sp.blade) {
+      if (this.fireT > 0) slash(ctx, sp, this.fireT / 28);
+    } else if (this.fireT > 0 && this.id !== "bow") {
       const m = sp.muzzle;
       if (this.id === "flamer") {
         drawFlameJet(ctx, m[0], m[1], this.t, Math.min(1, this.burst > 0 || this.fireT > 0 ? 1 : 0));
@@ -787,5 +879,5 @@
     raf = 0;
   }
 
-  R.GunArt = { SPECS, draw, flash, drawFlameJet, Fx, Showcase, mount, unmountAll, liveCount: () => live.size, bowGeom };
+  R.GunArt = { SPECS, BLADE_SPECS, specOf, slash, draw, flash, drawFlameJet, Fx, Showcase, mount, unmountAll, liveCount: () => live.size, bowGeom };
 })();

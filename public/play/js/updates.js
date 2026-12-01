@@ -13,7 +13,7 @@
   const R = (window.ROH = window.ROH || {});
   const VERSION_URL = "https://www.rippleofhistory.com/play/version.json";
   const PLAY_URL = "https://play.google.com/store/apps/details?id=com.rippleofhistory.therip";
-  const BUILT_VERSION_CODE = 7; // keep in step with android/app/build.gradle (fallback only)
+  const BUILT_VERSION_CODE = 8; // keep in step with android/app/build.gradle (fallback only)
   const TIMEOUT_MS = 4000;
   const RECHECK_MS = 30 * 60 * 1000;
   const AVAILABLE = 2; // AppUpdateAvailability.UPDATE_AVAILABLE
