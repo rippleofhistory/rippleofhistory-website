@@ -10,6 +10,7 @@ import {
   youtubeThumb,
   youtubeWatch,
 } from "./site.js";
+import uploadDates from "../data/video-upload-dates.json" with { type: "json" };
 
 function parseLength(length) {
   if (!length || !/^\d+:\d+$/.test(length)) return undefined;
@@ -26,7 +27,7 @@ function videoObject(video) {
     thumbnailUrl: youtubeThumb(video.id, true),
     embedUrl: `https://www.youtube-nocookie.com/embed/${video.id}`,
     url: youtubeWatch(video.id),
-    ...(video.published ? { uploadDate: video.published } : {}),
+    ...(video.published || uploadDates[video.id] ? { uploadDate: video.published || uploadDates[video.id] } : {}),
     ...(duration ? { duration: `PT${Math.floor(duration / 60)}M${duration % 60}S` } : {}),
     publisher: { "@id": `${SITE_URL}/#organization` },
     isFamilyFriendly: true,
@@ -92,7 +93,7 @@ const organization = {
     availableLanguage: ["en-GB", "en"],
     url: `${SITE_URL}/contact.html`,
   },
-  sameAs: [LINKS.youtube, LINKS.x, LINKS.substack, LINKS.coffee, `https://www.youtube.com/channel/${CHANNEL_ID}`],
+  sameAs: [LINKS.youtube, LINKS.x, LINKS.tiktok, LINKS.substack, LINKS.coffee, `https://www.youtube.com/channel/${CHANNEL_ID}`],
 };
 
 const website = {
@@ -103,6 +104,26 @@ const website = {
   inLanguage: "en-GB",
   publisher: { "@id": `${SITE_URL}/#organization` },
 };
+
+function homeVideoList() {
+  const videos = [...AIRSHOWS.filter((video) => video.kind !== "short"), ...FEATURED_LONGFORM, ...DEEP_DIVES];
+  const unique = [];
+  const seen = new Set();
+  for (const video of videos) {
+    if (seen.has(video.id)) continue;
+    seen.add(video.id);
+    unique.push(video);
+  }
+  return {
+    "@type": "ItemList",
+    name: "Ripple of History films",
+    itemListElement: unique.map((video, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      item: videoObject(video),
+    })),
+  };
+}
 
 function pageMeta(pathname) {
   const path = pathname.replace(/index\.html$/, "") || "/";
@@ -129,6 +150,10 @@ function pageMeta(pathname) {
 export function applySeo() {
   const meta = pageMeta(location.pathname);
   const isHome = meta.id === "home";
+  if (isHome && document.getElementById("ld-site")) {
+    inject({ "@context": "https://schema.org", ...homeVideoList() });
+    return;
+  }
   const isAbout = meta.id === "about";
   const isContact = meta.id === "contact";
   const pageUrl = meta.url;
@@ -185,7 +210,7 @@ export function applySeo() {
         "@type": "Place",
         name: "Eastbourne, East Sussex, England",
       },
-      sameAs: [LINKS.youtube, LINKS.x, LINKS.substack, LINKS.coffee],
+      sameAs: [LINKS.youtube, LINKS.x, LINKS.tiktok, LINKS.substack, LINKS.coffee],
       worksFor: { "@id": `${SITE_URL}/#organization` },
     });
     webPage.mainEntity = { "@id": `${SITE_URL}/about.html#person` };
@@ -207,25 +232,7 @@ export function applySeo() {
     applyShopUnboxings(SHOP_UNBOXINGS);
   }
 
-  if (isHome) {
-    const videos = [...AIRSHOWS.filter((v) => v.kind !== "short"), ...FEATURED_LONGFORM, ...DEEP_DIVES];
-    const unique = [];
-    const seen = new Set();
-    for (const video of videos) {
-      if (seen.has(video.id)) continue;
-      seen.add(video.id);
-      unique.push(video);
-    }
-    graph.push({
-      "@type": "ItemList",
-      name: "Ripple of History films",
-      itemListElement: unique.map((video, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        item: videoObject(video),
-      })),
-    });
-  }
+  if (isHome) graph.push(homeVideoList());
 
   inject({ "@context": "https://schema.org", "@graph": graph });
 }
