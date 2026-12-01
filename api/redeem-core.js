@@ -86,14 +86,6 @@ export async function createPromoTables(sql) {
   ready = true;
 }
 
-class RedeemAbort extends Error {
-  constructor(status, error) {
-    super(error);
-    this.status = status;
-    this.error = error;
-  }
-}
-
 export async function redeemCode(sql, body, rateKeys) {
   const code = cleanPromoCode(body && body.code);
   const playerId = cleanPlayerId(body && (body.playerId || body.player_id));
@@ -103,42 +95,52 @@ export async function redeemCode(sql, body, rateKeys) {
   }
   await ensurePromoSchema(sql);
 
-  const run = async (tx) => {
-    const rows = await tx`SELECT code, credits, max_uses, uses, expires_at, active FROM promo_codes WHERE code = ${code} LIMIT 1`;
-    if (!rows.length || rows[0].active === false) return { status: 400, body: { ok: false, error: "invalid" } };
-    const row = rows[0];
-    if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) {
-      return { status: 410, body: { ok: false, error: "expired" } };
-    }
-    const mine = await tx`SELECT 1 FROM promo_redemptions WHERE code = ${code} AND player_id = ${playerId} LIMIT 1`;
-    if (mine.length) return { status: 409, body: { ok: false, error: "already_redeemed" } };
-    if (row.max_uses != null && Number(row.uses) >= Number(row.max_uses)) {
-      return { status: 410, body: { ok: false, error: "used_up" } };
-    }
-    try {
-      await tx`INSERT INTO promo_redemptions (code, player_id) VALUES (${code}, ${playerId})`;
-    } catch (err) {
-      const msg = String(err && (err.message || err));
-      if (/unique|duplicate/i.test(msg)) return { status: 409, body: { ok: false, error: "already_redeemed" } };
-      throw err;
-    }
-    const upd = await tx`
-      UPDATE promo_codes
-      SET uses = uses + 1
-      WHERE code = ${code}
-        AND active = true
-        AND (expires_at IS NULL OR expires_at > now())
-        AND (max_uses IS NULL OR uses < max_uses)
-      RETURNING credits`;
-    if (!upd.length) throw new RedeemAbort(410, "used_up");
-    return { status: 200, body: { ok: true, credits: Number(upd[0].credits) } };
-  };
-
+  // One statement so it stays atomic on Neon's HTTP driver (sql.transaction
+  // only accepts a synchronous array of queries, not an async callback).
   try {
-    if (typeof sql.transaction === "function") return await sql.transaction(run);
-    return await run(sql);
+    const rows = await sql`
+      WITH existing AS (
+        SELECT code, credits, max_uses, uses, expires_at, active
+        FROM promo_codes WHERE code = ${code}
+      ),
+      already AS (
+        SELECT 1 FROM promo_redemptions
+        WHERE code = ${code} AND player_id = ${playerId}
+        LIMIT 1
+      ),
+      bumped AS (
+        UPDATE promo_codes p
+        SET uses = uses + 1
+        FROM existing e
+        WHERE p.code = e.code
+          AND e.active = true
+          AND (e.expires_at IS NULL OR e.expires_at > now())
+          AND (p.max_uses IS NULL OR p.uses < p.max_uses)
+          AND NOT EXISTS (SELECT 1 FROM already)
+        RETURNING p.credits
+      ),
+      ins AS (
+        INSERT INTO promo_redemptions (code, player_id)
+        SELECT ${code}, ${playerId} FROM bumped
+        RETURNING code
+      )
+      SELECT
+        CASE
+          WHEN NOT EXISTS (SELECT 1 FROM existing) OR NOT COALESCE((SELECT active FROM existing), false) THEN 'invalid'
+          WHEN (SELECT expires_at FROM existing) IS NOT NULL AND (SELECT expires_at FROM existing) <= now() THEN 'expired'
+          WHEN EXISTS (SELECT 1 FROM already) THEN 'already_redeemed'
+          WHEN EXISTS (SELECT 1 FROM bumped) THEN 'ok'
+          ELSE 'used_up'
+        END AS result,
+        (SELECT credits FROM bumped) AS credits`;
+    const row = rows[0] || {};
+    const result = String(row.result || "invalid");
+    const statuses = { invalid: 400, expired: 410, used_up: 410, already_redeemed: 409, ok: 200 };
+    if (result === "ok") return { status: 200, body: { ok: true, credits: Number(row.credits) } };
+    return { status: statuses[result] || 400, body: { ok: false, error: result } };
   } catch (err) {
-    if (err instanceof RedeemAbort) return { status: err.status, body: { ok: false, error: err.error } };
+    const msg = String(err && (err.message || err));
+    if (/unique|duplicate/i.test(msg)) return { status: 409, body: { ok: false, error: "already_redeemed" } };
     throw err;
   }
 }
