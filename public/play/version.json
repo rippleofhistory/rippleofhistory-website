@@ -1,6 +1,6 @@
 {
   "minVersionCode": 7,
-  "latestVersionCode": 7,
-  "message": "",
+  "latestVersionCode": 8,
+  "message": "Version 1.2 is out: legendary blades and punchier combat! Update now.",
   "note": "Android app update check. Players below minVersionCode are blocked behind UPDATE NOW; below latestVersionCode they get a small UPDATE bar. Served at https://www.rippleofhistory.com/play/version.json (copied by scripts/copy-play.js)."
 }
