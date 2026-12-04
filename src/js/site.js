@@ -137,6 +137,7 @@ export const DEEP_DIVES = [
 
 /** Fallback if the live YouTube feed cannot be reached. Kept current so a failed fetch is not the October list. */
 export const LATEST_VIDEOS = [
+  { id: "qeZLU1u_BLE", title: "On this day in history. December 3rd. Ivan the terrible. Dad's Army. Playstation", tag: "Short", length: "4 Dec", kind: "short" },
   { id: "aO9JYrm_GoE", title: "On this day in history. December 2nd. Napoleon day. Coronation and Austerlitz. Pablo Escobar killed", tag: "Short", length: "2 Dec", kind: "short" },
   { id: "GZgUsBxiCw8", title: "On this day in history. December 1st. Japan authorises US attack. Rosa Parks. Channel Tunnel meet up", tag: "Short", length: "2 Dec", kind: "short" },
   { id: "Ao-BNVODO-E", title: "On this day in history. November 30th. Happy St Andrew's Day. Winter War kicks off.", tag: "Short", length: "30 Nov", kind: "short" },
@@ -144,7 +145,6 @@ export const LATEST_VIDEOS = [
   { id: "E7Rj9ljle1c", title: "On this day in history. November 28th. Liverpool blitz. Tehran Big 3. Iron Lady out.", tag: "Short", length: "29 Nov", kind: "short" },
   { id: "VTcr3I6Smzg", title: "On this day in history. November 27th. Berners Street Epic Troll. RAF Fauld explosion.", tag: "Short", length: "28 Nov", kind: "short" },
   { id: "HDj3WAG918c", title: "Rip In History - Game Trailer - FULL GAME OUT NOW!", tag: "Long-form", length: "28 Nov", kind: "video" },
-  { id: "ACj70X2zfrc", title: "On this day in history. November 26th. Brink's Mat robbery Heathrow London.", tag: "Short", length: "28 Nov", kind: "short" },
 ];
 
 export const VIDEO_FILTERS = [
