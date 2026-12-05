@@ -9,6 +9,7 @@ import {
   cartTotal,
   checkoutUrl,
 } from "./shopify.js";
+import { refreshRipMerch, isRipMerchProduct } from "./rip-merch.js";
 
 const root = document.querySelector("[data-shop]");
 if (root) initShop();
@@ -312,6 +313,7 @@ function openProduct(product, byId) {
 }
 
 async function initShop() {
+  refreshRipMerch();
   renderCart();
 
   let catalog;
@@ -332,8 +334,9 @@ async function initShop() {
     byId.set(String(product.id), product);
   }
 
-  renderCollection("ripple", catalog.ripple);
-  renderCollection("ww2hub", catalog.ww2hub);
+  const channelOnly = (product) => !isRipMerchProduct(product);
+  renderCollection("ripple", catalog.ripple.filter(channelOnly));
+  renderCollection("ww2hub", catalog.ww2hub.filter(channelOnly));
   renderStatus(catalog.live);
 
   root.querySelectorAll(".product-card").forEach((card) => {
@@ -387,7 +390,11 @@ async function initShop() {
     }
 
     const cardClick = event.target.closest(".product-card");
-    if (cardClick && !event.target.closest("[data-add], select, label, .product-options")) {
+    if (
+      cardClick &&
+      !cardClick.closest("[data-rip-merch]") &&
+      !event.target.closest("[data-add], select, label, .product-options")
+    ) {
       const product = byId.get(cardClick.getAttribute("data-product-id"));
       if (product) {
         openProduct(product, byId);
