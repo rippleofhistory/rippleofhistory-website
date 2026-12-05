@@ -8,6 +8,11 @@ export const SHOPIFY_STORE = (
 
 const RIPPLE_HANDLES = new Set(["ripple-of-history", "ripple", "ripple-of-history-merch"]);
 const WW2HUB_HANDLES = new Set(["ww2hub", "ww2-hub", "ww2hub-merch"]);
+const RIP_COLLECTION_HANDLES = new Set(["rip-in-history"]);
+
+function isRipProduct(product) {
+  return /^rip-in-history-/.test(String(product?.handle || ""));
+}
 
 function stripHtml(html) {
   return String(html || "")
@@ -154,6 +159,7 @@ async function collectionProducts(handle) {
 export async function fetchShopifyCatalog() {
   const products = await allProducts();
   const assigned = new Map();
+  const ripIds = new Set();
 
   let collections = [];
   try {
@@ -165,6 +171,11 @@ export async function fetchShopifyCatalog() {
 
   for (const collection of collections) {
     const handle = String(collection.handle || "").toLowerCase();
+    if (RIP_COLLECTION_HANDLES.has(handle)) {
+      const items = await collectionProducts(collection.handle);
+      for (const product of items) ripIds.add(String(product.id));
+      continue;
+    }
     let brand = null;
     if (RIPPLE_HANDLES.has(handle)) brand = "ripple";
     if (WW2HUB_HANDLES.has(handle)) brand = "ww2hub";
@@ -176,6 +187,7 @@ export async function fetchShopifyCatalog() {
   const ripple = [];
   const ww2hub = [];
   for (const product of products) {
+    if (ripIds.has(String(product.id)) || isRipProduct(product)) continue;
     const collection = assigned.get(String(product.id)) || guessCollection(product);
     const mapped = mapProduct(product, collection);
     if (collection === "ww2hub") ww2hub.push(mapped);

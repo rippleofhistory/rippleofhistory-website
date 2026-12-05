@@ -1,4 +1,5 @@
 import { SHOP_UNBOXINGS } from "./shop-unboxings.js";
+import { applyRipMerchSchema } from "./rip-merch.js";
 import {
   SITE_URL,
   SITE_NAME,
@@ -198,13 +199,19 @@ export function applySeo() {
   if (meta.id === "shop") {
     webPage.mainEntity = {
       "@type": "OfferCatalog",
-      name: "Ripple of History and WW2Hub merchandise",
+      name: "Ripple of History, RIP In History and WW2Hub merchandise",
       itemListElement: [
+        {
+          "@type": "OfferCatalog",
+          name: "RIP In History",
+          url: `${SITE_URL}/shop.html#rip-in-history`,
+        },
         { "@type": "OfferCatalog", name: "Ripple of History" },
         { "@type": "OfferCatalog", name: "WW2Hub" },
       ],
     };
     applyShopUnboxings(SHOP_UNBOXINGS);
+    applyRipMerchSchema();
   }
 
   if (isHome) {
