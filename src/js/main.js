@@ -14,6 +14,7 @@ import {
   todayParts,
   prefersReducedMotion,
 } from "./site.js";
+import { formatYear } from "./dates.js";
 import { eventsFor } from "./events.js";
 import { dayPath, filmPathForId, pathForEvent } from "./paths.js";
 import { parseOnThisDayDate } from "../../scripts/youtube-feed.js";
@@ -172,7 +173,7 @@ function renderToday() {
       <span>${monthName(month, false)}</span>
     </div>
     <div class="today-copy">
-      <small>On this day · ${featured.y < 0 ? `${Math.abs(featured.y)} BC` : featured.y}</small>
+      <small>On this day · ${formatYear(featured)}</small>
       <h3><a href="${pathForEvent(featured)}">${escapeHtml(featured.title)}</a></h3>
       <p>${featured.blurb}</p>
     </div>
