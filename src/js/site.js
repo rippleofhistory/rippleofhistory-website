@@ -137,6 +137,7 @@ export const DEEP_DIVES = [
 
 /** Fallback if the live YouTube feed cannot be reached. Kept current so a failed fetch is not the October list. */
 export const LATEST_VIDEOS = [
+  { id: "SGNlPjxz9r4", title: "On this day in history. December 5th. Krampusknacht. 1941 Soviet Counter Offensive.", tag: "Short", length: "6 Dec", kind: "short" },
   { id: "2n3uK7bOFZk", title: "On this day in history. December 4th. English Pope. Mary Celeste. Carlson's Raiders.", tag: "Short", length: "5 Dec", kind: "short" },
   { id: "qeZLU1u_BLE", title: "On this day in history. December 3rd. Ivan the terrible. Dad's Army. Playstation", tag: "Short", length: "4 Dec", kind: "short" },
   { id: "aO9JYrm_GoE", title: "On this day in history. December 2nd. Napoleon day. Coronation and Austerlitz. Pablo Escobar killed", tag: "Short", length: "2 Dec", kind: "short" },
@@ -144,7 +145,6 @@ export const LATEST_VIDEOS = [
   { id: "Ao-BNVODO-E", title: "On this day in history. November 30th. Happy St Andrew's Day. Winter War kicks off.", tag: "Short", length: "30 Nov", kind: "short" },
   { id: "r2JTYR_PL2E", title: "On this day in history. November 29th. Zong insurance scam. PONG. Enos the chimp!", tag: "Short", length: "30 Nov", kind: "short" },
   { id: "E7Rj9ljle1c", title: "On this day in history. November 28th. Liverpool blitz. Tehran Big 3. Iron Lady out.", tag: "Short", length: "29 Nov", kind: "short" },
-  { id: "VTcr3I6Smzg", title: "On this day in history. November 27th. Berners Street Epic Troll. RAF Fauld explosion.", tag: "Short", length: "28 Nov", kind: "short" },
 ];
 
 export const VIDEO_FILTERS = [
