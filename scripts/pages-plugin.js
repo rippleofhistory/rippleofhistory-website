@@ -54,22 +54,52 @@ export function pagesPlugin() {
     console.log(`[ripple-pages] ${pages.size} pages`);
   }
 
+  function contentDates() {
+    const file = path.join(root, "src/data/page-lastmod.json");
+    if (!fs.existsSync(file)) {
+      console.warn("[ripple-pages] src/data/page-lastmod.json missing; lastmod omitted.");
+      return {};
+    }
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    return parsed && typeof parsed === "object" ? parsed : {};
+  }
+
+  function lastmodFor(dates, route) {
+    const date = dates[route];
+    return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "";
+  }
+
+  function routeOf(loc) {
+    if (loc === SITE_URL || loc === `${SITE_URL}/`) return "/";
+    return loc.startsWith(`${SITE_URL}/`) ? loc.slice(SITE_URL.length) : "";
+  }
+
   function writeSitemap(outDir) {
     const sitemapPath = path.join(outDir, "sitemap.xml");
     const source = fs.existsSync(sitemapPath) ? sitemapPath : path.join(root, "public", "sitemap.xml");
     let xml = fs.readFileSync(source, "utf8");
     xml = xml.replace(/https:\/\/(?!www\.)rippleofhistory\.com/g, SITE_URL);
-    const lastmod = new Date().toISOString().slice(0, 10);
+    const dates = contentDates();
+    xml = xml.replace(/<loc>([^<]+)<\/loc>\s*<lastmod>[^<]*<\/lastmod>/g, (match, loc) => {
+      const date = lastmodFor(dates, routeOf(loc));
+      if (!date) return match;
+      return `<loc>${loc}</loc>\n    <lastmod>${date}</lastmod>`;
+    });
     const existing = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]));
     const filmPaths = new Map(filmsCatalogue().films.map((film) => [film.path, film]));
     const blocks = [];
+    let omitted = 0;
     for (const route of pages.keys()) {
       const loc = `${SITE_URL}${route}`;
       if (existing.has(loc)) continue;
       const film = filmPaths.get(route);
       const video = film ? `\n${sitemapVideo(film)}\n` : "\n";
-      blocks.push(`  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>${video}  </url>`);
+      const date = lastmodFor(dates, route);
+      if (!date) omitted += 1;
+      const lastmod = date ? `\n    <lastmod>${date}</lastmod>` : "";
+      blocks.push(`  <url>\n    <loc>${loc}</loc>${lastmod}${video}  </url>`);
     }
+    if (omitted) console.warn(`[ripple-pages] ${omitted} URLs have no trustworthy lastmod and omit it.`);
     if (!xml.includes("</urlset>")) return;
     xml = xml.replace("</urlset>", `${blocks.join("\n")}\n</urlset>`);
     fs.writeFileSync(sitemapPath, xml);

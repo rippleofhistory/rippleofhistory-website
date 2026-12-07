@@ -2,7 +2,6 @@ import { SHOP_UNBOXINGS } from "./shop-unboxings.js";
 import {
   SITE_URL,
   SITE_NAME,
-  CHANNEL_ID,
   LINKS,
   FEATURED_LONGFORM,
   AIRSHOWS,
@@ -10,6 +9,7 @@ import {
   youtubeThumb,
   youtubeWatch,
 } from "./site.js";
+import { VIDEO_UPLOAD_DATES } from "./video-upload-dates.js";
 
 function parseLength(length) {
   if (!length || !/^\d+:\d+$/.test(length)) return undefined;
@@ -26,7 +26,9 @@ function videoObject(video) {
     thumbnailUrl: youtubeThumb(video.id, true),
     embedUrl: `https://www.youtube-nocookie.com/embed/${video.id}`,
     url: youtubeWatch(video.id),
-    ...(video.published ? { uploadDate: video.published } : {}),
+    ...(video.published || VIDEO_UPLOAD_DATES[video.id]
+      ? { uploadDate: video.published || VIDEO_UPLOAD_DATES[video.id] }
+      : {}),
     ...(duration ? { duration: `PT${Math.floor(duration / 60)}M${duration % 60}S` } : {}),
     publisher: { "@id": `${SITE_URL}/#organization` },
     isFamilyFriendly: true,
@@ -68,7 +70,7 @@ const organization = {
   "@id": `${SITE_URL}/#organization`,
   name: SITE_NAME,
   alternateName: ["Ripple Of History", "Daniel Sellings"],
-  url: SITE_URL,
+  url: `${SITE_URL}/`,
   email: "rippleofhistory@gmail.com",
   logo: `${SITE_URL}/images/wordmark.png`,
   image: `${SITE_URL}/images/hero-banner.jpg`,
@@ -92,13 +94,20 @@ const organization = {
     availableLanguage: ["en-GB", "en"],
     url: `${SITE_URL}/contact.html`,
   },
-  sameAs: [LINKS.youtube, LINKS.x, LINKS.substack, LINKS.coffee, `https://www.youtube.com/channel/${CHANNEL_ID}`],
+  sameAs: [
+    LINKS.youtube,
+    LINKS.x,
+    "https://www.facebook.com/RippleOfHistory",
+    "https://www.tiktok.com/@rippleofhistory",
+    LINKS.substack,
+    LINKS.coffee,
+  ],
 };
 
 const website = {
   "@type": "WebSite",
   "@id": `${SITE_URL}/#website`,
-  url: SITE_URL,
+  url: `${SITE_URL}/`,
   name: SITE_NAME,
   inLanguage: "en-GB",
   publisher: { "@id": `${SITE_URL}/#organization` },
