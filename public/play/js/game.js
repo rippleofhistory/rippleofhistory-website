@@ -56,6 +56,19 @@
     hard: { id: "hard", hp: 1.4, dmgIn: 1.45, dmgOut: 0.88, lives: 3, cap: 3, spd: 1.2, charge: 0.62, iFrames: 0.62, parry: 6, chip: 0.24, cd: 1.25, foes: 7 },
     insane: { id: "insane", hp: 2.25, dmgIn: 2.7, dmgOut: 0.68, lives: 1, cap: 1, spd: 1.6, charge: 0.28, iFrames: 0.18, parry: 3, chip: 0.58, cd: 1.6, foes: 9 },
   };
+  // GT-25 v9: era-end tally. Clear / time / no-hit all scale with the kill fraction (optional foes only:
+  // spawn list, Hard extras, rear ambush; not gate waves), so a pure run-past
+  // earns almost nothing here; the difficulty multiplier applies to the tally only.
+  const TALLY = {
+    clear: 800, time: 600, noHit: 400,
+    fastS: 150, slowS: 480, // full time bonus at or under fastS seconds, none at slowS
+    warp: 500,              // rift-door bonus per era (was 1500)
+    mult: { easy: 1, medium: 1, hard: 1.5, insane: 2.5 },
+    show: 330,              // frames the tally panel stays up
+    doorWait: 120,          // frames before the exit door can be taken
+  };
+  const GATE_WAVE = { easy: 3, medium: 4, hard: 5, insane: 6 };
+  const GATE_TIMEOUT = 75 * TICK_HZ; // fallback: a soft gate opens after 75 s whatever happens
   let difficulty = "medium";
   let insaneUnlocked = false;
   let keysOn = true;
@@ -66,7 +79,7 @@
   // First-time tips (stay on this device; never sent).
   let tipsSeen = {};
   let tip = { text: "", t: 0 };
-  // Era medals, a bitmask per era: 1 cleared, 2 flawless boss, 4 no tether lost. Local only.
+  // Era medals, a bitmask per era: 1 cleared, 2 unhurt finish (the life you finish on took no damage), 4 no lives lost, 8 purge (v9). Stored in roh.save and included in a cloud backup.
   let medals = {};
   let eraLifeLost = false;
   let slowmo = 0;
@@ -372,6 +385,15 @@
   let bossCleared = false;
   let lock = null;
   let spawned = 0;
+  // GT-25 v9 state (reset in clearWorld)
+  let eraFrames = 0;
+  let eraHit = false;
+  let gates = [];
+  let gatePrevX = null;
+  let tally = null;
+  let rearDone = false;
+  let dynSpawns = 0;
+  let dynKilled = 0;
 
   const player = {};
   const progress = new ROH.PlayerProgress();
@@ -812,8 +834,61 @@
     return failed;
   }
 
+  // WEBLOAD-LAZY (Game Developer, Dec 2026): sprites load per era instead of all ~150 before the title.
+  // Era packs follow FILES order (kaelN-* opens era N; bgN belongs to era N). Mounts and shared props
+  // ride with every era because era clashes (tank in Rome, Huey over knights) can bring them anywhere.
+  // After the title shows, the other eras stream in the background; entering an era (begin, warp)
+  // waits for its pack behind the BINDING THE TETHER card if it has not arrived yet.
+  const SHARED_SPR = ["hourglass", "plus", "flag", "door", "ground", "horse", "horse3", "cart", "tank", "jeep", "huey", "wreck", "elephant", "cannon", "staffcar", "armorcar", "ifv", "gate"];
+  const SPR_ALIAS = { javelin: "infantry", pilum: "legionary", arbalist: "crossbow", voltigeur: "lineinf", sniper: "duneinf", marksman: "modinf" };
+  const ERA_SPR = (() => {
+    const packs = {};
+    let cur = 1;
+    for (const k of Object.keys(FILES)) {
+      const m = /^kael(\d)-/.exec(k);
+      if (m) cur = +m[1];
+      const b = /^bg(\d)$/.exec(k);
+      const e = b ? +b[1] : cur;
+      (packs[e] = packs[e] || []).push(k);
+    }
+    return packs;
+  })();
+  const lazy = { pending: 0, streamed: false, streaming: null, requested: {} };
+  function swordHeld(k) { return era >= 4 && mode !== "title" && SWORD_PACK.indexOf(k) >= 0; }
+  function missingFor(n) {
+    const out = [];
+    for (const k of (ERA_SPR[n] || []).concat(SHARED_SPR)) if (FILES[k] && !SPR[k] && out.indexOf(k) < 0) out.push(k);
+    return out;
+  }
+  function loadLazy(names) {
+    lazy.pending++;
+    return loadNames(names).then((f) => { lazy.pending--; return f; }, (err) => { lazy.pending--; throw err; });
+  }
+  function streamRest() {
+    if (lazy.streaming) return lazy.streaming;
+    lazy.streaming = (async () => {
+      const order = [era || 1, 1, 2, 3, 4, 5, 6, 7];
+      for (const n of order) {
+        const need = missingFor(n).filter((k) => !swordHeld(k));
+        if (need.length) await loadLazy(need);
+        await new Promise((r) => setTimeout(r, 30));
+      }
+      lazy.streamed = true;
+    })().catch((err) => console.warn("background sprites", err));
+    return lazy.streaming;
+  }
+  function wantSprite(type) {
+    const k = SPR_ALIAS[type] || type;
+    if (FILES[k] && !SPR[k] && !lazy.requested[k] && !swordHeld(k)) { lazy.requested[k] = 1; loadLazy([k]).then(() => { delete lazy.requested[k]; }); }
+  }
+  function healEra() {
+    if (lazy.pending || (time & 31) !== 0) return;
+    const need = missingFor(era).filter((k) => !swordHeld(k));
+    if (need.length) loadLazy(need);
+  }
+
   async function loadAll() {
-    const failed = await loadNames(Object.keys(FILES));
+    const failed = await loadNames(ERA_SPR[1] || []);
     SPR.crackStamp = makeCrackStamp();
     if (!SPR["kael-idle"]) {
       throw new Error(failed.length ? "missing " + failed.join(", ") : "kael-idle missing");
@@ -1102,7 +1177,7 @@
     if (s.medals && typeof s.medals === "object") {
       for (let i = 1; i <= 7; i++) {
         const m = parseInt(s.medals[i], 10) || 0;
-        if (m > 0) medals[i] = m & 7;
+        if (m > 0) medals[i] = m & 15;
       }
     }
     const d = diffCfg();
@@ -1196,6 +1271,8 @@
 
   function maybeClaimDaily() {
     if (!titleFront()) return false;
+    // v9: the update notice comes first; the daily box follows when the player taps LATER.
+    if (ROH.updates && typeof ROH.updates.isOpen === "function" && ROH.updates.isOpen()) return false;
     const day = gmtDay();
     if (dailyClaimGmt === day) {
       hideDailyToast();
@@ -1842,7 +1919,7 @@
   }
   function refreshEraSelect() {
     const cap = eraCap();
-    const hint = document.querySelector("#era-screen .hint");
+    const hint = document.getElementById("era-hint-text");
     if (hint) {
       hint.textContent = isLocalPreview()
         ? "Local preview — every era is open. The live game keeps them locked until you walk each rift door."
@@ -1855,6 +1932,8 @@
       btn.disabled = !open;
       btn.textContent = open ? ERA_LABEL[i] + (medals[i] ? "   " + medalStars(medals[i]) : "") : ERA_LABEL[i].replace(/·.*/, "·  LOCKED");
     }
+    const legend = document.getElementById("era-legend");
+    if (legend) legend.textContent = "\u2605 Cleared \u00b7 \u2605 Unhurt finish \u00b7 \u2605 No lives lost \u00b7 \u2605 Purge";
 
   }
 
@@ -1920,6 +1999,13 @@
     spawns.length = 0;
     ledges.length = 0;
     spawned = 0;
+    eraFrames = 0;
+    eraHit = false;
+    gates = [];
+    tally = null;
+    rearDone = false;
+    dynSpawns = 0;
+    dynKilled = 0;
     doorOpen = false;
     door.taken = false;
     door.x = 5080;
@@ -2015,6 +2101,7 @@
     clearWorld();
     ROH.applyEra(era, eraBag());
     plantHoleSign();
+    setupV9Era();
     if (era === 4) warmFlight();
     for (const c of cannons) {
       if (c.hp == null) c.hp = 36;
@@ -2066,11 +2153,137 @@
 
   function medalStars(m) {
     m = m || 0;
-    return (m & 1 ? "\u2605" : "\u2606") + (m & 2 ? "\u2605" : "\u2606") + (m & 4 ? "\u2605" : "\u2606");
+    return (m & 1 ? "\u2605" : "\u2606") + (m & 2 ? "\u2605" : "\u2606") + (m & 4 ? "\u2605" : "\u2606") + (m & 8 ? "\u2605" : "\u2606");
+  }
+
+  function medalCount(m) {
+    m = m || 0;
+    return (m & 1 ? 1 : 0) + (m & 2 ? 1 : 0) + (m & 4 ? 1 : 0) + (m & 8 ? 1 : 0);
+  }
+
+  // ---- GT-25 v9: kill accounting, soft gates, Hard/Insane extras, rear ambush, era tally ----
+  function counted(sp) {
+    return !ROH.isSpecial(sp.type) && !sp.waived;
+  }
+  function eraKillStats() {
+    let total = dynSpawns;
+    let killed = dynKilled;
+    for (const sp of spawns) {
+      if (!counted(sp)) continue;
+      total += 1;
+      if (sp.killed) killed += 1;
+    }
+    return { total, killed, frac: total > 0 ? Math.min(1, killed / total) : 1 };
+  }
+  function hardExtras() {
+    return difficulty === "hard" || difficulty === "insane";
+  }
+  function safeFloor(x) {
+    return !holeAt(x) && !holeAt(x - 20) && !holeAt(x + 20);
+  }
+  function setupV9Era() {
+    gates = (ROH.SOFT_GATES && ROH.SOFT_GATES[era] || []).map((x) => ({ x, state: "wait", wave: [], t: 0, lock: null }));
+    gatePrevX = null;
+    if (!hardExtras() || !ROH.foesAt) return;
+    const every = difficulty === "insane" ? 1 : 2;
+    const base = spawns.filter((sp) => !ROH.isSpecial(sp.type) && sp.type !== "knight" && sp.type !== "hunter");
+    let n = 0;
+    base.forEach((sp, k) => {
+      if (k % every !== 0) return;
+      const f = ROH.foesAt(era, sp.x + 56);
+      const x = sp.x + 56;
+      if (!safeFloor(x)) return;
+      const ranged = sp.type === f.ranged || k % (every * 2) === 0;
+      spawns.push({ x, type: ranged ? f.melee : f.ranged, i: 1000 + n, done: false, extra: true });
+      n += 1;
+    });
+  }
+  function dynEnemy(type, x, tag) {
+    const e = makeEnemy(type, x);
+    e.dyn = tag || true;
+    enemies.push(e);
+    // gate waves must die anyway, so only optional foes (spawn list, Hard extras, rear ambush) feed the kill fraction
+    if (e.dyn !== "gate") dynSpawns += 1;
+    return e;
+  }
+  function openGate(g, why) {
+    g.state = "open";
+    if (lock && lock === g.lock) lock = null;
+    announce(why === "timeout" ? "THE LINE WAVERS" : "THE LINE IS BROKEN", 90);
+    sfx("checkpoint");
+  }
+  function updateGates() {
+    if (mode !== "play" || player.deadT > 0) return;
+    const prevX = gatePrevX;
+    gatePrevX = player.x;
+    for (const g of gates) {
+      if (g.state === "wait") {
+        if (bossCleared || player.x < g.x - 40) continue;
+        // Arms only when Kael walks across the trigger this frame; a teleport or a scene that starts past it skips it.
+        const walkedIn = prevX != null && prevX < g.x - 40 && player.x - prevX <= 64;
+        if (!walkedIn || lock) { g.state = "skipped"; continue; }
+        g.state = "active";
+        g.t = 0;
+        g.lock = { left: Math.floor(g.x - 200), right: Math.floor(g.x + 260), soft: true };
+        lock = g.lock;
+        const size = GATE_WAVE[difficulty] || 4;
+        for (let k = 0; k < size; k++) {
+          const behind = k % 2 === 1;
+          const x = behind ? g.lock.left + 28 + k * 6 : g.lock.right - 28 - k * 10;
+          const f = ROH.foesAt(era, x);
+          const e = dynEnemy(k % 3 === 2 ? f.ranged : (behind && hardExtras() ? f.ranged : f.melee), x, "gate");
+          e.facing = behind ? 1 : -1;
+          g.wave.push(e);
+        }
+        announce("HOLD THE LINE", 110);
+        brassSting();
+        continue;
+      }
+      if (g.state !== "active") continue;
+      g.t += 1;
+      if (lock !== g.lock) { g.state = "open"; continue; } // a boss or mini-boss took the lock over
+      // No softlocks: an enemy that left the arena, fell, or was removed stops counting.
+      g.wave = g.wave.filter((e) => e.hp > 0 && e.deadT === 0 && enemies.indexOf(e) >= 0 &&
+        e.x > g.lock.left - 40 && e.x < g.lock.right + 40 && e.y < GROUND + 60);
+      if (!g.wave.length) openGate(g, "clear");
+      else if (g.t >= GATE_TIMEOUT) openGate(g, "timeout");
+    }
+  }
+  function updateRearAmbush() {
+    if (rearDone || !hardExtras() || mode !== "play" || player.deadT > 0) return;
+    if (player.x < 2900 || lock || bossCleared) return;
+    let x = Math.floor(camX - 24);
+    for (let k = 0; k < 6 && !safeFloor(x); k++) x -= 30;
+    if (!safeFloor(x) || x < 60) return;
+    rearDone = true;
+    const f = ROH.foesAt(era, x);
+    const n = difficulty === "insane" ? 3 : 2;
+    for (let k = 0; k < n; k++) {
+      const e = dynEnemy(k === 1 ? f.melee : f.ranged, x - k * 26, "rear");
+      e.facing = 1;
+    }
+    announce("FLANKED!", 80);
+  }
+  function buildTally(e) {
+    const ks = eraKillStats();
+    const secs = eraFrames / TICK_HZ;
+    const speed = clamp((TALLY.slowS - secs) / (TALLY.slowS - TALLY.fastS), 0, 1);
+    const clear = Math.round(TALLY.clear * ks.frac);
+    const timeB = Math.round(TALLY.time * speed * ks.frac);
+    const noHit = eraHit ? 0 : Math.round(TALLY.noHit * ks.frac);
+    const mult = TALLY.mult[difficulty] || 1;
+    const total = Math.round((clear + timeB + noHit) * mult);
+    const purge = ks.total > 0 && ks.killed >= ks.total;
+    tally = { t: 0, hit: eraHit, killed: ks.killed, of: ks.total, frac: ks.frac, secs, clear, timeB, noHit, mult, total, purge };
+    addScore(total, null, e.x, e.y - e.h - 60);
+    return tally;
+  }
+  function tallyBlocksDoor() {
+    return !!(tally && tally.t < TALLY.doorWait);
   }
 
   function awardMedals(e) {
-    const m = 1 | (!lifeDamaged ? 2 : 0) | (!eraLifeLost ? 4 : 0);
+    const m = 1 | (!lifeDamaged ? 2 : 0) | (!eraLifeLost ? 4 : 0) | (tally && tally.purge ? 8 : 0);
     const before = medals[era] || 0;
     const after = before | m;
     if (after === before) return;
@@ -2504,6 +2717,7 @@
   }
 
   function makeEnemy(type, x) {
+    wantSprite(type);
     const e = {
       type, x, y: floorY(x), vx: 0, vy: 0, facing: -1,
       hp: 1, maxHp: 1, w: 20, h: 38, dw: 48, dh: 52,
@@ -2536,12 +2750,23 @@
       if (s.type === "elephant" && elephantCleared) { s.done = true; continue; }
       if ((s.type === "boss" || s.type === "centurion") && bossCleared) { s.done = true; continue; }
       const e = makeEnemy(s.type, s.x);
+      e.src = s;
       enemies.push(e);
       s.done = true;
       if (special) {
+        const boss = ROH.isBoss(s.type);
         for (let i = enemies.length - 1; i >= 0; i--) {
-          if (enemies[i] !== e) enemies.splice(i, 1);
+          if (enemies[i] === e) continue;
+          const gone = enemies[i];
+          // v9: foes cleared away for a mini-boss arena do not count against Purge (they still do at the boss)
+          // (only foes ahead of Kael: ones being outrun behind him still count as missed)
+          if (!boss && gone.hp > 0 && gone.deadT === 0 && gone.x >= player.x - 60) {
+            if (gone.src) gone.src.waived = true;
+            if (gone.dyn && gone.dyn !== "gate") dynSpawns = Math.max(0, dynSpawns - 1);
+          }
+          enemies.splice(i, 1);
         }
+        for (const g of gates) if (g.state === "active") g.state = "open";
         shots.length = 0;
       }
       if (s.type === "boss") {
@@ -3120,6 +3345,7 @@
   }
 
   function markDamaged() {
+    eraHit = true;
     lifeDamaged = true;
   }
 
@@ -4789,11 +5015,12 @@
         if (ROH.musicStart && actx) ROH.musicStart(actx, master, n);
       }
     };
-    const need = n <= 3 ? missingSword() : [];
+    const need = missingFor(n);
+    if (n <= 3) for (const k of missingSword()) if (need.indexOf(k) < 0) need.push(k);
     if (need.length) {
       mode = "bind";
       showBind(ERA_LABEL[n] || "");
-      loadNames(need).then(() => {
+      loadLazy(need).then(() => {
         hideBind();
         land();
       }).catch((err) => {
@@ -4835,7 +5062,7 @@
   }
 
   function startWarp(toEra) {
-    addScore(1500);
+    addScore(TALLY.warp);
     warpTo = toEra || 2;
     if (warpTo === 5 && window.ROHCliffs && !skipCliffs) {
       gotoFlight({ keepLives: true });
@@ -4865,6 +5092,7 @@
   }
 
   function handleBack() {
+    if (ROH.updates && typeof ROH.updates.dismissSuggest === "function" && ROH.updates.dismissSuggest()) return true; // v9: Back = LATER on the update modal
     if (window.ROHWings && window.ROHWings.back()) return true;
     if (coach.on) { coachEnd(true); return true; }
     if (nameGateOpen()) { hideNameGate(); return true; }
@@ -4903,32 +5131,21 @@
     show(screens.diff);
   });
   document.getElementById("btn-how").addEventListener("click", () => show(screens.how));
-  const HOW_GATES = [
-    { need: 5, test: /Era V opens|Those are the same lives|Clear the coast/ },
-    { need: 6, test: /Era VI |Light is the M16|Call the Huey|Troops fire up|jump clear before it burns|^\s*Duck the red aim line\.\s*$/ },
-    { need: 7, test: /Era VII is today/ },
-  ];
-  function refreshHow(capOverride) {
-    const cap = capOverride || eraCap();
-    const hint = document.querySelector("#how-screen .hint");
-    if (hint) {
-      if (hint.dataset.full == null) hint.dataset.full = hint.textContent;
-      const parts = hint.dataset.full.match(/[^.]+\.(\s+|$)/g) || [hint.dataset.full];
-      hint.textContent = parts.filter((s) => !HOW_GATES.some((gt) => cap < gt.need && gt.test.test(s))).join("").trim();
-    }
-    const mountDd = document.querySelector("#how-screen [data-how='mount'] dd");
-    if (mountDd) {
-      if (mountDd.dataset.full == null) mountDd.dataset.full = mountDd.textContent;
-      const parts = mountDd.dataset.full.match(/[^.]+\.(\s+|$)|[^.]+$/g) || [mountDd.dataset.full];
-      mountDd.textContent = parts.filter((s) => {
-        if (cap < 5 && /Era V |SAS jeep|Vickers/.test(s)) return false;
-        if (cap < 6 && /Era VI |Huey|minigun|rockets|troops fire|Bail out|gold tear|Jurassic/.test(s)) return false;
-        return true;
-      }).join("").trim();
-    }
-    const flight = document.querySelector("#how-screen [data-how='flight']");
-    if (flight) flight.hidden = cap < 5;
+  function howDevice() {
+    const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+    if (pads.length) return "pad";
+    if (isTouchHud() || isTouchDevice()) return "touch";
+    return "keys";
   }
+  function refreshHow() {
+    const dev = howDevice();
+    const root = document.getElementById("how-screen");
+    if (root) root.dataset.how = dev;
+    const lab = document.getElementById("how-device-label");
+    if (lab) lab.textContent = dev === "touch" ? "Touch" : dev === "pad" ? "Gamepad" : "Keyboard";
+  }
+  window.addEventListener("gamepadconnected", () => { if (screens.how && screens.how.classList.contains("active")) refreshHow(); });
+  window.addEventListener("gamepaddisconnected", () => { if (screens.how && screens.how.classList.contains("active")) refreshHow(); });
   const howBtn = document.getElementById("btn-how");
   if (howBtn) howBtn.addEventListener("click", () => refreshHow());
   document.getElementById("btn-how-close").addEventListener("click", () => { hide(screens.how); maybeClaimDaily(); });
@@ -5145,9 +5362,14 @@
   document.getElementById("btn-win-title").addEventListener("click", toTitle);
 
   function skipIntroIfOn() { if (mode === "intro") skipIntro(); }
+  function skipTallyIfOn(e) { if (skipTally() && e) { e.preventDefault(); e.stopPropagation(); } }
   canvas.addEventListener("pointerdown", skipIntroIfOn);
+  canvas.addEventListener("pointerdown", skipTallyIfOn);
   const stageEl = document.getElementById("stage");
-  if (stageEl) stageEl.addEventListener("pointerdown", skipIntroIfOn);
+  if (stageEl) {
+    stageEl.addEventListener("pointerdown", skipIntroIfOn);
+    stageEl.addEventListener("pointerdown", skipTallyIfOn);
+  }
 
   function updatePlayer() {
     if (player.deadT > 0) {
@@ -5656,6 +5878,8 @@
     chargeFromKill(e);
     runKills += 1;
     stats.kills += 1;
+    if (e.src) e.src.killed = true;
+    if (e.dyn && e.dyn !== "gate") dynKilled += 1;
     dropCreditsFrom(e);
     missionEv("kill");
     if (player.kind === "mega") missionEv("mega");
@@ -5680,6 +5904,7 @@
       bossCleared = true;
       slowmo = 650;
       haptic([30, 40, 60]);
+      buildTally(e);
       awardMedals(e);
       lock = null;
       doorOpen = true;
@@ -7325,6 +7550,54 @@
     if (player.phase === "active") return over ? -2.2 + t * 2.9 : player.combo === 2 ? 1.2 - t * 2.4 : -1.7 + t * 2.3;
     return 0.45;
   }
+  // v9 GT-25 sword grip: the front (weapon) hand on each Kael sheet, as a fraction of the cooked sprite
+  // (u from the left, v from the top, facing right), plus the painted weapon's angle in degrees for the
+  // sword eras (the legendary blade lies over the painted one at rest). Eras IV-VII sheets hold a gun;
+  // the blade rides the forward hand there. Measured from bakeDump() frames (tools/grip-shots.mjs).
+  const KAEL_HAND = {
+    "kael-idle": [0.88, 0.45, -90], "kael-run": [0.91, 0.47, -85], "kael-attack": [0.68, 0.39, -22], "kael-heavy": [0.70, 0.38, -9], "kael-jump": [0.86, 0.42, -90],
+    "kael2-idle": [0.50, 0.60, 23], "kael2-run": [0.70, 0.46, -30], "kael2-attack": [0.65, 0.43, -21], "kael2-heavy": [0.83, 0.32, -150], "kael2-jump": [0.79, 0.19, -115],
+    "kael3-idle": [0.25, 0.60, 45], "kael3-run": [0.35, 0.62, 42], "kael3-attack": [0.65, 0.43, 0], "kael3-heavy": [0.86, 0.28, -155], "kael3-jump": [0.37, 0.47, -10],
+    "kael4-idle": [0.62, 0.46], "kael4-run": [0.69, 0.42], "kael4-jump": [0.63, 0.40],
+    "kael5-idle": [0.52, 0.45], "kael5-run": [0.67, 0.45], "kael5-jump": [0.62, 0.36],
+    "kael6-idle": [0.62, 0.46], "kael6-run": [0.55, 0.46], "kael6-jump": [0.66, 0.55],
+    "kael7-idle": [0.62, 0.47], "kael7-run": [0.72, 0.47], "kael7-jump": [0.63, 0.47],
+  };
+  let kaelDrawn = null;
+  function sprName(spr) {
+    for (const k in KAEL_HAND) if (SPR[k] === spr) return k;
+    return "";
+  }
+  // Where the weapon hand is on screen this frame, following the same lunge, bob, squash, lean and pivot as blitKael.
+  function bladeHand() {
+    const f = player.facing || 1;
+    const K = kaelDrawn || { x: player.x + footLunge(), y: player.y, dh: footDrawH(), bob: 0, spr: kaelSprite() };
+    const pose = kaelPose();
+    const spr = K.spr;
+    const hand = spr ? KAEL_HAND[sprName(spr)] : null;
+    const h = K.dh;
+    let lx = 6;
+    let ly = -(isDucking() ? 18 : 30) * kaelVisScale();
+    if (spr && hand) {
+      const w = (spr.w / spr.h) * h;
+      const ax = spr.anchor != null ? spr.anchor : 0.5;
+      lx = (hand[0] - ax) * w;
+      ly = hand[1] * h - h * (pose.yOff || 1);
+    }
+    const pv = (pose.pivot || 0) * h * (pose.yOff || 1);
+    const rot = pose.rot || 0;
+    const c = Math.cos(rot), sn = Math.sin(rot);
+    const py = ly + pv;
+    const rx = lx * c - py * sn;
+    const ry = lx * sn + py * c - pv;
+    const kick = gunDrawKick();
+    return {
+      x: Math.round(K.x - camX) + f * pose.sx * (rx + kick),
+      y: Math.round(K.y + (K.bob || 0)) + pose.sy * ry,
+      rot,
+      rest: hand && hand[2] != null ? hand[2] * Math.PI / 180 : null,
+    };
+  }
   function drawHeldBlade() {
     const G = ROH.GunArt;
     if (!G || !G.BLADE_SPECS || player.deadT > 0 || player.rolling || isMounted() || isMounting() || !meleeNow()) return;
@@ -7333,12 +7606,12 @@
     const always = bladeStance() || legend;
     if (!always && !(player.attacking && player.phase === "active")) return;
     const f = player.facing || 1;
-    const hx = player.x + footLunge() - camX + f * 6;
-    const hy = player.y - (isDucking() ? 18 : 30) * kaelVisScale();
-    let a = bladeAngle();
+    const hand = bladeHand();
+    // rest: lie along the painted sword/spear in eras I-III; swings: the arc, turned with Kael's lean
+    let a = (!player.attacking && hand.rest != null && !bladeStance() ? hand.rest : bladeAngle()) + hand.rot;
     if (bladeDrawT > 0) a = -1.05 + (bladeDrawT / 20) * 2.2;
     ctx.save();
-    ctx.translate(Math.round(hx), Math.round(hy));
+    ctx.translate(hand.x, hand.y);
     ctx.scale(f, 1);
     ctx.rotate(a);
     if (!always) ctx.globalAlpha = 0.55;
@@ -8009,7 +8282,7 @@
     const fill = document.getElementById("profile-xp-fill");
     if (fill) fill.style.width = Math.round((maxed ? 1 : progress.currentXP / Math.max(1, progress.xpToNextLevel)) * 100) + "%";
     let stars = 0;
-    for (let i = 1; i <= 7; i++) { const m = medals[i] || 0; stars += (m & 1 ? 1 : 0) + (m & 2 ? 1 : 0) + (m & 4 ? 1 : 0); }
+    for (let i = 1; i <= 7; i++) stars += medalCount(medals[i]);
     const dl = (id, rows) => {
       const n = document.getElementById(id);
       if (!n) return;
@@ -8033,7 +8306,7 @@
       ["CONTINUES", stats.continues],
       ["CREDITS", "+" + stats.earned + " earned · " + stats.spent + " spent"],
       ["PLAY TIME", fmtTime(stats.playMs)],
-      ["MEDALS", stars + " / 21 stars"],
+      ["MEDALS", stars + " / 28 stars"],
     ]);
     const B = ROH.BOARDS;
     if (B) {
@@ -8362,7 +8635,7 @@
         tryRespawnVehicle(f.x + 36);
       }
     }
-    if (doorOpen && !door.taken && player.x > door.x - 16) {
+    if (doorOpen && !door.taken && !tallyBlocksDoor() && player.x > door.x - 16) {
       door.taken = true;
       stats.eras += 1;
       missionEv("era");
@@ -8610,6 +8883,13 @@
       if (warpT >= 120) {
         const lives = player.lives;
         const next = warpTo || 2;
+        const wait = next === 5 && window.ROHCliffs && !skipCliffs ? [] : missingFor(next).filter((k) => !(next >= 4 && SWORD_PACK.indexOf(k) >= 0));
+        if (wait.length) {
+          if (!lazy.pending) loadLazy(wait);
+          warpT = 120;
+          if (banner.t < 2) banner.t = 2;
+          return;
+        }
         if (next === 5 && window.ROHCliffs && !skipCliffs) {
           gotoFlight({ keepLives: true });
           return;
@@ -8626,10 +8906,15 @@
     }
     if (mode === "continue") { tickContinue(); return; }
     if (mode !== "play") return;
+    healEra();
     if (ROH.musicBoss && (time & 15) === 0) ROH.musicBoss(enemies.some((e) => ROH.isBoss(e.type) && e.hp > 0));
     stats.playMs += TICK_MS;
+    if (!bossCleared) eraFrames += 1;
+    if (tally) tally.t += 1;
     if (hitstop > 0) { hitstop--; updateFx(); return; }
     trySpawns();
+    updateGates();
+    updateRearAmbush();
     tickRental();
     updateMount();
     updatePlayer();
@@ -9209,6 +9494,7 @@
     const kind = horse && horse.kind ? horse.kind : era;
     let ox = player.x - camX + dir * (riding ? 14 : 8) + (seat ? seat.saddle : 0);
     let oy = player.y - (riding ? seat.lift + 6 : 22);
+    if (!riding) { ox += footLunge(); oy = player.y - 22 * kaelVisScale(); } // v9: follow the drawn Kael
     if (riding && kind >= 7) { ox += dir * visPx(26); oy = player.y - visPx(22); }
     else if (riding && kind === 6) { ox += dir * visPx(10); oy = player.y - visPx(10); }
     else if (riding && kind === 5) { ox += dir * visPx(16); oy = player.y - visPx(18); }
@@ -10711,6 +10997,65 @@
       ctx.fillText(banner.text, VW / 2, levelUp ? 63 : 63);
       ctx.restore();
     }
+    if (tally && tally.t < TALLY.show) drawTally();
+  }
+
+  // v9 era tally: a small panel, rows count in, then it fades. Packed to the rows (no empty slot).
+  // On a tall / portrait window the 16:9 stage is letterboxed, so the panel sits under the HUD instead of over Kael and the door.
+  let lastTallyBox = null;
+  function tallyIsTallView() { return typeof innerHeight === "number" && innerHeight > innerWidth; }
+  function skipTally() {
+    if (!tally || tally.t >= TALLY.show) return false;
+    tally.t = Math.max(TALLY.show, TALLY.doorWait);
+    return true;
+  }
+  function tallyLayout(T) {
+    if (!T) return null;
+    const rows = 3 + (T.mult !== 1 ? 1 : 0);
+    const h = 22 + rows * 13 + 18;
+    const tall = tallyIsTallView();
+    return { x: Math.round(VW / 2 - 236 / 2), y: tall ? 40 : 76, w: 236, h, tall };
+  }
+  function drawTally() {
+    const T = tally;
+    const a = T.t < 12 ? T.t / 12 : T.t > TALLY.show - 30 ? (TALLY.show - T.t) / 30 : 1;
+    const mm = Math.floor(T.secs / 60);
+    const ss = String(Math.floor(T.secs % 60)).padStart(2, "0");
+    const rows = [
+      ["CLEARED  " + T.killed + " / " + T.of, "+" + T.clear],
+      ["TIME  " + mm + ":" + ss, "+" + T.timeB],
+      [T.hit ? "HIT TAKEN" : "NO HITS", "+" + T.noHit],
+    ];
+    if (T.mult !== 1) rows.push([String(difficulty).toUpperCase(), "\u00d7" + T.mult]);
+    const box = tallyLayout(T);
+    const { x, y, w, h } = box;
+    lastTallyBox = box;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, a);
+    ctx.fillStyle = "rgba(12, 8, 4, 0.78)";
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgba(230, 195, 92, 0.8)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    ctx.textAlign = "center";
+    hudFont(11);
+    hudText("ERA TALLY", VW / 2, y + 15, "#ffe27a");
+    hudFont(10);
+    const shownRows = Math.min(rows.length, Math.floor(T.t / 14));
+    for (let i = 0; i < shownRows; i++) {
+      const ry = y + 31 + i * 14;
+      ctx.textAlign = "left";
+      hudText(rows[i][0], x + 12, ry, "#f3e2a0");
+      ctx.textAlign = "right";
+      hudText(rows[i][1], x + w - 12, ry, "#ffe27a");
+    }
+    if (T.t >= rows.length * 14 + 8) {
+      ctx.textAlign = "left";
+      hudText(T.purge ? "PURGE \u2605" : "TOTAL", x + 12, y + h - 10, T.purge ? "#ffe27a" : "#f3e2a0");
+      ctx.textAlign = "right";
+      hudText("+" + T.total, x + w - 12, y + h - 10, "#ffe27a");
+    }
+    ctx.restore();
   }
 
   function draw() {
@@ -11030,6 +11375,7 @@
       }
       if (mounted) blitRider(kaelSprite(), player.x, player.y, player.facing);
       else blitKael(kaelSprite(), player.x + lunge, player.y, player.facing, dh, bob);
+      kaelDrawn = mounted ? null : { x: player.x + lunge, y: player.y, dh, bob, spr: kaelSprite() };
       if (player.anim !== "death") {
         if (mounted) {
           const seat = riderSeat();
@@ -11722,16 +12068,27 @@
     claimDaily: () => maybeClaimDaily(),
     bakeDump: (names) => bakeDump(names),
     bakedCount: () => Object.keys(SPR).filter((k) => !!bakedInfo(k)).length,
-    howFor: (cap) => {
-      refreshHow(cap);
+    howFor: () => {
+      refreshHow();
       const h = document.querySelector("#how-screen");
       if (!h) return "";
       const c = h.cloneNode(true);
-      c.querySelectorAll("[hidden]").forEach((n) => n.remove());
-      return c.textContent.replace(/\s+/g, " ");
+      const dev = h.dataset.how || "keys";
+      c.querySelectorAll(".how-controls").forEach((n) => { if (n.getAttribute("data-how") !== dev) n.remove(); });
+      return c.textContent.replace(/\s+/g, " ").trim();
     },
     tip: () => ({ text: tip.text, t: tip.t, seen: Object.keys(tipsSeen) }),
     medals: () => Object.assign({}, medals),
+    v9: () => ({ eraFrames, eraHit, kills: eraKillStats(), gates: gates.map((g) => ({ x: g.x, state: g.state, wave: g.wave.length, t: g.t })), tally: tally && Object.assign({}, tally), tallyBox: (tally && tally.t < TALLY.show ? tallyLayout(tally) : lastTallyBox), rearDone, dynSpawns, dynKilled, spawnCount: spawns.length, lock, camX }),
+    showTally: (opts) => { tally = Object.assign({ t: 110, hit: false, killed: 10, of: 10, frac: 1, secs: 190, clear: 800, timeB: 400, noHit: 400, mult: 1, total: 1600, purge: true }, opts || {}); },
+    skipTally,
+    setMedalsRaw: (m) => { medals = Object.assign({}, m); },
+    loadSaveRaw: (obj) => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(obj)); } catch (err) { /* ignore */ } },
+    setEraFrames: (n) => { eraFrames = n | 0; },
+    bladeHand: () => { const h = bladeHand(); const K = kaelDrawn; return { x: h.x, y: h.y, rot: h.rot, rest: h.rest, kx: K ? K.x - camX : null, ky: K ? K.y : null, dh: K ? K.dh : null, spr: K ? sprName(K.spr) : "" }; },
+    killAll: () => { let n = 0; for (const e of enemies.slice()) { if (e.hp > 0 && e.deadT === 0 && !ROH.isSpecial(e.type)) { killEnemy(e); n++; } } return n; },
+    killWave: () => { let n = 0; for (const g of gates) for (const e of g.wave.slice()) { if (e.hp > 0 && e.deadT === 0) { killEnemy(e); n++; } } return n; },
+    gateT: (n) => { for (const g of gates) if (g.state === "active") g.t = n | 0; },
     slowmo: () => slowmo,
     boardName: (n) => cleanBoardName(n),
     plausible: (s, ms) => { const a = score; const b = runStartedAt; score = s; runStartedAt = Date.now() - ms; const ok = plausibleScore(); score = a; runStartedAt = b; return ok; },
@@ -11910,6 +12267,9 @@
     feel: () => ({ hitstop, kind: player.kind, combo: player.combo, vx: +player.vx.toFixed(2), x: +player.x.toFixed(1), invuln: player.invuln, slowmo, swingId: player.swingId }),
     foes: () => enemies.filter((e) => e.hp > 0 && e.deadT === 0).map((e) => ({ type: e.type, x: +e.x.toFixed(1), hp: e.hp, hurtT: e.hurtT, hurtMax: e.hurtMax || 0, vx: +(e.vx || 0).toFixed(2), state: e.state })),
     spawnFoe: (type, dx) => { const e = makeEnemy(type, player.x + (dx == null ? 30 : dx)); enemies.push(e); return enemies.length; },
+    lazySprites: () => ({ loaded: Object.keys(FILES).filter((k) => SPR[k]).length, total: Object.keys(FILES).length, pending: lazy.pending, streamed: lazy.streamed, missingEra: (n) => missingFor(n) }),
+    streamWait: () => streamRest().then(() => true),
+    warpTo: (n) => startWarp(n),
     muzzles: () => gunMuzzles().map((m) => ({ x: +m.x.toFixed(1), y: +m.y.toFixed(1) })),
   };
 
@@ -11931,9 +12291,13 @@
         getPlayerId: () => ensurePlayerId(),
         grant: (n) => { addCredits(n); bumpWallet(); persistSave({ flush: true }); if (shopOpen()) renderShop(); sfx("life"); },
       });
-      if (ROH.updates) ROH.updates.check();
+      // v9: the daily box waits for the update check (native only; the web resolves at once, offline
+      // fails open within the 4 s timeout) and for LATER if an update was offered.
+      setTimeout(streamRest, 400);
+      const updCheck = ROH.updates ? ROH.updates.check() : null;
+      if (ROH.updates && typeof ROH.updates.onLater === "function") ROH.updates.onLater(() => maybeClaimDaily());
       hide(screens.load);
-      maybeClaimDaily();
+      Promise.resolve(updCheck).catch(() => null).then(() => maybeClaimDaily());
       bindTouch();
       layoutStage();
       refreshHapticsButton();

@@ -145,6 +145,7 @@
       <div class="card">
         <h2>ERA SELECT</h2>
         <p class="hint">Beaten eras stay bound. Locked eras wait on the rift door.</p>
+        <p class="hint"><span id="era-hint-text">Beaten eras stay bound. Locked eras wait on the rift door.</span> <span id="era-legend" class="era-legend">★ Cleared · ★ Unhurt finish · ★ No lives lost · ★ Purge</span></p>
         <div class="btn-col era-list">
           <button type="button" id="era-btn-1" class="gold-btn" data-era="1">ERA I  ·  ALEXANDER</button>
           <button type="button" id="era-btn-2" class="gold-btn" data-era="2">ERA II  ·  ROME</button>
@@ -158,36 +159,43 @@
       </div>
     </div>
 
-    <div id="how-screen" class="screen">
-      <div class="card">
+    <div id="how-screen" class="screen" data-how="keys">
+      <div class="card how-card">
         <h2>HOW TO PLAY</h2>
-        <dl>
-          <div><dt>MOVE</dt><dd>A / D or Arrow Keys</dd></div>
-          <div><dt>JUMP</dt><dd>W, Up, D-pad ▲, or JUMP — hold for full height, tap for a short hop; i-frames versus a gold aim line (thrown spears and low bolts)</dd></div>
-          <div><dt>ROLL</dt><dd>S, Down, or D-pad ▼ — i-frames versus a red aim line in Alexander, Rome, and Knights</dd></div>
-          <div><dt>DUCK</dt><dd>S, Down, or D-pad ▼ from Napoleon on — i-frames versus a red aim line, and fire low at infantry and cannons</dd></div>
-          <div><dt>LIGHT</dt><dd>J or Z — jab, cut, then an overhead swoop. Queue the next tap during the swing. Roll, duck, jump, or guard can cancel Light recovery. From Napoleon on, light fires and the shot crosses the screen</dd></div>
-          <div><dt>HEAVY</dt><dd>K or X — spear, bash, or cleave. Napoleon: blunderbuss. World War II: bazooka. Vietnam: LAW. Today: shotgun</dd></div>
-          <div><dt>MEGA</dt><dd>Light, Light, then Heavy — tap Heavy during the second swing; a 150ms buffer keeps the queue clean. A cannon shot or a rocket in the gun eras</dd></div>
-          <div><dt>COVER</dt><dd>Stand behind crates, sandbags, or wrecks. Enemy shots stop on the block</dd></div>
-          <div><dt>GUARD</dt><dd>L or C, gamepad B, or G on touch — hold to block; tap early to parry for a white-gold flash</dd></div>
-          <div data-how="mount"><dt>MOUNT</dt><dd>Space or MOUNT — fill the steed bar with kills, then swap into the vehicle. The hull is its own HP. When it hits zero the mount wrecks and Kael drops back on foot. Era V starts you in the SAS jeep; light or heavy fires the twin Vickers. Era VI calls a Huey: light is the door minigun raking the trail, heavy is rockets, and troops fire machine guns and rockets up at the ship. Bail out before it hits the trees. A gold tear in the desert drops you into the Jurassic</dd></div>
-          <div data-how="flight"><dt>FLIGHT</dt><dd>Era V opens in a Spitfire over the white cliffs. BINDING THE TETHER unloads the sword eras and loads WASD flight, guns, and bombs</dd></div>
-          <div><dt>MUTE</dt><dd>M, the speaker on the title, pause SOUND, or on-screen ♪. The pause menu has separate MUSIC and SFX volume</dd></div>
-          <div><dt>MISSIONS</dt><dd>Three daily missions (one easy, one medium, one hard) pay credits, plus a bonus for all three. Collect the daily reward on days in a row for a streak bonus, up to +60. See them on the daily reward and in PROFILE</dd></div>
-          <div><dt>CLOUD</dt><dd>PROFILE &gt; CLOUD SAVE backs up your eras, credits and unlocks with a code. Type the code on a new phone to restore them</dd></div>
-          <div><dt>PAUSE</dt><dd>Esc or II</dd></div>
-          <div><dt>KEYS</dt><dd>On PC, the list sits on screen. H or HIDE KEYS turns it off</dd></div>
-          <div><dt>DIFF</dt><dd>After Start: Easy, Medium, or Hard. Beat Hard to unlock ??????</dd></div>
-          <div><dt>CREDITS</dt><dd>Foes sometimes drop a gold coin, bosses burst into a purse of 10 to 50, and a daily 100-credit tether waits on the title at midnight GMT (tap COLLECT). Coins fly to Kael when he's close. The Play SHARE button at the bottom sends the Google Play listing; the mini icons open Ripple of History on TikTok, Facebook, YouTube, and X</dd></div>
-          <div><dt>CONTINUE</dt><dd>Lose the last tether and a 10-second CONTINUE? count starts. Pay credits to get back up where you fell with full health and your score: 50 the first time in a run, then 100, 150… Pause or leave the app and the count holds. GIVE UP goes to the score screen</dd></div>
-          <div><dt>SHOP</dt><dd>Top right of the title, or from pause and the continue screen. Weapons: a bow, pistol, musket, AK-47 or flamethrower takes over HEAVY on foot until its ammo runs out (hold for the AK-47 and flamethrower). Mounts: ride a steed or a machine from another era for 45 seconds, bought from pause during a run (not in the 1940 sky). In the Android app you can also buy credit packs</dd></div>
-          <div><dt>PROFILE</dt><dd>Top left of the title: your level, lifetime stats, loadout, and a saved name that fills in the leaderboard for you</dd></div>
-          <div><dt>LEVEL</dt><dd>Kills grant XP. Kael levels to 100. Health and attack rise slowly. Harder difficulties pay more XP; Easy farming of early eras falls off</dd></div>
-          <div><dt>PAD</dt><dd>Stick / D-pad · A jump · X light · Y special · B block · Down roll or duck</dd></div>
-          <div><dt>SCORE</dt><dd>Kills, combos, and flawless bosses. A continue keeps your score, but runs that used a continue, a bought weapon or a bought mount carry a + mark. The board has weekly, monthly and all-time tabs per difficulty; PURE shows only runs with no help. Clear all seven eras that way for the NO HELP NEEDED achievement. Era Select stars: era cleared, flawless boss, no tether lost.</dd></div>
+        <p class="hint how-device" id="how-device-label">Keyboard</p>
+        <dl class="how-controls" data-how="keys">
+          <div><dt>MOVE</dt><dd>A / D or the arrow keys</dd></div>
+          <div><dt>JUMP</dt><dd>W or Up — hold for height, tap for a short hop</dd></div>
+          <div><dt>LIGHT</dt><dd>J or Z</dd></div>
+          <div><dt>SPECIAL</dt><dd>K or X — Light, Light, then Special for a mega</dd></div>
+          <div><dt>BLOCK</dt><dd>L or C — hold to block, tap to parry</dd></div>
+          <div><dt>ROLL / DUCK</dt><dd>S or Down — roll in early eras, duck from Napoleon on</dd></div>
+          <div><dt>PAUSE</dt><dd>Esc</dd></div>
+          <div><dt>MOUNT</dt><dd>Space when the steed bar is full; Space again to dismount</dd></div>
+          <div><dt>FLIGHT</dt><dd>Spitfire: WASD or arrows fly, J or Space fires, X drops a bomb</dd></div>
         </dl>
-        <p class="hint">Era V opens in 1940, the Battle of Britain, in a Spitfire over the white cliffs: arrows or WASD fly, Space or J fires, X drops a bomb. Those are the same lives as the rest of the war. Clear the coast, then the SAS desert in 1942. Era VI is 1969 Vietnam: jump punji pits, flashing mines explode on contact, and NVA and VC drop from the trees with AK-47s. Duck the red aim line. Light is the M16; heavy is a LAW. Call the Huey and hose the jungle from above — minigun on light, rockets on heavy. Troops fire up at the ship; jump clear before it burns. Era VII is today. A gold aim line is a bolt you jump. A red aim line is a shot you roll or duck. Troops wind up for half a second before they fire. From Napoleon on, hold Down to duck and fire low — standing shots sit above kneeling troops and cannon. Each era locks its own weapon. Early eras stay with steel. From Napoleon on, light is a firearm and the bullet crosses the screen; heavy is a blunderbuss, a bazooka, a LAW, or a shotgun. Crates, sandbags, and wrecks stop enemy shots. Pits kill; jump the layered stones, and don’t linger on cracking planks. Fill the steed bar with kills, then call the mount; its hull is separate from Kael. Beat a boss without taking a hit on that life for a bonus tether. Kills grant XP; Kael’s level, health, and attack persist with lives and cleared eras.</p>
+        <dl class="how-controls" data-how="touch">
+          <div><dt>MOVE</dt><dd>The stick or D-pad</dd></div>
+          <div><dt>JUMP</dt><dd>J, or up on the D-pad</dd></div>
+          <div><dt>LIGHT</dt><dd>L</dd></div>
+          <div><dt>SPECIAL</dt><dd>H — Light, Light, then Special for a mega</dd></div>
+          <div><dt>BLOCK</dt><dd>G — hold to block, tap to parry</dd></div>
+          <div><dt>ROLL / DUCK</dt><dd>Down — roll early on, duck from Napoleon</dd></div>
+          <div><dt>PAUSE</dt><dd>II</dd></div>
+          <div><dt>MOUNT</dt><dd>STEED when the bar is full; again to dismount</dd></div>
+          <div><dt>FLIGHT</dt><dd>Spitfire: drag to fly, hold to fire, BOMB for a bomb</dd></div>
+        </dl>
+        <dl class="how-controls" data-how="pad">
+          <div><dt>MOVE</dt><dd>Left stick or D-pad</dd></div>
+          <div><dt>JUMP</dt><dd>A</dd></div>
+          <div><dt>LIGHT</dt><dd>X</dd></div>
+          <div><dt>SPECIAL</dt><dd>Y — Light, Light, then Special for a mega</dd></div>
+          <div><dt>BLOCK</dt><dd>B — hold to block, tap to parry</dd></div>
+          <div><dt>ROLL / DUCK</dt><dd>D-pad down — roll in early eras, duck from Napoleon on</dd></div>
+          <div><dt>PAUSE</dt><dd>Esc</dd></div>
+          <div><dt>MOUNT</dt><dd>Space when the steed bar is full; Space again to dismount</dd></div>
+          <div><dt>FLIGHT</dt><dd>Spitfire: WASD or arrows fly, J or Space fires, X drops a bomb</dd></div>
+        </dl>
         <div class="how-btns">
           <button type="button" id="btn-how-tour" class="gold-btn ghost">SHOP TOUR</button>
           <button type="button" id="btn-how-close" class="gold-btn">CLOSE</button>

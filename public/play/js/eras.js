@@ -146,6 +146,32 @@
     xs.forEach((x) => W.covers.push({ x: x - 26, y: W.GROUND - 36, w: 52, h: 36, kind }));
   }
 
+  // GT-25 v9: soft arena gates (lock until the wave dies) and the grunt / shooter types each era uses
+  // for gate waves, Hard/Insane extras and the rear ambush. Gate x sits on flat ground: no pit in [x-200, x+260].
+  R.SOFT_GATES = {
+    1: [700, 3300],
+    2: [900, 3100],
+    3: [700, 3600],
+    4: [800, 3400],
+    5: [700, 2900],
+    6: [650, 2800],
+    7: [800, 3600],
+  };
+  R.ERA_FOES = {
+    1: { melee: "spear", ranged: "slinger" },
+    2: { melee: "legionary", ranged: "pilum" },
+    3: { melee: "manatarms", ranged: "crossbow" },
+    4: { melee: "lancer", ranged: "lineinf" },
+    5: { melee: "duneinf", ranged: "sniper", late: { melee: "raptor", ranged: "raptor" } },
+    6: { melee: "nva", ranged: "vc" },
+    7: { melee: "modinf", ranged: "marksman" },
+  };
+  R.foesAt = function (era, x) {
+    const f = R.ERA_FOES[era] || R.ERA_FOES[1];
+    if (f.late && R.RIFT_X != null && x >= R.RIFT_X) return f.late;
+    return f;
+  };
+
   R.applyEra = function (n, W) {
     const G = W.GROUND;
     if (n === 2) {

@@ -1657,9 +1657,10 @@ html.force-land #stage {
 .update-box { width: min(380px, 92vw); padding: 24px 22px 20px; text-align: center; background: #0c0e1c; border: 1px solid #d4af37; box-shadow: 0 0 36px rgba(176, 16, 40, 0.35); }
 .update-box h2 { margin: 0 0 10px; font-family: "Cinzel Decorative", "Cinzel", serif; font-size: 24px; color: #f3e2a0; letter-spacing: 0.08em; }
 .update-box p { margin: 0 0 18px; font-family: Georgia, serif; font-size: 14px; line-height: 1.45; color: #d7c89a; }
-.update-bar { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 999; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; background: rgba(12, 14, 28, 0.96); border: 1px solid #d4af37; font-family: "Cinzel", serif; font-weight: 900; font-size: 10px; letter-spacing: 0.16em; color: #f6e7a8; white-space: nowrap; }
-.update-bar[hidden] { display: none; }
-.update-bar .gold-btn { min-width: 0; padding: 4px 12px; min-height: 26px; font-size: 10px; letter-spacing: 0.14em; }
+/* v9: the "new version" notice is a centred modal (was a bottom bar); below the forced block's z-index */
+.update-suggest { z-index: 999; background: rgba(6, 6, 14, 0.82); }
+.update-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.update-actions .gold-btn { min-width: 128px; }
 
 /* Short landscape phones (390 px tall and under 500): the game-over / clear cards and the pause menu
    use two button columns so nothing sits on the bottom edge or needs a scroll. */
@@ -1815,6 +1816,9 @@ html.force-land .cont-card h2 { font-size: 20px; margin-bottom: 0; }
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 #shop-screen .shop-ribbon::after { content: ""; position: absolute; right: 0; bottom: calc(-4 * var(--u)); border-top: calc(4 * var(--u)) solid #0e2a13; border-right: calc(4 * var(--u)) solid transparent; }
+/* v9: blade cards draw the blade lower-left to upper-right, so the ribbon goes top-left, clear of the tip */
+#shop-screen .shop-item.blade .shop-ribbon { right: auto; left: calc(-4 * var(--u)); }
+#shop-screen .shop-item.blade .shop-ribbon::after { right: auto; left: 0; border-right: 0; border-left: calc(4 * var(--u)) solid transparent; }
 #shop-screen .shop-art { position: relative; height: calc(86 * var(--u)); border-radius: calc(6 * var(--u)); background: radial-gradient(ellipse at 50% 60%, rgba(60, 50, 80, 0.55), rgba(8, 8, 16, 0.6)); border: 1px solid rgba(255, 255, 255, 0.05); overflow: hidden; cursor: pointer; }
 #shop-screen .shop-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #shop-screen .shop-art .shop-icon { position: absolute; inset: 10% 8%; width: auto; height: auto; background-repeat: no-repeat; background-position: center bottom; background-size: contain; animation: roh-mount-idle 3.2s ease-in-out infinite; filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.55)); }
@@ -1929,6 +1933,47 @@ html.force-land .cont-card h2 { font-size: 20px; margin-bottom: 0; }
 }
 .how-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .how-btns .gold-btn { min-width: 160px; }
+
+/* GT-26: How to Play is a short controls list for the current device only */
+#how-screen .how-card { width: min(520px, 92%); }
+#how-screen .how-device { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.08em; color: var(--gold); }
+#how-screen .how-controls { margin: 0 0 10px; text-align: left; }
+#how-screen .how-controls[data-how] { display: none; }
+#how-screen[data-how="keys"] .how-controls[data-how="keys"],
+#how-screen[data-how="touch"] .how-controls[data-how="touch"],
+#how-screen[data-how="pad"] .how-controls[data-how="pad"] { display: block; }
+#how-screen .how-controls div {
+  display: grid;
+  grid-template-columns: 7.4em 1fr;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(230, 195, 92, 0.12);
+  font-size: 13px;
+  align-items: baseline;
+}
+#how-screen .how-controls dt { color: var(--gold); letter-spacing: 0.1em; font-size: 11px; }
+#how-screen .how-controls dd { color: #d7c89a; font-family: Georgia, serif; margin: 0; line-height: 1.3; }
+@media (max-height: 440px) {
+  #how-screen .card { padding: 10px 16px 10px; max-height: 100%; overflow-y: auto; box-sizing: border-box; }
+  #how-screen .card h2 { margin-bottom: 4px; font-size: 22px; }
+  #how-screen .how-controls { margin: 0 0 8px; }
+  #how-screen .how-controls div { padding: 2px 0; font-size: 12px; }
+  #how-screen .how-controls dt { font-size: 10px; }
+  #how-screen .how-btns { gap: 8px; }
+  #how-screen .how-btns .gold-btn { min-width: 120px; min-height: 28px; padding: 4px 14px; }
+}
+@media (max-height: 380px) {
+  #how-screen .card { padding: 6px 14px 6px; }
+  #how-screen .card h2 { margin-bottom: 2px; font-size: 18px; }
+  #how-screen .how-device { margin: 0 0 2px; font-size: 10px; }
+  #how-screen .how-controls div { padding: 1px 0; font-size: 11px; }
+  #how-screen .how-btns .gold-btn { min-height: 24px; padding: 2px 12px; }
+}
+html.force-land #how-screen .card { padding: 10px 16px 10px; max-height: 100%; overflow-y: auto; box-sizing: border-box; width: min(520px, 92%); }
+html.force-land #how-screen .card h2 { margin-bottom: 4px; font-size: 22px; }
+html.force-land #how-screen .how-controls div { padding: 2px 0; font-size: 12px; }
+html.force-land #how-screen .how-btns .gold-btn { min-width: 120px; min-height: 28px; }
+
 
 @media (prefers-reduced-motion: reduce) {
   #shop-screen .shop-card, #shop-screen .shop-body.enter .shop-item, #shop-screen .stat-bar i, #shop-screen .shop-art .shop-icon, .coach-ring, .coach-hand svg, .coach-tip { animation: none !important; }
@@ -2063,3 +2108,27 @@ html.force-land .cont-card h2 { font-size: 20px; margin-bottom: 0; }
   font-family: Georgia, serif;
 }
 .name-gate-card .gold-btn { min-width: 180px; }
+
+/* v9: star legend lives in the hint line so it does not add a second block. On a short or rotated stage the bound/locked sentence hides and the legend takes its slot, and the card is packed so it stays inside the stage. */
+#era-screen .era-legend { color: var(--gold); letter-spacing: 0.04em; font-size: 11px; }
+@media (max-height: 440px) {
+  #era-hint-text { display: none; }
+  #era-screen .card { padding: 12px 20px 10px; max-height: 100%; overflow-y: auto; box-sizing: border-box; }
+  #era-screen .card h2 { margin-bottom: 6px; font-size: 22px; }
+  #era-screen .hint { margin: 0 0 8px; }
+  #era-screen .era-legend { font-size: 10px; letter-spacing: 0.03em; }
+}
+html.force-land #era-hint-text { display: none; }
+html.force-land #era-screen .card { padding: 12px 20px 10px; max-height: 100%; overflow-y: auto; box-sizing: border-box; }
+html.force-land #era-screen .card h2 { margin-bottom: 6px; font-size: 22px; }
+html.force-land #era-screen .hint { margin: 0 0 8px; }
+html.force-land #era-screen .era-legend { font-size: 10px; letter-spacing: 0.03em; }
+@media (max-height: 380px) {
+  #era-hint-text { display: none; }
+  #era-screen .card { padding: 6px 16px 6px; max-height: 100%; overflow-y: auto; box-sizing: border-box; }
+  #era-screen .card h2 { margin-bottom: 2px; font-size: 18px; }
+  #era-screen .hint { margin: 0 0 4px; }
+  #era-screen .btn-col { gap: 1px; }
+  #era-screen .gold-btn, #era-screen .era-list .gold-btn { min-height: 24px; padding: 1px 12px; }
+  #era-screen .era-legend { font-size: 10px; }
+}

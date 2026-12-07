@@ -412,7 +412,43 @@
     ctx.strokeStyle = "rgba(255,226,122,0.75)"; ctx.lineWidth = 0.45;
     ctx.beginPath(); ctx.moveTo(4, -0.6); ctx.quadraticCurveTo(17, -1.6, 28, -2.4); ctx.stroke();
   }
+  // v1.2 (GT-24 art, Game Developer): Infinite Blade v2 katana sprite. 6 px per art unit,
+  // canvas 444x228 = x -24..50, y -22..16 units, grip at px (144,132). Falls back to the
+  // vector blade below until the PNGs load (or if they fail, e.g. a missing asset).
+  const IB = { blade: null, aura: [], ok: false, failed: false };
+  (function loadIB() {
+    if (typeof Image === "undefined") return;
+    let left = 5;
+    const mk = (src) => {
+      const i = new Image();
+      i.onload = () => { if (--left === 0 && !IB.failed) IB.ok = true; };
+      i.onerror = () => { IB.failed = true; IB.ok = false; };
+      i.src = src;
+      return i;
+    };
+    IB.blade = mk("assets/infinite-blade-v2-blade.png");
+    for (let k = 0; k < 4; k++) IB.aura[k] = mk("assets/infinite-blade-v2-aura-f" + k + ".png");
+  })();
   function drawInfiniteBlade(ctx, st) {
+    if (!IB.ok) return drawInfiniteBladeVector(ctx, st);
+    const t = st.t || 0;
+    const k = Math.floor(t / 6.6) % 4;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.translate(-24, -22);
+    ctx.scale(1 / 6, 1 / 6);
+    ctx.globalAlpha *= 0.85 + 0.15 * Math.sin(t * 0.21);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(IB.aura[(k + 4) % 4], 0, 0);
+    ctx.restore();
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.translate(-24, -22);
+    ctx.scale(1 / 6, 1 / 6);
+    ctx.drawImage(IB.blade, 0, 0);
+    ctx.restore();
+  }
+  function drawInfiniteBladeVector(ctx, st) {
     const t = st.t || 0;
     ctx.fillStyle = "#0d0a14"; ctx.fillRect(-10, -1.2, 11, 2.4);
     ctx.fillStyle = "#8a5cff";
@@ -879,5 +915,5 @@
     raf = 0;
   }
 
-  R.GunArt = { SPECS, BLADE_SPECS, specOf, slash, draw, flash, drawFlameJet, Fx, Showcase, mount, unmountAll, liveCount: () => live.size, bowGeom };
+  R.GunArt = { SPECS, BLADE_SPECS, specOf, slash, draw, flash, drawFlameJet, Fx, Showcase, mount, unmountAll, liveCount: () => live.size, bowGeom, infiniteSprite: () => IB.ok };
 })();

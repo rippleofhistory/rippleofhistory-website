@@ -1,8 +1,9 @@
 // Force / suggested updates for the Android app (v7+). Two sources, checked on launch and on resume:
 //   1. version.json on the website (https://www.rippleofhistory.com/play/version.json):
 //        { "minVersionCode": 7, "latestVersionCode": 7 }
-//      Below minVersionCode the game is blocked behind UPDATE NOW. Below latestVersionCode a small
-//      "update available" bar is offered (only when Play also has the update, so the button works).
+//      Below minVersionCode the game is blocked behind UPDATE NOW. Below latestVersionCode a centred
+//      "new version" modal with UPDATE and LATER is offered (only when Play also has the update, so the
+//      button works). v9: it comes before the daily reward box; the game shows the daily after LATER.
 //   2. Google Play in-app updates (@capawesome/capacitor-app-update): when Play has the update and allows
 //      it, UPDATE NOW runs Google's own full-screen immediate update. An update published in Play Console
 //      with in-app update priority 5 is also treated as required, even if the website is unreachable.
@@ -13,13 +14,14 @@
   const R = (window.ROH = window.ROH || {});
   const VERSION_URL = "https://www.rippleofhistory.com/play/version.json";
   const PLAY_URL = "https://play.google.com/store/apps/details?id=com.rippleofhistory.therip";
-  const BUILT_VERSION_CODE = 8; // keep in step with android/app/build.gradle (fallback only)
+  const BUILT_VERSION_CODE = 9; // keep in step with android/app/build.gradle (fallback only)
   const TIMEOUT_MS = 4000;
   const RECHECK_MS = 30 * 60 * 1000;
   const AVAILABLE = 2; // AppUpdateAvailability.UPDATE_AVAILABLE
   let lastCheck = 0;
   let blocked = false;
   let suggested = false;
+  let laterFns = [];
 
   function native() { return window.ROHNative || null; }
   function isNative() {
@@ -150,28 +152,58 @@
     if (window.ROHRun && typeof window.ROHRun.holdForStore === "function") { try { window.ROHRun.holdForStore(); } catch (err) { /* ignore */ } }
   }
 
-  function showSuggest() {
+  // v9: a big centred modal (was a small bottom bar). Same ids, so old tests and hooks still find it.
+  function showSuggest(message) {
     if (suggested || blocked) return;
     suggested = true;
-    const el = overlay("update-bar", "update-bar");
-    el.setAttribute("role", "status");
+    const el = overlay("update-bar", "update-screen update-suggest");
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-labelledby", "update-suggest-title");
     el.innerHTML = "";
-    const t = document.createElement("span");
-    t.textContent = "A NEW VERSION IS OUT";
+    const box = document.createElement("div");
+    box.className = "update-box";
+    const h = document.createElement("h2");
+    h.id = "update-suggest-title";
+    h.textContent = "NEW VERSION OUT";
+    const p = document.createElement("p");
+    p.textContent = message || "A new version of The Rip in History is on Google Play. Update now, or keep playing and update later. Your progress and credits stay on this phone.";
+    const row = document.createElement("div");
+    row.className = "update-actions";
     const go = document.createElement("button");
     go.type = "button";
     go.className = "gold-btn";
     go.id = "btn-update-bar";
     go.textContent = "UPDATE";
-    go.addEventListener("click", (e) => { e.preventDefault(); updateNow(); });
+    go.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); updateNow(); });
     const later = document.createElement("button");
     later.type = "button";
     later.className = "gold-btn ghost";
     later.id = "btn-update-later";
     later.textContent = "LATER";
-    later.addEventListener("click", (e) => { e.preventDefault(); el.hidden = true; });
-    el.append(t, go, later);
+    later.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dismissSuggest();
+    });
+    row.append(go, later);
+    box.append(h, p, row);
+    el.appendChild(box);
     el.hidden = false;
+    // Taps outside the two buttons don't fall through to the title screen.
+    for (const t of ["pointerdown", "touchstart"]) el.addEventListener(t, (e) => { if (e.target !== go && e.target !== later) e.stopPropagation(); }, true);
+  }
+  // LATER, also used by the Android back button. Returns true if a suggest modal was open and is now closed.
+  function dismissSuggest() {
+    const el = document.getElementById("update-bar");
+    if (!el || el.hidden || blocked) return false;
+    el.hidden = true;
+    for (const fn of laterFns.slice()) { try { fn(); } catch (err) { /* ignore */ } }
+    return true;
+  }
+  function suggestOpen() {
+    const el = document.getElementById("update-bar");
+    return !!(el && !el.hidden);
   }
 
   // opts (tests only): { force: true, cur, remote, play } skips the native checks.
@@ -193,7 +225,7 @@
           try { if (p && p.performImmediateUpdate) await p.performImmediateUpdate(); } catch (err) { /* stays blocked */ }
         }
       } else if (d.action === "suggest") {
-        showSuggest();
+        showSuggest(remote && remote.message);
       }
       return d;
     } catch (err) {
@@ -213,6 +245,9 @@
     onResume,
     updateNow,
     isBlocked: () => blocked,
+    isOpen: () => blocked || suggestOpen(),
+    dismissSuggest,
+    onLater: (fn) => { if (typeof fn === "function") laterFns.push(fn); },
     VERSION_URL,
     BUILT_VERSION_CODE,
     // tests only
