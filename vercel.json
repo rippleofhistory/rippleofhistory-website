@@ -17,6 +17,15 @@
       "permanent": true
     },
     { "source": "/play", "destination": "/play/", "permanent": true },
+    { "source": "/on-this-day/46-01-04-caesars-last-triumphs-more-or-less.html", "destination": "/on-this-day/bce-46-01-04-the-fight-near-ruspina.html", "permanent": true },
+    { "source": "/on-this-day/1349-01-09-the-black-death-in-england-raging.html", "destination": "/on-this-day/1349-01-09-parliament-prorogued-because-of-the-plague.html", "permanent": true },
+    { "source": "/on-this-day/278-02-14-valentine-beheaded-traditionally.html", "destination": "/on-this-day/269-02-14-st-valentine-traditionally-c-269.html", "permanent": true },
+    { "source": "/on-this-day/45-03-17-caesars-last-triumph.html", "destination": "/on-this-day/45-03-17-battle-of-munda.html", "permanent": true },
+    { "source": "/on-this-day/45-03-17-caesar-still-very-much-alive.html", "destination": "/on-this-day/45-03-17-munda-not-the-triumph.html", "permanent": true },
+    { "source": "/on-this-day/497-04-27-battle-of-mons-lactarius-the-season-of-the-goths.html", "destination": "/on-this-day/552-10-01-battle-of-mons-lactarius.html", "permanent": true },
+    { "source": "/on-this-day/1940-06-03-dunkirk-last-full-day.html", "destination": "/on-this-day/1940-06-03-operation-dynamo-one-day-to-run.html", "permanent": true },
+    { "source": "/on-this-day/1940-06-03-dunkirk-last-full-day-of-dynamo.html", "destination": "/on-this-day/1940-06-03-dynamo-still-has-one-day-to-run.html", "permanent": true },
+    { "source": "/on-this-day/1588-08-08-elizabeth-at-tilbury.html", "destination": "/on-this-day/1588-08-09-elizabeth-at-tilbury.html", "permanent": true },
     { "source": "/wings", "destination": "/wings/", "permanent": true }
   ],
   "rewrites": [
