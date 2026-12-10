@@ -20,6 +20,7 @@ import {
   hubForEvent,
   hubForTitle,
 } from "../src/js/paths.js";
+import { VIDEO_UPLOAD_DATES } from "../src/js/video-upload-dates.js";
 
 const CSS = "__RIPPLE_CSS__";
 
@@ -149,6 +150,7 @@ function shell({ title, description, path, image, imageAlt, body, json }) {
 
 function videoObject(film, pageUrl) {
   const duration = parseDuration(film.length);
+  const uploadDate = VIDEO_UPLOAD_DATES[film.id];
   return {
     "@type": "VideoObject",
     name: film.title,
@@ -156,7 +158,8 @@ function videoObject(film, pageUrl) {
     thumbnailUrl: youtubeThumb(film.id, true),
     embedUrl: `https://www.youtube-nocookie.com/embed/${film.id}?rel=0`,
     url: pageUrl,
-    publisher: { "@type": "Organization", name: "Ripple of History", url: SITE_URL },
+    ...(uploadDate ? { uploadDate } : {}),
+    publisher: { "@type": "Organization", name: "Ripple of History", url: `${SITE_URL}/` },
     isFamilyFriendly: true,
     ...(duration ? { duration } : {}),
   };
