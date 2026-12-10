@@ -5,6 +5,7 @@ export const CHANNEL_ID = "UClKb54sR_nVBVudB9JoE81g";
 export const LINKS = {
   youtube: "https://www.youtube.com/@RippleOfHistory",
   x: "https://x.com/RippleOfHistory",
+  tiktok: "https://www.tiktok.com/@rippleofhistory",
   substack: "https://rippleofhistory.substack.com/",
   coffee: "https://buymeacoffee.com/rippleofhistory",
   email: "mailto:rippleofhistory@gmail.com",
