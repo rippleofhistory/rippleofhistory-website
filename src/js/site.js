@@ -137,6 +137,7 @@ export const DEEP_DIVES = [
 
 /** Fallback if the live YouTube feed cannot be reached. Kept current so a failed fetch is not the October list. */
 export const LATEST_VIDEOS = [
+  { id: "iB6SvChT11o", title: "On this day in history. December 10th. Royal Navy Disaster - HMS Prince of Wales & HMS Repulse sunk", tag: "Short", length: "11 Dec", kind: "short" },
   { id: "tUZq8mInE90", title: "On this day in history. December 9th. Operation Compass. japan china", tag: "Short", length: "9 Dec", kind: "short" },
   { id: "lDSoWKPoeHE", title: "This day in history. December 8th. US declares war on Japan. Japanese empire expansion. John Lennon", tag: "Short", length: "8 Dec", kind: "short" },
   { id: "vlf4cfFOdtc", title: "This day in history. December 7th. A date of infamy. Pearl Harbour Japan Attack. Cockleshell Heroes", tag: "Short", length: "7 Dec", kind: "short" },
@@ -144,7 +145,6 @@ export const LATEST_VIDEOS = [
   { id: "SGNlPjxz9r4", title: "On this day in history. December 5th. Krampusknacht. 1941 Soviet Counter Offensive.", tag: "Short", length: "6 Dec", kind: "short" },
   { id: "2n3uK7bOFZk", title: "On this day in history. December 4th. English Pope. Mary Celeste. Carlson's Raiders.", tag: "Short", length: "5 Dec", kind: "short" },
   { id: "qeZLU1u_BLE", title: "On this day in history. December 3rd. Ivan the terrible. Dad's Army. Playstation", tag: "Short", length: "4 Dec", kind: "short" },
-  { id: "aO9JYrm_GoE", title: "On this day in history. December 2nd. Napoleon day. Coronation and Austerlitz. Pablo Escobar killed", tag: "Short", length: "2 Dec", kind: "short" },
 ];
 
 export const VIDEO_FILTERS = [
