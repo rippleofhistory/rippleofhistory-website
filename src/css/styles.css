@@ -2612,6 +2612,16 @@ body.is-entering {
   color: var(--muted);
 }
 
+.shop-jumps {
+  margin-top: 0.65rem;
+}
+
+.shop-jumps a {
+  color: var(--gold-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .shop-unboxings {
   padding: 1.35rem 0 0.2rem;
 }
@@ -2629,6 +2639,21 @@ body.is-entering {
 
 .shop-rip {
   padding: 2.2rem 0 0.6rem;
+}
+
+.shop-posters {
+  scroll-margin-top: calc(var(--nav-h) + 0.75rem);
+}
+
+.shop-order-note {
+  margin: 0 0 1.25rem;
+  padding: 0.9rem 1.05rem;
+  border: 1px solid var(--gold);
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--cream);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.45;
 }
 
 .shop-rip .section-head {
@@ -2671,13 +2696,15 @@ body.is-entering {
 }
 
 .rip-empty a,
-.rip-fallback a {
+.rip-fallback a,
+.poster-fallback a {
   color: var(--gold-soft);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.rip-fallback {
+.rip-fallback,
+.poster-fallback {
   margin: 0.6rem 0 0;
   padding-left: 1.2rem;
   color: var(--muted);
