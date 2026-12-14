@@ -3,13 +3,15 @@ import {
   loadCatalog,
   formatMoney,
   readCart,
+  writeCart,
   addToCart,
   setCartQty,
   cartCount,
   cartTotal,
   checkoutUrl,
+  storedImage,
 } from "./shopify.js";
-import { refreshRipMerch, isRipMerchProduct } from "./rip-merch.js";
+import { applyRipMerchSchema } from "./rip-merch.js";
 
 const root = document.querySelector("[data-shop]");
 if (root) initShop();
@@ -42,6 +44,13 @@ function optionControls(product) {
     .join("")}</div>`;
 }
 
+function brandTag(product) {
+  if (product.collection === "ww2hub") return "WW2Hub";
+  if (product.collection === "rip") return "RIP In History";
+  return "Ripple of History";
+}
+
+// Standing rule: every product uses the Add to basket card.
 function productCard(product) {
   const price = formatMoney(product.amount, product.currency);
   const disabled = !product.variantId || !product.available;
@@ -53,7 +62,7 @@ function productCard(product) {
         <span class="product-peek">${views > 1 ? `${views} views` : "Details"}</span>
       </button>
       <div class="product-copy">
-        <span class="tag">${product.collection === "ww2hub" ? "WW2Hub" : "Ripple of History"}</span>
+        <span class="tag">${brandTag(product)}</span>
         <h3><button type="button" data-open-product="${escapeHtml(product.id)}">${escapeHtml(product.title)}</button></h3>
         <p>${escapeHtml(product.blurb)}</p>
         ${optionControls(product)}
@@ -64,6 +73,53 @@ function productCard(product) {
       </div>
     </article>
   `;
+}
+
+// RIP In History grid: same cards, options, dialog and Add to basket as the rest of the shop.
+const RIP_ORDER = [
+  "rip-in-history-title-tee-one-warrior-every-era",
+  "rip-in-history-title-hoodie",
+  "rip-in-history-seven-kaels-tee",
+  "rip-in-history-infinite-blade-tee",
+  "rip-in-history-mug",
+  "rip-in-history-sticker-sheet",
+  "rip-in-history-poster",
+];
+
+function ripSchemaEntry(product) {
+  const amounts = (product.variants || []).map((v) => Number(v.amount)).filter(Number.isFinite);
+  return {
+    handle: product.handle,
+    title: product.title,
+    blurb: product.blurb,
+    alt: product.title,
+    image: product.image,
+    url: product.url,
+    low: amounts.length ? Math.min(...amounts).toFixed(2) : String(product.amount),
+    high: amounts.length ? Math.max(...amounts).toFixed(2) : String(product.amount),
+    offerCount: (product.variants || []).length || 1,
+    available: Boolean(product.available),
+  };
+}
+
+function sortRip(products) {
+  const rank = (product) => {
+    const index = RIP_ORDER.indexOf(product.handle);
+    return index < 0 ? RIP_ORDER.length : index;
+  };
+  return [...products].sort((a, b) => rank(a) - rank(b));
+}
+
+function renderRipGrid(products, live) {
+  const mount = document.querySelector("[data-rip-merch]");
+  if (!mount) return;
+  if (!products.length) {
+    mount.innerHTML = live
+      ? '<p class="shop-empty rip-empty">Nothing is listed in the RIP In History collection just now. New pieces will show up here when they are on Shopify.</p>'
+      : '<p class="shop-empty rip-empty">Could not load the RIP In History pieces just now. Try again in a moment.</p>';
+    return;
+  }
+  mount.innerHTML = products.map(productCard).join("");
 }
 
 function renderCollection(id, products) {
@@ -109,10 +165,14 @@ function renderCart() {
       list.innerHTML = `<p class="shop-empty">Basket is empty.</p>`;
     } else {
       list.innerHTML = items
-        .map(
-          (item) => `
+        .map((item) => {
+          const image = storedImage(item.image);
+          const thumb = image
+            ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(item.title)}" width="72" height="72">`
+            : `<span class="cart-thumb" role="img" aria-label="${escapeHtml(item.title)}"></span>`;
+          return `
         <article class="cart-line">
-          <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" width="72" height="72">
+          ${thumb}
           <div>
             <h3>${escapeHtml(item.title)}</h3>
             <p>${escapeHtml(formatMoney(item.amount, item.currency))} each</p>
@@ -122,8 +182,8 @@ function renderCart() {
               <button type="button" data-qty="${escapeHtml(item.key)}" data-delta="1" aria-label="More">+</button>
             </div>
           </div>
-        </article>`,
-        )
+        </article>`;
+        })
         .join("");
     }
   }
@@ -253,15 +313,52 @@ function applyVariant(scope, product, refreshGallery = false) {
   }
 }
 
+function imageForProduct(product, variantId) {
+  if (!product) return "";
+  const id = String(variantId || "");
+  const variant = (product.variants || []).find((row) => String(row.id) === id);
+  const tagged = (product.images || []).find(
+    (img) => storedImage(img?.src) && (img.variantIds || []).some((vid) => String(vid) === id),
+  );
+  const fallback = (product.images || []).find((img) => storedImage(img?.src));
+  return storedImage(variant?.image) || storedImage(tagged?.src) || storedImage(product.image) || storedImage(fallback?.src);
+}
+
+function productForCartItem(byId, item) {
+  const direct = byId.get(String(item.id || ""));
+  if (direct) return direct;
+  const variantId = String(item.variantId || item.key || "");
+  if (!variantId) return undefined;
+  for (const product of byId.values()) {
+    if ((product.variants || []).some((variant) => String(variant.id) === variantId)) return product;
+  }
+  return undefined;
+}
+
+function repairCartImages(byId) {
+  const items = readCart();
+  let changed = false;
+  const next = items.map((item) => {
+    if (storedImage(item.image)) return item;
+    const image = imageForProduct(productForCartItem(byId, item), item.variantId || item.key);
+    if (!image) return item;
+    changed = true;
+    return { ...item, image };
+  });
+  if (changed) writeCart(next);
+}
+
 function lineFromScope(scope, product) {
+  const variants = product.variants || [];
   const variant =
-    product.variants.find((row) => String(row.id) === scope.getAttribute("data-variant-id")) || product.variants[0];
+    variants.find((row) => String(row.id) === scope.getAttribute("data-variant-id")) || variants[0];
+  const variantId = variant?.id || product.variantId;
   const extra = variant?.title ? ` · ${variant.title}` : "";
   return {
     ...product,
-    variantId: variant?.id || product.variantId,
+    variantId,
     amount: variant?.amount || product.amount,
-    image: variant?.image || gallery[galleryIndex] || product.image,
+    image: imageForProduct(product, variantId),
     title: `${product.title}${extra}`,
     available: Boolean(variant?.available),
   };
@@ -297,7 +394,7 @@ function openProduct(product, byId) {
   galleryAlt = product.title || "Product photograph";
   if (zoomImg) zoomImg.alt = galleryAlt;
   sheet.innerHTML = `
-    <span class="tag">${product.collection === "ww2hub" ? "WW2Hub" : "Ripple of History"}</span>
+    <span class="tag">${brandTag(product)}</span>
     <h2>${escapeHtml(product.title)}</h2>
     <p class="product-details">${escapeHtml(product.details || product.blurb)}</p>
     ${product.sizeGuide ? `<details class="size-guide"><summary>Size guide</summary><div class="size-guide-body">${product.sizeGuide}</div></details>` : ""}
@@ -313,7 +410,6 @@ function openProduct(product, byId) {
 }
 
 async function initShop() {
-  refreshRipMerch();
   renderCart();
 
   let catalog;
@@ -326,17 +422,21 @@ async function initShop() {
       el.innerHTML = `<p>Could not reach Shopify (${escapeHtml(error.message)}).</p>`;
       el.hidden = false;
     }
-    catalog = { live: false, ripple: [], ww2hub: [] };
+    catalog = { live: false, ripple: [], ww2hub: [], rip: [] };
   }
 
+  const rip = sortRip(Array.isArray(catalog.rip) ? catalog.rip : []);
   const byId = new Map();
-  for (const product of [...catalog.ripple, ...catalog.ww2hub]) {
+  for (const product of [...catalog.ripple, ...catalog.ww2hub, ...rip]) {
     byId.set(String(product.id), product);
   }
 
-  const channelOnly = (product) => !isRipMerchProduct(product);
-  renderCollection("ripple", catalog.ripple.filter(channelOnly));
-  renderCollection("ww2hub", catalog.ww2hub.filter(channelOnly));
+  repairCartImages(byId);
+  renderCart();
+  renderRipGrid(rip, catalog.live);
+  if (catalog.live) applyRipMerchSchema(rip.map(ripSchemaEntry));
+  renderCollection("ripple", catalog.ripple);
+  renderCollection("ww2hub", catalog.ww2hub);
   renderStatus(catalog.live);
 
   root.querySelectorAll(".product-card").forEach((card) => {
@@ -392,7 +492,6 @@ async function initShop() {
     const cardClick = event.target.closest(".product-card");
     if (
       cardClick &&
-      !cardClick.closest("[data-rip-merch]") &&
       !event.target.closest("[data-add], select, label, .product-options")
     ) {
       const product = byId.get(cardClick.getAttribute("data-product-id"));

@@ -2920,12 +2920,18 @@ body.is-entering {
   align-items: center;
 }
 
-.cart-line img {
+.cart-line img,
+.cart-thumb {
   width: 72px;
   height: 72px;
   object-fit: cover;
   border-radius: 10px;
   border: 1px solid var(--line);
+  background: #100e0b;
+}
+
+.cart-thumb {
+  display: block;
 }
 
 .cart-line h3 {
