@@ -5,6 +5,7 @@ export const CHANNEL_ID = "UClKb54sR_nVBVudB9JoE81g";
 export const LINKS = {
   youtube: "https://www.youtube.com/@RippleOfHistory",
   x: "https://x.com/RippleOfHistory",
+  tiktok: "https://www.tiktok.com/@rippleofhistory",
   substack: "https://rippleofhistory.substack.com/",
   coffee: "https://buymeacoffee.com/rippleofhistory",
   email: "mailto:rippleofhistory@gmail.com",
@@ -137,14 +138,14 @@ export const DEEP_DIVES = [
 
 /** Fallback if the live YouTube feed cannot be reached. Kept current so a failed fetch is not the October list. */
 export const LATEST_VIDEOS = [
-  { id: "SGNlPjxz9r4", title: "On this day in history. December 5th. Krampusknacht. 1941 Soviet Counter Offensive.", tag: "Short", length: "6 Dec", kind: "short" },
-  { id: "2n3uK7bOFZk", title: "On this day in history. December 4th. English Pope. Mary Celeste. Carlson's Raiders.", tag: "Short", length: "5 Dec", kind: "short" },
-  { id: "qeZLU1u_BLE", title: "On this day in history. December 3rd. Ivan the terrible. Dad's Army. Playstation", tag: "Short", length: "4 Dec", kind: "short" },
-  { id: "aO9JYrm_GoE", title: "On this day in history. December 2nd. Napoleon day. Coronation and Austerlitz. Pablo Escobar killed", tag: "Short", length: "2 Dec", kind: "short" },
-  { id: "GZgUsBxiCw8", title: "On this day in history. December 1st. Japan authorises US attack. Rosa Parks. Channel Tunnel meet up", tag: "Short", length: "2 Dec", kind: "short" },
-  { id: "Ao-BNVODO-E", title: "On this day in history. November 30th. Happy St Andrew's Day. Winter War kicks off.", tag: "Short", length: "30 Nov", kind: "short" },
-  { id: "r2JTYR_PL2E", title: "On this day in history. November 29th. Zong insurance scam. PONG. Enos the chimp!", tag: "Short", length: "30 Nov", kind: "short" },
-  { id: "E7Rj9ljle1c", title: "On this day in history. November 28th. Liverpool blitz. Tehran Big 3. Iron Lady out.", tag: "Short", length: "29 Nov", kind: "short" },
+  { id: "Wn2eecn7j6Q", title: "On this day in history. December 14th. Belsen Trials.", tag: "Short", length: "14 Dec", kind: "short" },
+  { id: "zovTCEjTRio", title: "New Posters in stock! Visit RippleofHistory Shop now!", tag: "Shop", length: "14 Dec", kind: "short" },
+  { id: "6gEihHfNvOo", title: "On this day in history. December 13th. Battle of River Plate. Graf Spee Vs Ajax and Achilles.", tag: "Short", length: "13 Dec", kind: "short" },
+  { id: "c6oZpzeqd94", title: "On this day in history. December 12th. Operation Winter Storm. russia finland", tag: "Short", length: "13 Dec", kind: "short" },
+  { id: "qGapE6FYLlc", title: "On this day in history. December 11th. Germany declares War on USA.", tag: "Short", length: "12 Dec", kind: "short" },
+  { id: "iB6SvChT11o", title: "On this day in history. December 10th. Royal Navy Disaster - HMS Prince of Wales & HMS Repulse sunk", tag: "Short", length: "11 Dec", kind: "short" },
+  { id: "tUZq8mInE90", title: "On this day in history. December 9th. Operation Compass. japan china", tag: "Short", length: "9 Dec", kind: "short" },
+  { id: "lDSoWKPoeHE", title: "This day in history. December 8th. US declares war on Japan. Japanese empire expansion. John Lennon", tag: "Short", length: "8 Dec", kind: "short" },
 ];
 
 export const VIDEO_FILTERS = [

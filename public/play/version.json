@@ -1,6 +1,6 @@
 {
-  "minVersionCode": 7,
-  "latestVersionCode": 9,
-  "message": "Version 1.2 (v9) is out: Purge star, tougher Hard and a cleaner How to Play. Update now.",
-  "note": "Android app update check. Players below minVersionCode are blocked behind UPDATE NOW; below latestVersionCode they get a small UPDATE bar. Served at https://www.rippleofhistory.com/play/version.json (copied by scripts/copy-play.js)."
+    "minVersionCode":  13,
+    "latestVersionCode":  13,
+    "message":  "Version 1.6 (v13) is out: enemies fight back in every era, sharper sword combos and punchy finishing blows. Update now.",
+    "note":  "Android app update check. Players below minVersionCode are blocked behind UPDATE NOW; below latestVersionCode they get a small UPDATE bar. Served at https://www.rippleofhistory.com/play/version.json (copied by scripts/copy-play.js)."
 }

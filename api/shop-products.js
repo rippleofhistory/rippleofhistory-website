@@ -10,6 +10,6 @@ export default async function handler(req, res) {
     res.status(200).json(catalog);
   } catch (error) {
     res.setHeader("Cache-Control", "no-store");
-    res.status(502).json({ live: false, error: String(error.message || error), ripple: [], ww2hub: [] });
+    res.status(502).json({ live: false, error: String(error.message || error), ripple: [], ww2hub: [], rip: [] });
   }
 }
