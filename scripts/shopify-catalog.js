@@ -71,34 +71,41 @@ function mapProduct(product, collection) {
       values: option.values || (option.value ? [option.value] : []),
     }));
 
+  const images = [];
+  const seen = new Set();
+  const imageByVariant = new Map();
+  for (const img of product.images || []) {
+    if (!img?.src || seen.has(img.src)) continue;
+    seen.add(img.src);
+    const variantIds = (img.variant_ids || []).map(String);
+    images.push({
+      src: img.src,
+      alt: img.alt || product.title,
+      variantIds,
+    });
+    for (const id of variantIds) {
+      if (!imageByVariant.has(id)) imageByVariant.set(id, img.src);
+    }
+  }
+
   const variants = (product.variants || []).map((variant) => {
     const chosen = {};
     (product.options || []).forEach((option, index) => {
       const key = `option${index + 1}`;
       if (variant[key] && variant[key] !== "Default Title") chosen[option.name] = variant[key];
     });
+    const id = String(variant.id);
     return {
-      id: String(variant.id),
+      id,
       title: variant.title === "Default Title" ? "" : variant.title,
       available: Boolean(variant.available),
       amount: String(variant.price),
       options: chosen,
-      image: variant.featured_image?.src || "",
+      image: variant.featured_image?.src || imageByVariant.get(id) || "",
     };
   });
 
   const first = variants.find((variant) => variant.available) || variants[0];
-  const images = [];
-  const seen = new Set();
-  for (const img of product.images || []) {
-    if (!img?.src || seen.has(img.src)) continue;
-    seen.add(img.src);
-    images.push({
-      src: img.src,
-      alt: img.alt || product.title,
-      variantIds: (img.variant_ids || []).map(String),
-    });
-  }
   const image = first?.image || images[0]?.src || "/images/wordmark.png";
 
   return {
@@ -186,8 +193,15 @@ export async function fetchShopifyCatalog() {
 
   const ripple = [];
   const ww2hub = [];
+  const rip = [];
   for (const product of products) {
-    if (ripIds.has(String(product.id)) || isRipProduct(product)) continue;
+    // RIP In History products go to their own "rip" list with the same full
+    // product shape (variants, options, variantId), so the shop can render them
+    // with the normal Add to basket card instead of a "Buy on Shopify" link.
+    if (ripIds.has(String(product.id)) || isRipProduct(product)) {
+      rip.push(mapProduct(product, "rip"));
+      continue;
+    }
     const collection = assigned.get(String(product.id)) || guessCollection(product);
     const mapped = mapProduct(product, collection);
     if (collection === "ww2hub") ww2hub.push(mapped);
@@ -195,10 +209,11 @@ export async function fetchShopifyCatalog() {
   }
 
   return {
-    live: ripple.length + ww2hub.length > 0,
+    live: ripple.length + ww2hub.length + rip.length > 0,
     store: SHOPIFY_STORE,
     fetchedAt: new Date().toISOString(),
     ripple,
     ww2hub,
+    rip,
   };
 }

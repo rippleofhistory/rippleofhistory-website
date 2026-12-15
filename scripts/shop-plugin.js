@@ -32,7 +32,7 @@ export function shopPlugin() {
         json(res, 200, await load());
       } catch (error) {
         console.warn("[shopify]", error.message);
-        json(res, 502, { live: false, ripple: [], ww2hub: [], error: error.message });
+        json(res, 502, { live: false, ripple: [], ww2hub: [], rip: [], error: error.message });
       }
     });
   }

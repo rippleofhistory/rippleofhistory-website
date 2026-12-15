@@ -11,6 +11,7 @@ const CART_KEY = "roh-shop-cart-v2";
 export const PLACEHOLDER_CATALOG = {
   ripple: [],
   ww2hub: [],
+  rip: [],
 };
 
 function normalizeCatalog(data) {
@@ -19,6 +20,7 @@ function normalizeCatalog(data) {
     store: data.store || SHOPIFY_DOMAIN,
     ripple: Array.isArray(data.ripple) ? data.ripple : [],
     ww2hub: Array.isArray(data.ww2hub) ? data.ww2hub : [],
+    rip: Array.isArray(data.rip) ? data.rip : [],
   };
 }
 
@@ -64,19 +66,28 @@ export function writeCart(items) {
   return items;
 }
 
+export function storedImage(value) {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === "undefined" || trimmed === "null") return "";
+  return trimmed;
+}
+
 export function addToCart(product) {
   const items = readCart();
   const key = String(product.variantId || product.id);
   const existing = items.find((item) => item.key === key);
+  const image = storedImage(product.image);
   if (existing) {
     existing.quantity += 1;
+    if (!storedImage(existing.image) && image) existing.image = image;
   } else {
     items.push({
       key,
       id: product.id,
       variantId: product.variantId || null,
       title: product.title,
-      image: product.image,
+      image,
       amount: product.amount,
       currency: product.currency || "GBP",
       collection: product.collection,
