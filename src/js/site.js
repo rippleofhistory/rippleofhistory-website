@@ -137,14 +137,14 @@ export const DEEP_DIVES = [
 
 /** Fallback if the live YouTube feed cannot be reached. Kept current so a failed fetch is not the October list. */
 export const LATEST_VIDEOS = [
+  { id: "Wn2eecn7j6Q", title: "On this day in history. December 14th. Belsen Trials.", tag: "Short", length: "14 Dec", kind: "short" },
+  { id: "zovTCEjTRio", title: "New Posters in stock! Visit RippleofHistory Shop now!", tag: "Shop", length: "14 Dec", kind: "short" },
   { id: "6gEihHfNvOo", title: "On this day in history. December 13th. Battle of River Plate. Graf Spee Vs Ajax and Achilles.", tag: "Short", length: "13 Dec", kind: "short" },
   { id: "c6oZpzeqd94", title: "On this day in history. December 12th. Operation Winter Storm. russia finland", tag: "Short", length: "13 Dec", kind: "short" },
   { id: "qGapE6FYLlc", title: "On this day in history. December 11th. Germany declares War on USA.", tag: "Short", length: "12 Dec", kind: "short" },
   { id: "iB6SvChT11o", title: "On this day in history. December 10th. Royal Navy Disaster - HMS Prince of Wales & HMS Repulse sunk", tag: "Short", length: "11 Dec", kind: "short" },
   { id: "tUZq8mInE90", title: "On this day in history. December 9th. Operation Compass. japan china", tag: "Short", length: "9 Dec", kind: "short" },
   { id: "lDSoWKPoeHE", title: "This day in history. December 8th. US declares war on Japan. Japanese empire expansion. John Lennon", tag: "Short", length: "8 Dec", kind: "short" },
-  { id: "vlf4cfFOdtc", title: "This day in history. December 7th. A date of infamy. Pearl Harbour Japan Attack. Cockleshell Heroes", tag: "Short", length: "7 Dec", kind: "short" },
-  { id: "Wbcrhzqy7Rw", title: "On this day in history. December 6th. RIP Nana. Camp X Roald Dahl.", tag: "Short", length: "7 Dec", kind: "short" },
 ];
 
 export const VIDEO_FILTERS = [
