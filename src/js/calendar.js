@@ -1,4 +1,5 @@
 import { pad, monthName, formatOrdinal, todayParts, youtubeShortThumb, youtubeThumb } from "./site.js";
+import { formatYear } from "./dates.js";
 import { ERAS, eventsFor, hasVideo, eraLabel, randomEvent } from "./events.js";
 import { shortFor, hasShort, hydrateShorts } from "./shorts.js";
 import { dayPath, hubDayLink, hubForEvent, pathForEvent } from "./paths.js";
@@ -53,9 +54,8 @@ function writeHash() {
   if (location.hash !== next) history.replaceState(null, "", next);
 }
 
-function yearLabel(year) {
-  if (year < 0) return `${Math.abs(year)} BC`;
-  return String(year);
+function yearLabel(event) {
+  return formatYear(event);
 }
 
 function headingFor(month, day) {
@@ -154,7 +154,7 @@ function timeline(events) {
         .map(
           (event, index) => `
             <li class="tl-item" style="--i:${index}">
-              <span class="tl-year">${yearLabel(event.y)}</span>
+              <span class="tl-year">${yearLabel(event)}</span>
               <article class="tl-card ${event.more ? "has-more" : ""}">
                 <div class="meta">${escapeHtml(event.loc)} · ${escapeHtml(eraLabel(event.era))}</div>
                 <h3><a href="${pathForEvent(event)}">${escapeHtml(event.title)}</a></h3>

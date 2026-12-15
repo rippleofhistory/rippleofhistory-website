@@ -1,0 +1,1754 @@
+Clear duplicates: 425 groups
+
+1-2-1492
+  canonical  /on-this-day/1492-01-02-granada-falls.html  Granada falls
+  duplicate   /on-this-day/1492-01-02-boabdil-leaves-granada.html  Boabdil leaves Granada
+
+1-3-1521
+  canonical  /on-this-day/1521-01-03-luther-officially-cancelled.html  Luther, officially cancelled
+  duplicate   /on-this-day/1521-01-03-luther-at-worms-the-paperwork.html  Luther at Worms, the paperwork
+
+1-5-1066
+  canonical  /on-this-day/1066-01-05-the-confessor-dies.html  The Confessor dies
+  duplicate   /on-this-day/1066-01-05-the-witan-has-a-vacancy.html  The Witan has a vacancy
+
+1-6-1066
+  canonical  /on-this-day/1066-01-06-harold-takes-the-crown.html  Harold takes the crown
+  duplicate   /on-this-day/1066-01-06-harold-crowned-still.html  Harold crowned, still
+
+1-7-1610
+  canonical  /on-this-day/1610-01-07-galileo-finds-company.html  Galileo finds company
+  duplicate   /on-this-day/1610-01-07-galileos-sidereus-nuncius-brewing.html  Galileo’s Sidereus Nuncius, brewing
+
+1-10-49
+  canonical  /on-this-day/bce-49-01-10-the-rubicon.html  The Rubicon
+  duplicate   /on-this-day/49-01-10-caesar-still-on-the-wrong-side-of-the-river.html  Caesar still on the wrong side of the river
+  duplicate   /on-this-day/49-01-10-the-senate-panics-in-rome.html  The Senate panics in Rome
+
+1-11-630
+  canonical  /on-this-day/630-01-11-mecca-falls-to-muhammad.html  Mecca falls to Muhammad
+  duplicate   /on-this-day/630-01-11-muhammad-enters-mecca.html  Muhammad enters Mecca
+
+1-13-1898
+  canonical  /on-this-day/1898-01-13-jaccuse.html  J’Accuse
+  duplicate   /on-this-day/1898-01-13-zola-on-the-front-page.html  Zola on the front page
+  duplicate   /on-this-day/1898-01-13-emile-zola-on-trial-soon.html  Emile Zola on trial soon
+
+1-14-1858
+  canonical  /on-this-day/1858-01-14-orsini-bombs-napoleon-iii.html  Orsini bombs Napoleon III
+  duplicate   /on-this-day/1858-01-14-napoleon-iii-survives-orsini.html  Napoleon III survives Orsini
+
+1-15-1559
+  canonical  /on-this-day/1559-01-15-elizabeth-crowned.html  Elizabeth crowned
+  duplicate   /on-this-day/1559-01-15-elizabeths-coronation.html  Elizabeth’s coronation
+
+1-16-27
+  canonical  /on-this-day/27-01-16-augustus-in-so-many-words.html  Augustus, in so many words
+  duplicate   /on-this-day/27-01-16-octavian-becomes-augustus.html  Octavian becomes Augustus
+  duplicate   /on-this-day/27-01-16-the-senates-gift-of-titles.html  The Senate’s gift of titles
+
+1-17-1773
+  canonical  /on-this-day/1773-01-17-cook-crosses-the-antarctic-circle.html  Cook crosses the Antarctic Circle
+  duplicate   /on-this-day/1773-01-17-cook-in-the-antarctic-circle.html  Cook in the Antarctic Circle
+
+1-18-1871
+  canonical  /on-this-day/1871-01-18-a-german-empire-in-a-french-palace.html  A German empire, in a French palace
+  duplicate   /on-this-day/1871-01-18-german-empire-proclaimed.html  German Empire proclaimed
+
+1-19-1915
+  canonical  /on-this-day/1915-01-19-the-first-zeppelin-raid-on-britain.html  The first Zeppelin raid on Britain
+  duplicate   /on-this-day/1915-01-19-first-zeppelin-raid-on-britain.html  First Zeppelin raid on Britain
+  duplicate   /on-this-day/1915-01-19-the-first-air-raid-casualties-in-britain.html  The first air raid casualties in Britain
+
+1-20-1649
+  canonical  /on-this-day/1649-01-20-the-king-in-the-dock.html  The king in the dock
+  duplicate   /on-this-day/1649-01-20-charles-is-trial-opens.html  Charles I’s trial opens
+
+1-20-1981
+  canonical  /on-this-day/1981-01-20-iran-hostage-crisis-ends.html  Iran hostage crisis ends
+  duplicate   /on-this-day/1981-01-20-the-hostages-leave-tehran.html  The hostages leave Tehran
+
+1-21-1793
+  canonical  /on-this-day/1793-01-21-louis-xvi-shortened.html  Louis XVI, shortened
+  duplicate   /on-this-day/1793-01-21-louis-xvi-executed.html  Louis XVI executed
+
+1-22-1901
+  canonical  /on-this-day/1901-01-22-victoria-is-gone.html  Victoria is gone
+  duplicate   /on-this-day/1901-01-22-queen-victoria-dies.html  Queen Victoria dies
+
+1-22-1973
+  canonical  /on-this-day/1973-01-22-roe-v-wade-decided.html  Roe v. Wade decided
+  duplicate   /on-this-day/1973-01-22-the-supreme-court-roe.html  The Supreme Court, Roe
+
+1-24-41
+  canonical  /on-this-day/41-01-24-caligula-cancelled-with-extreme-prejudice.html  Caligula, cancelled with extreme prejudice
+  duplicate   /on-this-day/41-01-24-caligula-assassinated.html  Caligula assassinated
+
+1-24-1848
+  canonical  /on-this-day/1848-01-24-california-gold-discovered.html  California gold discovered
+  duplicate   /on-this-day/1848-01-24-marshall-finds-gold.html  Marshall finds gold
+
+1-25-1533
+  canonical  /on-this-day/1533-01-25-henry-marries-anne-quietly.html  Henry marries Anne, quietly
+  duplicate   /on-this-day/1533-01-25-henry-marries-anne-boleyn-in-secret.html  Henry marries Anne Boleyn in secret
+
+1-25-1924
+  canonical  /on-this-day/1924-01-25-the-first-winter-olympics-open.html  The first Winter Olympics open
+  duplicate   /on-this-day/1924-01-25-the-first-winter-olympics.html  The first Winter Olympics
+
+1-26-1788
+  canonical  /on-this-day/1788-01-26-the-first-fleet.html  The First Fleet
+  duplicate   /on-this-day/1788-01-26-first-fleet-at-sydney-cove.html  First Fleet at Sydney Cove
+
+1-26-1950
+  canonical  /on-this-day/1950-01-26-india-becomes-a-republic.html  India becomes a republic
+  duplicate   /on-this-day/1950-01-26-the-indian-constitution-in-force.html  The Indian constitution in force
+
+1-27-1967
+  canonical  /on-this-day/1967-01-27-apollo-1-fire.html  Apollo 1 fire
+  duplicate   /on-this-day/1967-01-27-apollo-1.html  Apollo 1
+
+1-28-1813
+  canonical  /on-this-day/1813-01-28-pride-and-prejudice-published.html  Pride and Prejudice published
+  duplicate   /on-this-day/1813-01-28-pride-and-prejudice.html  Pride and Prejudice
+
+1-29-1886
+  canonical  /on-this-day/1886-01-29-benz-patents-the-motorwagen.html  Benz patents the motorwagen
+  duplicate   /on-this-day/1886-01-29-benzs-patent.html  Benz’s patent
+
+1-30-1948
+  canonical  /on-this-day/1948-01-30-gandhi-assassinated.html  Gandhi assassinated
+  duplicate   /on-this-day/1948-01-30-gandhi.html  Gandhi
+
+2-1-1793
+  canonical  /on-this-day/1793-02-01-france-declares-war-on-britain-and-the-dutch.html  France declares war on Britain and the Dutch
+  duplicate   /on-this-day/1793-02-01-france-vs-britain-again.html  France vs Britain, again
+
+2-1-1943
+  canonical  /on-this-day/1943-02-01-stalingrad-over.html  Stalingrad, over
+  duplicate   /on-this-day/1943-02-01-stalingrad-ends.html  Stalingrad ends
+
+2-2-1461
+  canonical  /on-this-day/1461-02-02-battle-of-mortimers-cross.html  Battle of Mortimer’s Cross
+  duplicate   /on-this-day/1461-02-02-mortimers-cross.html  Mortimer’s Cross
+
+2-2-1922
+  canonical  /on-this-day/1922-02-02-ulysses-published.html  Ulysses published
+  duplicate   /on-this-day/1922-02-02-ulysses.html  Ulysses
+
+2-3-1461
+  canonical  /on-this-day/1461-02-03-battle-of-the-second-st-albans.html  Battle of the Second St Albans
+  duplicate   /on-this-day/1461-02-03-second-battle-of-st-albans.html  Second Battle of St Albans
+
+2-3-1488
+  canonical  /on-this-day/1488-02-03-bartolomeu-dias-rounds-the-cape.html  Bartolomeu Dias rounds the Cape
+  duplicate   /on-this-day/1488-02-03-dias-and-the-cape.html  Dias and the Cape
+
+2-4-211
+  canonical  /on-this-day/211-02-04-septimius-severus-dies-at-york.html  Septimius Severus dies at York
+  duplicate   /on-this-day/211-02-04-severus-dies-at-york.html  Severus dies at York
+
+2-6-1952
+  canonical  /on-this-day/1952-02-06-george-vi-dies.html  George VI dies
+  duplicate   /on-this-day/1952-02-06-the-second-elizabethan-age.html  The second Elizabethan age
+
+2-7-1812
+  canonical  /on-this-day/1812-02-07-dickens-born.html  Dickens born
+  duplicate   /on-this-day/1812-02-07-a-novelist-in-portsmouth.html  A novelist in Portsmouth
+
+2-8-1587
+  canonical  /on-this-day/1587-02-08-mary-queen-of-scots-executed.html  Mary, Queen of Scots, executed
+  duplicate   /on-this-day/1587-02-08-fotheringhay.html  Fotheringhay
+
+2-9-1942
+  canonical  /on-this-day/1942-02-09-french-liners-burned-at-new-york.html  French liners burned at New York
+  duplicate   /on-this-day/1942-02-09-normandie-burns-in-new-york.html  Normandie burns in New York
+
+2-9-1969
+  canonical  /on-this-day/1969-02-09-the-boeing-747-first-flies.html  The Boeing 747 first flies
+  duplicate   /on-this-day/1969-02-09-the-747-flies.html  The 747 flies
+
+2-10-1840
+  canonical  /on-this-day/1840-02-10-victoria-marries-albert.html  Victoria marries Albert
+  duplicate   /on-this-day/1840-02-10-a-wedding-at-st-jamess.html  A wedding at St James’s
+
+2-11-1990
+  canonical  /on-this-day/1990-02-11-mandela-walks-free.html  Mandela walks free
+  duplicate   /on-this-day/1990-02-11-a-road-in-cape-town.html  A road in Cape Town
+
+2-12-1809
+  canonical  /on-this-day/1809-02-12-darwin-and-lincoln-born.html  Darwin and Lincoln born
+  duplicate   /on-this-day/1809-02-12-two-births.html  Two births
+
+2-13-1689
+  canonical  /on-this-day/1689-02-13-william-and-mary-offered-the-crown.html  William and Mary offered the crown
+  duplicate   /on-this-day/1689-02-13-a-job-offer-to-william-and-mary.html  A job offer to William and Mary
+
+2-14-1779
+  canonical  /on-this-day/1779-02-14-cook-killed-in-hawaii.html  Cook killed in Hawaii
+  duplicate   /on-this-day/1779-02-14-kealakekua.html  Kealakekua
+
+2-15-1898
+  canonical  /on-this-day/1898-02-15-uss-maine-explodes-in-havana.html  USS Maine explodes in Havana
+  duplicate   /on-this-day/1898-02-15-the-maine.html  The Maine
+
+2-15-1942
+  canonical  /on-this-day/1942-02-15-singapore-falls.html  Singapore falls
+  duplicate   /on-this-day/1942-02-15-singapore-surrenders.html  Singapore surrenders
+
+2-16-1646
+  canonical  /on-this-day/1646-02-16-charles-i-surrenders-to-the-scots.html  Charles I surrenders to the Scots
+  duplicate   /on-this-day/1646-02-16-newark.html  Newark
+
+2-16-1804
+  canonical  /on-this-day/1804-02-16-uss-philadelphia-burned.html  USS Philadelphia burned
+  duplicate   /on-this-day/1804-02-16-decatur-burns-the-philadelphia.html  Decatur burns the Philadelphia
+
+2-17-1600
+  canonical  /on-this-day/1600-02-17-giordano-bruno-burned.html  Giordano Bruno burned
+  duplicate   /on-this-day/1600-02-17-bruno-burned.html  Bruno burned
+
+2-17-1864
+  canonical  /on-this-day/1864-02-17-h-l-hunley-sinks-the-housatonic.html  H. L. Hunley sinks the Housatonic
+  duplicate   /on-this-day/1864-02-17-the-hunley.html  The Hunley
+
+2-18-1478
+  canonical  /on-this-day/1478-02-18-the-duke-of-clarence-drowned-in-malmsey.html  The Duke of Clarence, drowned in malmsey
+  duplicate   /on-this-day/1478-02-18-clarence-drowned-in-malmsey-traditionally.html  Clarence drowned in malmsey, traditionally
+
+2-18-1930
+  canonical  /on-this-day/1930-02-18-pluto-discovered.html  Pluto discovered
+  duplicate   /on-this-day/1930-02-18-pluto.html  Pluto
+
+2-19-197
+  canonical  /on-this-day/197-02-19-battle-of-lugdunum.html  Battle of Lugdunum
+  duplicate   /on-this-day/197-02-19-lugdunum.html  Lugdunum
+
+2-19-1942
+  canonical  /on-this-day/1942-02-19-roosevelt-signs-executive-order-9066.html  Roosevelt signs Executive Order 9066
+  duplicate   /on-this-day/1942-02-19-order-9066.html  Order 9066
+
+2-20-1472
+  canonical  /on-this-day/1472-02-20-orkney-and-shetland-pledged.html  Orkney and Shetland pledged
+  duplicate   /on-this-day/1472-02-20-orkney-and-shetland-pledged-to-scotland.html  Orkney and Shetland pledged to Scotland
+
+2-20-1792
+  canonical  /on-this-day/1792-02-20-the-us-post-office-department-established.html  The US Post Office Department established
+  duplicate   /on-this-day/1792-02-20-the-post-office.html  The Post Office
+
+2-21-1804
+  canonical  /on-this-day/1804-02-21-the-first-steam-locomotive-penydarren.html  The first steam locomotive, Penydarren
+  duplicate   /on-this-day/1804-02-21-penydarren.html  Penydarren
+
+2-22-1797
+  canonical  /on-this-day/1797-02-22-the-last-invasion-of-britain.html  The last invasion of Britain
+  duplicate   /on-this-day/1797-02-22-the-last-invasion-of-britain-fishguard.html  The last invasion of Britain, Fishguard
+  duplicate   /on-this-day/1797-02-22-fishguard.html  Fishguard
+
+2-23-1836
+  canonical  /on-this-day/1836-02-23-the-alamo-siege-begins.html  The Alamo siege begins
+  duplicate   /on-this-day/1836-02-23-the-alamo-day-one-of-the-siege.html  The Alamo, day one of the siege
+
+2-23-1945
+  canonical  /on-this-day/1945-02-23-the-flag-on-iwo-jima.html  The flag on Iwo Jima
+  duplicate   /on-this-day/1945-02-23-flag-on-iwo-jima.html  Flag on Iwo Jima
+
+2-24-1582
+  canonical  /on-this-day/1582-02-24-gregory-skips-ten-days.html  Gregory skips ten days
+  duplicate   /on-this-day/1582-02-24-gregory-orders-ten-days-skipped.html  Gregory orders ten days skipped
+
+2-24-1868
+  canonical  /on-this-day/1868-02-24-andrew-johnson-impeached.html  Andrew Johnson impeached
+  duplicate   /on-this-day/1868-02-24-johnson-impeached.html  Johnson impeached
+
+2-25-1570
+  canonical  /on-this-day/1570-02-25-pius-vs-bull-against-elizabeth.html  Pius V’s bull against Elizabeth
+  duplicate   /on-this-day/1570-02-25-pius-vs-bull-against-elizabeth-circulating.html  Pius V’s bull against Elizabeth, circulating
+
+2-25-1956
+  canonical  /on-this-day/1956-02-25-khrushchevs-secret-speech.html  Khrushchev’s Secret Speech
+  duplicate   /on-this-day/1956-02-25-the-secret-speech.html  The Secret Speech
+
+2-26-1935
+  canonical  /on-this-day/1935-02-26-radar-demonstrated-to-the-air-ministry.html  Radar demonstrated to the Air Ministry
+  duplicate   /on-this-day/1935-02-26-radar-at-daventry.html  Radar at Daventry
+
+2-27-1933
+  canonical  /on-this-day/1933-02-27-the-reichstag-burns.html  The Reichstag burns
+  duplicate   /on-this-day/1933-02-27-a-parliament-burns.html  A parliament burns
+
+2-28-1986
+  canonical  /on-this-day/1986-02-28-olof-palme-assassinated.html  Olof Palme assassinated
+  duplicate   /on-this-day/1986-02-28-palme.html  Palme
+
+2-29-1504
+  canonical  /on-this-day/1504-02-29-columbus-and-the-eclipse.html  Columbus and the eclipse
+  duplicate   /on-this-day/1504-02-29-an-eclipse-in-jamaica.html  An eclipse in Jamaica
+
+3-1-1815
+  canonical  /on-this-day/1815-03-01-napoleon-lands-in-france-from-elba.html  Napoleon lands in France from Elba
+  duplicate   /on-this-day/1815-03-01-golfe-juan.html  Golfe-Juan
+
+3-2-1956
+  canonical  /on-this-day/1956-03-02-morocco-independent.html  Morocco independent
+  duplicate   /on-this-day/1956-03-02-rabat.html  Rabat
+
+3-3-1924
+  canonical  /on-this-day/1924-03-03-the-caliphate-abolished.html  The caliphate abolished
+  duplicate   /on-this-day/1924-03-03-the-caliphate-ends.html  The caliphate ends
+
+3-4-1461
+  canonical  /on-this-day/1461-03-04-edward-iv-proclaimed.html  Edward IV proclaimed
+  duplicate   /on-this-day/1461-03-04-edward-iv-proclaimed-in-london.html  Edward IV proclaimed in London
+
+3-4-1917
+  canonical  /on-this-day/1917-03-04-jeannette-rankin-takes-her-house-seat.html  Jeannette Rankin takes her House seat
+  duplicate   /on-this-day/1917-03-04-jeannette-rankin.html  Jeannette Rankin
+
+3-5-1946
+  canonical  /on-this-day/1946-03-05-churchills-iron-curtain-speech.html  Churchill’s Iron Curtain speech
+  duplicate   /on-this-day/1946-03-05-fulton.html  Fulton
+
+3-6-1957
+  canonical  /on-this-day/1957-03-06-ghana-independent.html  Ghana independent
+  duplicate   /on-this-day/1957-03-06-accra.html  Accra
+
+3-7-1936
+  canonical  /on-this-day/1936-03-07-hitler-remilitarises-the-rhineland.html  Hitler remilitarises the Rhineland
+  duplicate   /on-this-day/1936-03-07-the-rhineland.html  The Rhineland
+
+3-8-1702
+  canonical  /on-this-day/1702-03-08-anne-becomes-queen.html  Anne becomes queen
+  duplicate   /on-this-day/1702-03-08-queen-anne.html  Queen Anne
+
+3-9-1796
+  canonical  /on-this-day/1796-03-09-napoleon-marries-josephine.html  Napoleon marries Josephine
+  duplicate   /on-this-day/1796-03-09-napoleon-marries-josephine-2.html  Napoleon marries Joséphine
+
+3-9-1945
+  canonical  /on-this-day/1945-03-09-us-firebombs-tokyo.html  US firebombs Tokyo
+  duplicate   /on-this-day/1945-03-09-tokyo-on-fire.html  Tokyo on fire
+
+3-10-241
+  canonical  /on-this-day/241-03-10-rome-beats-carthage-at-sea.html  Rome beats Carthage at sea
+  duplicate   /on-this-day/241-03-10-battle-of-the-aegates.html  Battle of the Aegates
+
+3-10-1952
+  canonical  /on-this-day/1952-03-10-fulgencio-batistas-coup-in-cuba.html  Fulgencio Batista’s coup in Cuba
+  duplicate   /on-this-day/1952-03-10-batistas-coup.html  Batista’s coup
+
+3-11-1708
+  canonical  /on-this-day/1708-03-11-pretender-tries-scotland.html  Pretender tries Scotland
+  duplicate   /on-this-day/1708-03-11-the-old-pretenders-fleet-off-scotland.html  The Old Pretender’s fleet off Scotland
+
+3-11-1941
+  canonical  /on-this-day/1941-03-11-lend-lease-signed.html  Lend-Lease signed
+  duplicate   /on-this-day/1941-03-11-lend-lease.html  Lend-Lease
+
+3-12-1894
+  canonical  /on-this-day/1894-03-12-coca-cola-sold-in-bottles.html  Coca-Cola sold in bottles
+  duplicate   /on-this-day/1894-03-12-coke-in-a-bottle.html  Coke in a bottle
+
+3-13-1781
+  canonical  /on-this-day/1781-03-13-herschel-discovers-uranus.html  Herschel discovers Uranus
+  duplicate   /on-this-day/1781-03-13-uranus.html  Uranus
+
+3-14-1883
+  canonical  /on-this-day/1883-03-14-marx-dies.html  Marx dies
+  duplicate   /on-this-day/1883-03-14-highgate.html  Highgate
+
+3-15-1917
+  canonical  /on-this-day/1917-03-15-the-tsar-abdicates.html  The Tsar abdicates
+  duplicate   /on-this-day/1917-03-15-a-railway-carriage-in-pskov.html  A railway carriage in Pskov
+
+3-16-1850
+  canonical  /on-this-day/1850-03-16-the-scarlet-letter-published.html  The Scarlet Letter published
+  duplicate   /on-this-day/1850-03-16-the-scarlet-letter.html  The Scarlet Letter
+
+3-17-45
+  canonical  /on-this-day/45-03-17-caesars-last-triumph.html  Caesar’s last triumph
+  duplicate   /on-this-day/45-03-17-caesar-still-very-much-alive.html  Caesar still very much alive
+
+3-17-1762
+  canonical  /on-this-day/1762-03-17-the-first-st-patricks-parade-in-new-york.html  The first St Patrick’s parade in New York
+  duplicate   /on-this-day/1762-03-17-a-parade-in-new-york.html  A parade in New York
+
+3-18-1965
+  canonical  /on-this-day/1965-03-18-the-first-spacewalk-leonov.html  The first spacewalk, Leonov
+  duplicate   /on-this-day/1965-03-18-leonov.html  Leonov
+
+3-19-2003
+  canonical  /on-this-day/2003-03-19-the-iraq-war-begins.html  The Iraq War begins
+  duplicate   /on-this-day/2003-03-19-shock-and-awe.html  Shock and awe
+
+3-20-1602
+  canonical  /on-this-day/1602-03-20-the-dutch-east-india-company.html  The Dutch East India Company
+  duplicate   /on-this-day/1602-03-20-the-voc-chartered.html  The VOC chartered
+
+3-20-1965
+  canonical  /on-this-day/1965-03-20-the-selma-march-third-attempt.html  The Selma march, third attempt
+  duplicate   /on-this-day/1965-03-20-selma-the-third-march.html  Selma, the third march
+
+3-21-1960
+  canonical  /on-this-day/1960-03-21-sharpeville-massacre.html  Sharpeville massacre
+  duplicate   /on-this-day/1960-03-21-sharpeville.html  Sharpeville
+
+3-22-1765
+  canonical  /on-this-day/1765-03-22-the-stamp-act-passed.html  The Stamp Act passed
+  duplicate   /on-this-day/1765-03-22-the-stamp-act.html  The Stamp Act
+
+3-23-1919
+  canonical  /on-this-day/1919-03-23-mussolini-founds-the-fasci.html  Mussolini founds the Fasci
+  duplicate   /on-this-day/1919-03-23-a-hall-in-milan.html  A hall in Milan
+
+3-24-1989
+  canonical  /on-this-day/1989-03-24-exxon-valdez.html  Exxon Valdez
+  duplicate   /on-this-day/1989-03-24-valdez.html  Valdez
+
+3-25-1957
+  canonical  /on-this-day/1957-03-25-the-treaty-of-rome-signed.html  The Treaty of Rome signed
+  duplicate   /on-this-day/1957-03-25-rome-a-treaty.html  Rome, a treaty
+
+3-26-1830
+  canonical  /on-this-day/1830-03-26-the-book-of-mormon-published.html  The Book of Mormon published
+  duplicate   /on-this-day/1830-03-26-book-of-mormon-published.html  Book of Mormon published
+
+3-26-1979
+  canonical  /on-this-day/1979-03-26-egypt-israel-peace-treaty.html  Egypt–Israel peace treaty
+  duplicate   /on-this-day/1979-03-26-a-lawn-in-washington.html  A lawn in Washington
+
+3-27-1625
+  canonical  /on-this-day/1625-03-27-charles-i-becomes-king.html  Charles I becomes king
+  duplicate   /on-this-day/1625-03-27-charles-i.html  Charles I
+
+3-27-1964
+  canonical  /on-this-day/1964-03-27-good-friday-earthquake.html  Good Friday earthquake
+  duplicate   /on-this-day/1964-03-27-good-friday-earthquake-alaska.html  Good Friday earthquake, Alaska
+
+3-29-1973
+  canonical  /on-this-day/1973-03-29-the-last-us-combat-troops-leave-vietnam.html  The last US combat troops leave Vietnam
+  duplicate   /on-this-day/1973-03-29-the-last-combat-troops-leave-vietnam.html  The last combat troops leave Vietnam
+
+3-30-1867
+  canonical  /on-this-day/1867-03-30-sewards-icebox.html  Seward’s Icebox
+  duplicate   /on-this-day/1867-03-30-alaska-purchased.html  Alaska purchased
+
+3-30-1981
+  canonical  /on-this-day/1981-03-30-reagan-shot.html  Reagan shot
+  duplicate   /on-this-day/1981-03-30-a-taxi-in-washington.html  A taxi in Washington
+
+3-31-1492
+  canonical  /on-this-day/1492-03-31-the-alhambra-decree-expulsion-of-jews-from-spain.html  The Alhambra Decree, expulsion of Jews from Spain
+  duplicate   /on-this-day/1492-03-31-the-alhambra-decree.html  The Alhambra Decree
+
+3-31-1889
+  canonical  /on-this-day/1889-03-31-the-eiffel-tower-opens.html  The Eiffel Tower opens
+  duplicate   /on-this-day/1889-03-31-eiffel-tower-opens.html  Eiffel Tower opens
+
+4-1-1976
+  canonical  /on-this-day/1976-04-01-apple-computer-founded.html  Apple Computer founded
+  duplicate   /on-this-day/1976-04-01-two-steves-and-a-fruit.html  Two Steves and a fruit
+
+4-2-1801
+  canonical  /on-this-day/1801-04-02-battle-of-copenhagen.html  Battle of Copenhagen
+  duplicate   /on-this-day/1801-04-02-copenhagen.html  Copenhagen
+
+4-3-1860
+  canonical  /on-this-day/1860-04-03-the-pony-express-begins.html  The Pony Express begins
+  duplicate   /on-this-day/1860-04-03-the-pony-express.html  The Pony Express
+
+4-4-1949
+  canonical  /on-this-day/1949-04-04-nato-signed.html  NATO signed
+  duplicate   /on-this-day/1949-04-04-a-treaty-in-washington.html  A treaty in Washington
+
+4-5-1955
+  canonical  /on-this-day/1955-04-05-churchill-resigns-as-pm.html  Churchill resigns as PM
+  duplicate   /on-this-day/1955-04-05-churchill-resigns.html  Churchill resigns
+
+4-6-1199
+  canonical  /on-this-day/1199-04-06-richard-the-lionheart-wounded.html  Richard the Lionheart wounded
+  duplicate   /on-this-day/1199-04-06-richard-i-wounded-at-chalus.html  Richard I wounded at Châlus
+
+4-6-1917
+  canonical  /on-this-day/1917-04-06-the-us-declares-war-on-germany.html  The US declares war on Germany
+  duplicate   /on-this-day/1917-04-06-congress-votes-for-war.html  Congress votes for war
+
+4-7-451
+  canonical  /on-this-day/451-04-07-attila-in-gaul.html  Attila in Gaul
+  duplicate   /on-this-day/451-04-07-attila-in-gaul-the-season.html  Attila in Gaul, the season
+
+4-7-1948
+  canonical  /on-this-day/1948-04-07-who-founded.html  WHO founded
+  duplicate   /on-this-day/1948-04-07-who.html  WHO
+
+4-8-1820
+  canonical  /on-this-day/1820-04-08-the-venus-de-milo-found.html  The Venus de Milo found
+  duplicate   /on-this-day/1820-04-08-venus-de-milo-found.html  Venus de Milo found
+
+4-8-1904
+  canonical  /on-this-day/1904-04-08-the-entente-cordiale.html  The Entente Cordiale
+  duplicate   /on-this-day/1904-04-08-entente-cordiale.html  Entente Cordiale
+
+4-9-1940
+  canonical  /on-this-day/1940-04-09-germany-invades-denmark-and-norway.html  Germany invades Denmark and Norway
+  duplicate   /on-this-day/1940-04-09-weserubung.html  Weserübung
+
+4-10-1633
+  canonical  /on-this-day/1633-04-10-bananas-displayed-in-a-london-shop-window-a-date-often-cited.html  Bananas displayed in a London shop window, a date often cited
+  duplicate   /on-this-day/1633-04-10-bananas-in-a-window.html  Bananas in a window
+
+4-11-1814
+  canonical  /on-this-day/1814-04-11-napoleon-abdicates.html  Napoleon abdicates
+  duplicate   /on-this-day/1814-04-11-napoleon-abdicates-first-time.html  Napoleon abdicates, first time
+
+4-11-1961
+  canonical  /on-this-day/1961-04-11-the-trial-of-adolf-eichmann-begins.html  The trial of Adolf Eichmann begins
+  duplicate   /on-this-day/1961-04-11-eichmann-in-a-glass-box.html  Eichmann in a glass box
+
+4-12-1961
+  canonical  /on-this-day/1961-04-12-gagarin-in-orbit.html  Gagarin in orbit
+  duplicate   /on-this-day/1961-04-12-108-minutes.html  108 minutes
+
+4-13-1598
+  canonical  /on-this-day/1598-04-13-the-edict-of-nantes.html  The Edict of Nantes
+  duplicate   /on-this-day/1598-04-13-edict-of-nantes.html  Edict of Nantes
+
+4-13-1919
+  canonical  /on-this-day/1919-04-13-amritsar-massacre.html  Amritsar massacre
+  duplicate   /on-this-day/1919-04-13-amritsar.html  Amritsar
+
+4-14-1931
+  canonical  /on-this-day/1931-04-14-the-second-spanish-republic-proclaimed.html  The Second Spanish Republic proclaimed
+  duplicate   /on-this-day/1931-04-14-spains-second-republic.html  Spain’s second republic
+
+4-15-1755
+  canonical  /on-this-day/1755-04-15-johnsons-dictionary-published.html  Johnson’s Dictionary published
+  duplicate   /on-this-day/1755-04-15-johnsons-dictionary.html  Johnson’s Dictionary
+
+4-16-1917
+  canonical  /on-this-day/1917-04-16-lenin-arrives-at-the-finland-station.html  Lenin arrives at the Finland Station
+  duplicate   /on-this-day/1917-04-16-finland-station.html  Finland Station
+
+4-17-1397
+  canonical  /on-this-day/1397-04-17-chaucer-tells-the-canterbury-tales-a-traditional-dating-of-court-reading.html  Chaucer tells the Canterbury Tales, a traditional dating of court reading
+  duplicate   /on-this-day/1397-04-17-a-court-reading-of-tales.html  A court reading of tales
+
+4-18-1906
+  canonical  /on-this-day/1906-04-18-san-francisco-earthquake.html  San Francisco earthquake
+  duplicate   /on-this-day/1906-04-18-san-francisco.html  San Francisco
+
+4-19-1943
+  canonical  /on-this-day/1943-04-19-warsaw-ghetto-uprising-begins.html  Warsaw Ghetto Uprising begins
+  duplicate   /on-this-day/1943-04-19-the-ghetto-fights.html  The ghetto fights
+
+4-20-1902
+  canonical  /on-this-day/1902-04-20-curies-isolate-radium.html  Curies isolate radium
+  duplicate   /on-this-day/1902-04-20-radium-isolated.html  Radium isolated
+
+4-21-1918
+  canonical  /on-this-day/1918-04-21-the-red-baron-killed.html  The Red Baron killed
+  duplicate   /on-this-day/1918-04-21-the-red-baron.html  The Red Baron
+
+4-22-1970
+  canonical  /on-this-day/1970-04-22-the-first-earth-day.html  The first Earth Day
+  duplicate   /on-this-day/1970-04-22-earth-day.html  Earth Day
+
+4-23-1564
+  canonical  /on-this-day/1564-04-23-shakespeare-born-probably.html  Shakespeare born — probably
+  duplicate   /on-this-day/1564-04-23-shakespeare-born-probably-2.html  Shakespeare born, probably
+
+4-23-1616
+  canonical  /on-this-day/1616-04-23-shakespeare-dies-and-cervantes-too.html  Shakespeare dies, and Cervantes too
+  duplicate   /on-this-day/1616-04-23-two-deaths-one-date.html  Two deaths, one date
+
+4-24-1800
+  canonical  /on-this-day/1800-04-24-library-of-congress-established.html  Library of Congress established
+  duplicate   /on-this-day/1800-04-24-a-library-for-congress.html  A library for Congress
+
+4-25-1792
+  canonical  /on-this-day/1792-04-25-la-marseillaise-composed.html  La Marseillaise composed
+  duplicate   /on-this-day/1792-04-25-a-song-in-strasbourg.html  A song in Strasbourg
+
+4-26-1986
+  canonical  /on-this-day/1986-04-26-chernobyl.html  Chernobyl
+  duplicate   /on-this-day/1986-04-26-a-test-at-chernobyl.html  A test at Chernobyl
+
+4-27-1945
+  canonical  /on-this-day/1945-04-27-mussolini-captured.html  Mussolini captured
+  duplicate   /on-this-day/1945-04-27-dongo.html  Dongo
+
+4-28-1969
+  canonical  /on-this-day/1969-04-28-de-gaulle-resigns.html  de Gaulle resigns
+  duplicate   /on-this-day/1969-04-28-de-gaulle-goes.html  de Gaulle goes
+
+4-29-1429
+  canonical  /on-this-day/1429-04-29-joan-of-arc-enters-orleans.html  Joan of Arc enters Orléans
+  duplicate   /on-this-day/1429-04-29-orleans-joan-arrives.html  Orléans, Joan arrives
+
+4-30-1975
+  canonical  /on-this-day/1975-04-30-saigon-falls.html  Saigon falls
+  duplicate   /on-this-day/1975-04-30-a-roof-in-saigon.html  A roof in Saigon
+
+5-1-1707
+  canonical  /on-this-day/1707-05-01-the-union-of-england-and-scotland.html  The Union of England and Scotland
+  duplicate   /on-this-day/1707-05-01-union-of-england-and-scotland.html  Union of England and Scotland
+
+5-1-1931
+  canonical  /on-this-day/1931-05-01-empire-state-building-opens.html  Empire State Building opens
+  duplicate   /on-this-day/1931-05-01-a-102-floor-opening.html  A 102-floor opening
+
+5-2-1945
+  canonical  /on-this-day/1945-05-02-berlin-falls.html  Berlin falls
+  duplicate   /on-this-day/1945-05-02-a-flag-on-the-reichstag.html  A flag on the Reichstag
+
+5-3-1469
+  canonical  /on-this-day/1469-05-03-machiavelli-born.html  Machiavelli born
+  duplicate   /on-this-day/1469-05-03-a-birth-in-florence.html  A birth in Florence
+
+5-3-1808
+  canonical  /on-this-day/1808-05-03-madrids-second-of-may-the-day-after.html  Madrid’s second of May, the day after
+  duplicate   /on-this-day/1808-05-03-the-executions-of-the-third-of-may.html  The executions of the Third of May
+
+5-4-1471
+  canonical  /on-this-day/1471-05-04-battle-of-tewkesbury.html  Battle of Tewkesbury
+  duplicate   /on-this-day/1471-05-04-tewkesbury.html  Tewkesbury
+
+5-4-1979
+  canonical  /on-this-day/1979-05-04-thatcher-becomes-pm.html  Thatcher becomes PM
+  duplicate   /on-this-day/1979-05-04-a-grocers-daughter.html  A grocer’s daughter
+
+5-5-1862
+  canonical  /on-this-day/1862-05-05-cinco-de-mayo-puebla.html  Cinco de Mayo, Puebla
+  duplicate   /on-this-day/1862-05-05-puebla.html  Puebla
+
+5-6-1954
+  canonical  /on-this-day/1954-05-06-bannisters-four-minute-mile.html  Bannister’s four-minute mile
+  duplicate   /on-this-day/1954-05-06-iffley-road.html  Iffley Road
+
+5-7-1429
+  canonical  /on-this-day/1429-05-07-joan-lifts-the-siege-of-orleans.html  Joan lifts the siege of Orléans
+  duplicate   /on-this-day/1429-05-07-the-siege-lifts.html  The siege lifts
+
+5-8-1886
+  canonical  /on-this-day/1886-05-08-coca-cola-first-sold.html  Coca-Cola first sold
+  duplicate   /on-this-day/1886-05-08-a-soda-in-atlanta.html  A soda in Atlanta
+
+5-10-1869
+  canonical  /on-this-day/1869-05-10-the-golden-spike-promontory.html  The golden spike, Promontory
+  duplicate   /on-this-day/1869-05-10-a-golden-spike.html  A golden spike
+
+5-11-1949
+  canonical  /on-this-day/1949-05-11-israel-admitted-to-the-un.html  Israel admitted to the UN
+  duplicate   /on-this-day/1949-05-11-a-seat-in-new-york.html  A seat in New York
+
+5-12-1820
+  canonical  /on-this-day/1820-05-12-florence-nightingale-born.html  Florence Nightingale born
+  duplicate   /on-this-day/1820-05-12-a-birth-in-florence.html  A birth in Florence
+
+5-13-1607
+  canonical  /on-this-day/1607-05-13-jamestown-founded.html  Jamestown founded
+  duplicate   /on-this-day/1607-05-13-a-palisade-in-virginia.html  A palisade in Virginia
+
+5-14-1796
+  canonical  /on-this-day/1796-05-14-jenners-first-vaccination.html  Jenner’s first vaccination
+  duplicate   /on-this-day/1796-05-14-a-dairymaid-and-a-boy.html  A dairymaid and a boy
+
+5-15-1648
+  canonical  /on-this-day/1648-05-15-the-treaty-of-westphalia-brewing.html  The Treaty of Westphalia, brewing
+  duplicate   /on-this-day/1648-05-15-westphalia-talks-grinding-on.html  Westphalia talks grinding on
+
+5-15-1718
+  canonical  /on-this-day/1718-05-15-james-puckle-patents-a-machine-gun.html  James Puckle patents a machine gun
+  duplicate   /on-this-day/1718-05-15-puckles-gun.html  Puckle’s gun
+
+5-16-1929
+  canonical  /on-this-day/1929-05-16-the-first-oscars.html  The first Oscars
+  duplicate   /on-this-day/1929-05-16-a-private-dinner-in-hollywood.html  A private dinner in Hollywood
+
+5-17-1954
+  canonical  /on-this-day/1954-05-17-brown-v-board-of-education.html  Brown v. Board of Education
+  duplicate   /on-this-day/1954-05-17-a-unanimous-court.html  A unanimous court
+
+5-18-1291
+  canonical  /on-this-day/1291-05-18-acre-falls.html  Acre falls
+  duplicate   /on-this-day/1291-05-18-acre.html  Acre
+
+5-19-1962
+  canonical  /on-this-day/1962-05-19-marilyn-monroe-sings-to-kennedy.html  Marilyn Monroe sings to Kennedy
+  duplicate   /on-this-day/1962-05-19-a-breathy-key.html  A breathy key
+
+5-20-1873
+  canonical  /on-this-day/1873-05-20-levi-strauss-patents-riveted-jeans.html  Levi Strauss patents riveted jeans
+  duplicate   /on-this-day/1873-05-20-rivets-in-denim.html  Rivets in denim
+
+5-21-1502
+  canonical  /on-this-day/1502-05-21-the-island-of-saint-helena-sighted.html  The island of Saint Helena sighted
+  duplicate   /on-this-day/1502-05-21-the-same-speck-logged.html  The same speck, logged
+
+5-22-1849
+  canonical  /on-this-day/1849-05-22-lincoln-issued-a-patent.html  Lincoln issued a patent
+  duplicate   /on-this-day/1849-05-22-a-president-with-a-patent.html  A president with a patent
+
+5-23-1430
+  canonical  /on-this-day/1430-05-23-joan-of-arc-captured.html  Joan of Arc captured
+  duplicate   /on-this-day/1430-05-23-compiegne.html  Compiègne
+
+5-24-1941
+  canonical  /on-this-day/1941-05-24-hood-sunk.html  Hood sunk
+  duplicate   /on-this-day/1941-05-24-denmark-strait.html  Denmark Strait
+
+5-25-1961
+  canonical  /on-this-day/1961-05-25-kennedys-moon-speech-to-congress.html  Kennedy’s Moon speech to Congress
+  duplicate   /on-this-day/1961-05-25-a-speech-to-congress.html  A speech to Congress
+
+5-26-1521
+  canonical  /on-this-day/1521-05-26-luther-at-the-diet-of-worms-the-days-around-it.html  Luther at the Diet of Worms, the days around it
+  duplicate   /on-this-day/1521-05-26-worms.html  Worms
+
+5-27-1703
+  canonical  /on-this-day/1703-05-27-st-petersburg-founded.html  St Petersburg founded
+  duplicate   /on-this-day/1703-05-27-a-city-on-a-marsh.html  A city on a marsh
+
+5-28-1940
+  canonical  /on-this-day/1940-05-28-belgium-surrenders.html  Belgium surrenders
+  duplicate   /on-this-day/1940-05-28-a-king-surrenders.html  A king surrenders
+
+5-28-1967
+  canonical  /on-this-day/1967-05-28-francis-chichester-home.html  Francis Chichester home
+  duplicate   /on-this-day/1967-05-28-chichester-home.html  Chichester home
+
+5-29-1953
+  canonical  /on-this-day/1953-05-29-everest-climbed.html  Everest climbed
+  duplicate   /on-this-day/1953-05-29-a-ridge-in-the-himalaya.html  A ridge in the Himalaya
+
+5-30-1593
+  canonical  /on-this-day/1593-05-30-marlowe-dies-in-a-tavern.html  Marlowe dies in a tavern
+  duplicate   /on-this-day/1593-05-30-a-tavern-in-deptford.html  A tavern in Deptford
+
+5-31-1859
+  canonical  /on-this-day/1859-05-31-big-ben-rings-for-the-first-time.html  Big Ben rings for the first time
+  duplicate   /on-this-day/1859-05-31-a-bell-over-westminster.html  A bell over Westminster
+
+6-1-1495
+  canonical  /on-this-day/1495-06-01-the-first-recorded-batch-of-scotch-whisky.html  The first recorded batch of Scotch whisky
+  duplicate   /on-this-day/1495-06-01-eight-bolls-of-malt.html  Eight bolls of malt
+
+6-1-1939
+  canonical  /on-this-day/1939-06-01-the-submarine-thetis-sinks.html  The submarine Thetis sinks
+  duplicate   /on-this-day/1939-06-01-thetis-sinks.html  Thetis sinks
+
+6-2-1946
+  canonical  /on-this-day/1946-06-02-italy-votes-for-a-republic.html  Italy votes for a republic
+  duplicate   /on-this-day/1946-06-02-a-referendum-in-italy.html  A referendum in Italy
+
+6-3-1937
+  canonical  /on-this-day/1937-06-03-the-duke-of-windsor-marries-wallis.html  The Duke of Windsor marries Wallis
+  duplicate   /on-this-day/1937-06-03-a-wedding-in-france.html  A wedding in France
+
+6-3-1940
+  canonical  /on-this-day/1940-06-03-dunkirk-last-full-day.html  Dunkirk, last full day
+  duplicate   /on-this-day/1940-06-03-dunkirk-last-full-day-of-dynamo.html  Dunkirk, last full day of Dynamo
+
+6-4-1989
+  canonical  /on-this-day/1989-06-04-tiananmen.html  Tiananmen
+  duplicate   /on-this-day/1989-06-04-a-square-in-beijing.html  A square in Beijing
+
+6-5-1783
+  canonical  /on-this-day/1783-06-05-the-montgolfier-brothers-first-public-balloon.html  The Montgolfier brothers’ first public balloon
+  duplicate   /on-this-day/1783-06-05-hot-air-in-annonay.html  Hot air in Annonay
+
+6-6-1942
+  canonical  /on-this-day/1942-06-06-midway-begins.html  Midway begins
+  duplicate   /on-this-day/1942-06-06-a-morning-in-the-pacific.html  A morning in the Pacific
+
+6-7-1832
+  canonical  /on-this-day/1832-06-07-the-reform-act-receives-royal-assent.html  The Reform Act receives royal assent
+  duplicate   /on-this-day/1832-06-07-a-royal-assent.html  A royal assent
+
+6-8-1949
+  canonical  /on-this-day/1949-06-08-nineteen-eighty-four-published.html  Nineteen Eighty-Four published
+  duplicate   /on-this-day/1949-06-08-a-novel-from-barnhill.html  A novel from Barnhill
+
+6-9-1870
+  canonical  /on-this-day/1870-06-09-dickens-dies.html  Dickens dies
+  duplicate   /on-this-day/1870-06-09-gads-hill.html  Gad’s Hill
+
+6-10-1692
+  canonical  /on-this-day/1692-06-10-bridget-bishop-hanged-at-salem.html  Bridget Bishop hanged at Salem
+  duplicate   /on-this-day/1692-06-10-a-scaffold-in-salem.html  A scaffold in Salem
+
+6-10-1829
+  canonical  /on-this-day/1829-06-10-the-first-oxford-cambridge-boat-race.html  The first Oxford-Cambridge Boat Race
+  duplicate   /on-this-day/1829-06-10-the-first-boat-race.html  The first Boat Race
+
+6-11-1509
+  canonical  /on-this-day/1509-06-11-henry-viii-marries-catherine-of-aragon.html  Henry VIII marries Catherine of Aragon
+  duplicate   /on-this-day/1509-06-11-henry-marries-catherine-of-aragon.html  Henry marries Catherine of Aragon
+
+6-11-1776
+  canonical  /on-this-day/1776-06-11-the-committee-of-five-appointed.html  The Committee of Five appointed
+  duplicate   /on-this-day/1776-06-11-a-committee-of-five.html  A committee of five
+
+6-12-1898
+  canonical  /on-this-day/1898-06-12-philippine-declaration-of-independence.html  Philippine Declaration of Independence
+  duplicate   /on-this-day/1898-06-12-a-declaration-in-kawit.html  A declaration in Kawit
+
+6-13-1944
+  canonical  /on-this-day/1944-06-13-the-first-v-1-on-london.html  The first V-1 on London
+  duplicate   /on-this-day/1944-06-13-bethnal-green.html  Bethnal Green
+
+6-15-1846
+  canonical  /on-this-day/1846-06-15-the-oregon-treaty.html  The Oregon Treaty
+  duplicate   /on-this-day/1846-06-15-the-49th-parallel.html  The 49th parallel
+
+6-16-1963
+  canonical  /on-this-day/1963-06-16-valentina-tereshkova-in-space.html  Valentina Tereshkova in space
+  duplicate   /on-this-day/1963-06-16-a-woman-in-orbit.html  A woman in orbit
+
+6-17-1972
+  canonical  /on-this-day/1972-06-17-watergate-burglary.html  Watergate burglary
+  duplicate   /on-this-day/1972-06-17-a-hotel-in-washington.html  A hotel in Washington
+
+6-18-1429
+  canonical  /on-this-day/1429-06-18-joan-and-the-dauphin-the-road-to-reims.html  Joan and the Dauphin, the road to Reims
+  duplicate   /on-this-day/1429-06-18-a-road-to-reims.html  A road to Reims
+
+6-19-1953
+  canonical  /on-this-day/1953-06-19-rosenbergs-executed.html  Rosenbergs executed
+  duplicate   /on-this-day/1953-06-19-a-double-execution.html  A double execution
+
+6-20-1789
+  canonical  /on-this-day/1789-06-20-the-tennis-court-oath.html  The Tennis Court Oath
+  duplicate   /on-this-day/1789-06-20-a-tennis-court.html  A tennis court
+
+6-21-1945
+  canonical  /on-this-day/1945-06-21-okinawa-organised-resistance-ends.html  Okinawa, organised resistance ends
+  duplicate   /on-this-day/1945-06-21-okinawa-organised-resistance-over.html  Okinawa, organised resistance over
+
+6-22-1633
+  canonical  /on-this-day/1633-06-22-galileo-forced-to-recant.html  Galileo forced to recant
+  duplicate   /on-this-day/1633-06-22-a-recantation-in-rome.html  A recantation in Rome
+
+6-23-1757
+  canonical  /on-this-day/1757-06-23-plassey.html  Plassey
+  duplicate   /on-this-day/1757-06-23-a-grove-in-bengal.html  A grove in Bengal
+
+6-24-1948
+  canonical  /on-this-day/1948-06-24-the-berlin-blockade-begins.html  The Berlin Blockade begins
+  duplicate   /on-this-day/1948-06-24-the-roads-cut.html  The roads cut
+
+6-25-1950
+  canonical  /on-this-day/1950-06-25-north-korea-invades-the-south.html  North Korea invades the South
+  duplicate   /on-this-day/1950-06-25-a-parallel-crossed.html  A parallel crossed
+
+6-26-1794
+  canonical  /on-this-day/1794-06-26-fleurus.html  Fleurus
+  duplicate   /on-this-day/1794-06-26-a-balloon-at-fleurus.html  A balloon at Fleurus
+
+6-27-1844
+  canonical  /on-this-day/1844-06-27-joseph-smith-killed.html  Joseph Smith killed
+  duplicate   /on-this-day/1844-06-27-a-jail-in-illinois.html  A jail in Illinois
+
+6-27-1954
+  canonical  /on-this-day/1954-06-27-the-first-nuclear-reactor-in-the-ussr.html  The first nuclear reactor in the USSR
+  duplicate   /on-this-day/1954-06-27-the-first-nuclear-power-plant-obninsk.html  The first nuclear power plant, Obninsk
+
+6-28-1838
+  canonical  /on-this-day/1838-06-28-victorias-coronation.html  Victoria’s coronation
+  duplicate   /on-this-day/1838-06-28-a-heavy-crown.html  A heavy crown
+
+6-29-1940
+  canonical  /on-this-day/1940-06-29-the-channel-islands-demilitarised-occupation-imminent.html  The Channel Islands demilitarised, occupation imminent
+  duplicate   /on-this-day/1940-06-29-islands-demilitarised.html  Islands demilitarised
+
+6-30-1520
+  canonical  /on-this-day/1520-06-30-the-night-of-sorrows-la-noche-triste.html  The Night of Sorrows, La Noche Triste
+  duplicate   /on-this-day/1520-06-30-a-night-of-sorrows.html  A night of sorrows
+
+7-1-1867
+  canonical  /on-this-day/1867-07-01-canada-becomes-a-dominion.html  Canada becomes a dominion
+  duplicate   /on-this-day/1867-07-01-a-dominion.html  A dominion
+
+7-2-1881
+  canonical  /on-this-day/1881-07-02-garfield-shot.html  Garfield shot
+  duplicate   /on-this-day/1881-07-02-a-station-in-washington.html  A station in Washington
+
+7-3-1940
+  canonical  /on-this-day/1940-07-03-mers-el-kebir.html  Mers-el-Kébir
+  duplicate   /on-this-day/1940-07-03-a-harbour-in-algeria.html  A harbour in Algeria
+
+7-4-1946
+  canonical  /on-this-day/1946-07-04-the-philippines-independent.html  The Philippines independent
+  duplicate   /on-this-day/1946-07-04-a-flag-in-manila.html  A flag in Manila
+
+7-5-1943
+  canonical  /on-this-day/1943-07-05-the-battle-of-kursk-begins.html  The Battle of Kursk begins
+  duplicate   /on-this-day/1943-07-05-a-salient.html  A salient
+
+7-5-1945
+  canonical  /on-this-day/1945-07-05-churchill-loses-the-peace.html  Churchill loses the peace
+  duplicate   /on-this-day/1945-07-05-the-british-election-result-churchill-out.html  The British election result, Churchill out
+
+7-6-1885
+  canonical  /on-this-day/1885-07-06-pasteurs-rabies-vaccine-first-human.html  Pasteur’s rabies vaccine, first human
+  duplicate   /on-this-day/1885-07-06-a-boy-and-a-vaccine.html  A boy and a vaccine
+
+7-7-1456
+  canonical  /on-this-day/1456-07-07-joan-of-arc-acquitted.html  Joan of Arc acquitted
+  duplicate   /on-this-day/1456-07-07-joan-of-arc-acquitted-posthumously.html  Joan of Arc acquitted, posthumously
+
+7-7-1937
+  canonical  /on-this-day/1937-07-07-marco-polo-bridge.html  Marco Polo Bridge
+  duplicate   /on-this-day/1937-07-07-a-bridge-near-beijing.html  A bridge near Beijing
+
+7-8-1497
+  canonical  /on-this-day/1497-07-08-vasco-da-gama-sails-for-india.html  Vasco da Gama sails for India
+  duplicate   /on-this-day/1497-07-08-da-gama-sails-for-india.html  Da Gama sails for India
+
+7-8-1709
+  canonical  /on-this-day/1709-07-08-poltava.html  Poltava
+  duplicate   /on-this-day/1709-07-08-a-field-at-poltava.html  A field at Poltava
+
+7-9-1816
+  canonical  /on-this-day/1816-07-09-argentina-independent.html  Argentina independent
+  duplicate   /on-this-day/1816-07-09-a-congress-in-tucuman.html  A congress in Tucumán
+
+7-10-1553
+  canonical  /on-this-day/1553-07-10-lady-jane-grey-proclaimed.html  Lady Jane Grey proclaimed
+  duplicate   /on-this-day/1553-07-10-a-proclamation-in-london.html  A proclamation in London
+
+7-11-1804
+  canonical  /on-this-day/1804-07-11-burr-kills-hamilton.html  Burr kills Hamilton
+  duplicate   /on-this-day/1804-07-11-a-bluff-at-dawn.html  A bluff at dawn
+
+7-12-1979
+  canonical  /on-this-day/1979-07-12-kiribati-independent.html  Kiribati independent
+  duplicate   /on-this-day/1979-07-12-atolls-and-a-flag.html  Atolls and a flag
+
+7-13-1793
+  canonical  /on-this-day/1793-07-13-marat-stabbed.html  Marat stabbed
+  duplicate   /on-this-day/1793-07-13-a-bath-in-paris.html  A bath in Paris
+
+7-13-1837
+  canonical  /on-this-day/1837-07-13-queen-victorias-first-train.html  Queen Victoria’s first train
+  duplicate   /on-this-day/1837-07-13-victorias-first-train.html  Victoria’s first train
+
+7-14-1958
+  canonical  /on-this-day/1958-07-14-the-iraqi-monarchy-overthrown.html  The Iraqi monarchy overthrown
+  duplicate   /on-this-day/1958-07-14-a-palace-in-baghdad.html  A palace in Baghdad
+
+7-15-1099
+  canonical  /on-this-day/1099-07-15-jerusalem-taken.html  Jerusalem taken
+  duplicate   /on-this-day/1099-07-15-jerusalem-taken-by-crusaders.html  Jerusalem taken by crusaders
+
+7-15-1834
+  canonical  /on-this-day/1834-07-15-the-spanish-inquisition-abolished-finally.html  The Spanish Inquisition abolished, finally
+  duplicate   /on-this-day/1834-07-15-an-office-closed-in-spain.html  An office closed in Spain
+
+7-16-1054
+  canonical  /on-this-day/1054-07-16-the-great-schism-the-papal-bull-on-the-altar.html  The Great Schism, the papal bull on the altar
+  duplicate   /on-this-day/1054-07-16-a-bull-on-an-altar.html  A bull on an altar
+
+7-17-1918
+  canonical  /on-this-day/1918-07-17-the-romanovs-murdered.html  The Romanovs murdered
+  duplicate   /on-this-day/1918-07-17-the-tsars-family-the-same-cellar.html  The Tsar’s family, the same cellar
+
+7-17-1945
+  canonical  /on-this-day/1945-07-17-potsdam-conference-opens.html  Potsdam conference opens
+  duplicate   /on-this-day/1945-07-17-a-palace-in-potsdam.html  A palace in Potsdam
+
+7-18-64
+  canonical  /on-this-day/64-07-18-rome-burns.html  Rome burns
+  duplicate   /on-this-day/64-07-18-the-great-fire-of-rome.html  The Great Fire of Rome
+
+7-18-1925
+  canonical  /on-this-day/1925-07-18-hitlers-mein-kampf-volume-one.html  Hitler’s Mein Kampf, volume one
+  duplicate   /on-this-day/1925-07-18-a-volume-in-munich.html  A volume in Munich
+
+7-19-1848
+  canonical  /on-this-day/1848-07-19-seneca-falls-convention.html  Seneca Falls convention
+  duplicate   /on-this-day/1848-07-19-a-chapel-in-seneca-falls.html  A chapel in Seneca Falls
+
+7-20-1402
+  canonical  /on-this-day/1402-07-20-battle-of-ankara.html  Battle of Ankara
+  duplicate   /on-this-day/1402-07-20-a-plain-near-ankara.html  A plain near Ankara
+
+7-21-1403
+  canonical  /on-this-day/1403-07-21-battle-of-shrewsbury.html  Battle of Shrewsbury
+  duplicate   /on-this-day/1403-07-21-shrewsbury.html  Shrewsbury
+
+7-21-1970
+  canonical  /on-this-day/1970-07-21-the-aswan-high-dam-completed.html  The Aswan High Dam completed
+  duplicate   /on-this-day/1970-07-21-a-dam-on-the-nile.html  A dam on the Nile
+
+7-22-1942
+  canonical  /on-this-day/1942-07-22-the-first-warsaw-ghetto-deportations-to-treblinka.html  The first Warsaw Ghetto deportations to Treblinka
+  duplicate   /on-this-day/1942-07-22-a-square-in-warsaw.html  A square in Warsaw
+
+7-23-1888
+  canonical  /on-this-day/1888-07-23-john-boyd-dunlop-patents-the-pneumatic-tyre.html  John Boyd Dunlop patents the pneumatic tyre
+  duplicate   /on-this-day/1888-07-23-a-patent-in-belfast.html  A patent in Belfast
+
+7-23-1944
+  canonical  /on-this-day/1944-07-23-the-majdanek-camp-revealed.html  The Majdanek camp revealed
+  duplicate   /on-this-day/1944-07-23-the-majdanek-camp-overrun.html  The Majdanek camp overrun
+
+7-24-1704
+  canonical  /on-this-day/1704-07-24-gibraltar-taken.html  Gibraltar taken
+  duplicate   /on-this-day/1704-07-24-a-rock-in-the-mediterranean.html  A rock in the Mediterranean
+
+7-25-1593
+  canonical  /on-this-day/1593-07-25-henry-iv-becomes-catholic.html  Henry IV becomes Catholic
+  duplicate   /on-this-day/1593-07-25-a-mass-in-saint-denis.html  A mass in Saint-Denis
+
+7-26-1945
+  canonical  /on-this-day/1945-07-26-churchill-out-attlee-in.html  Churchill out, Attlee in
+  duplicate   /on-this-day/1945-07-26-churchill-out-attlee-in-potsdam.html  Churchill out, Attlee in, Potsdam
+
+7-26-1956
+  canonical  /on-this-day/1956-07-26-nasser-nationalises-suez.html  Nasser nationalises Suez
+  duplicate   /on-this-day/1956-07-26-a-speech-in-alexandria.html  A speech in Alexandria
+
+7-27-1794
+  canonical  /on-this-day/1794-07-27-9-thermidor-robespierre-overthrown.html  9 Thermidor, Robespierre overthrown
+  duplicate   /on-this-day/1794-07-27-a-vote-in-the-convention.html  A vote in the Convention
+
+7-28-1821
+  canonical  /on-this-day/1821-07-28-peru-independent-san-martin.html  Peru independent, San Martín
+  duplicate   /on-this-day/1821-07-28-a-square-in-lima.html  A square in Lima
+
+7-29-1981
+  canonical  /on-this-day/1981-07-29-charles-and-diana-marry.html  Charles and Diana marry
+  duplicate   /on-this-day/1981-07-29-a-balcony-at-the-palace.html  A balcony at the Palace
+
+7-30-1966
+  canonical  /on-this-day/1966-07-30-england-win-the-world-cup.html  England win the World Cup
+  duplicate   /on-this-day/1966-07-30-a-pitch-at-wembley.html  A pitch at Wembley
+
+7-31-1703
+  canonical  /on-this-day/1703-07-31-daniel-defoe-in-the-pillory.html  Daniel Defoe in the pillory
+  duplicate   /on-this-day/1703-07-31-defoe-in-the-pillory.html  Defoe in the pillory
+
+7-31-1917
+  canonical  /on-this-day/1917-07-31-passchendaele-begins.html  Passchendaele begins
+  duplicate   /on-this-day/1917-07-31-a-village-in-flanders.html  A village in Flanders
+
+8-1-1914
+  canonical  /on-this-day/1914-08-01-germany-declares-war-on-russia.html  Germany declares war on Russia
+  duplicate   /on-this-day/1914-08-01-a-declaration-in-berlin.html  A declaration in Berlin
+
+8-2-1100
+  canonical  /on-this-day/1100-08-02-william-rufus-killed-in-the-new-forest.html  William Rufus killed in the New Forest
+  duplicate   /on-this-day/1100-08-02-a-glade-in-the-new-forest.html  A glade in the New Forest
+
+8-3-1778
+  canonical  /on-this-day/1778-08-03-the-first-theatre-in-calcutta-the-empires-amusements.html  The first theatre in Calcutta, the empire’s amusements
+  duplicate   /on-this-day/1778-08-03-a-theatre-in-calcutta.html  A theatre in Calcutta
+
+8-4-1792
+  canonical  /on-this-day/1792-08-04-percy-shelley-born.html  Percy Shelley born
+  duplicate   /on-this-day/1792-08-04-a-birth-in-sussex.html  A birth in Sussex
+
+8-5-1962
+  canonical  /on-this-day/1962-08-05-marilyn-monroe-dead.html  Marilyn Monroe dead
+  duplicate   /on-this-day/1962-08-05-a-bedroom-in-brentwood.html  A bedroom in Brentwood
+
+8-6-1825
+  canonical  /on-this-day/1825-08-06-bolivia-independent.html  Bolivia independent
+  duplicate   /on-this-day/1825-08-06-a-name-on-a-map.html  A name on a map
+
+8-7-1420
+  canonical  /on-this-day/1420-08-07-the-dome-of-florence-consecrated-works-ongoing.html  The dome of Florence consecrated, works ongoing
+  duplicate   /on-this-day/1420-08-07-brunelleschis-dome-rising.html  Brunelleschi’s dome rising
+
+8-7-1960
+  canonical  /on-this-day/1960-08-07-the-ivory-coast-independent.html  The Ivory Coast independent
+  duplicate   /on-this-day/1960-08-07-a-flag-in-abidjan.html  A flag in Abidjan
+
+8-8-1963
+  canonical  /on-this-day/1963-08-08-the-great-train-robbery.html  The Great Train Robbery
+  duplicate   /on-this-day/1963-08-08-a-track-in-buckinghamshire.html  A track in Buckinghamshire
+
+8-9-1974
+  canonical  /on-this-day/1974-08-09-nixon-resigns.html  Nixon resigns
+  duplicate   /on-this-day/1974-08-09-a-helicopter-on-a-lawn.html  A helicopter on a lawn
+
+8-10-1628
+  canonical  /on-this-day/1628-08-10-the-swedish-warship-vasa-sinks.html  The Swedish warship Vasa sinks
+  duplicate   /on-this-day/1628-08-10-a-harbour-in-stockholm.html  A harbour in Stockholm
+
+8-11-1965
+  canonical  /on-this-day/1965-08-11-the-watts-riots-begin.html  The Watts riots begin
+  duplicate   /on-this-day/1965-08-11-a-street-in-watts.html  A street in Watts
+
+8-12-1676
+  canonical  /on-this-day/1676-08-12-king-philips-war-metacom-killed.html  King Philip’s War, Metacom killed
+  duplicate   /on-this-day/1676-08-12-metacom-killed.html  Metacom killed
+
+8-12-1944
+  canonical  /on-this-day/1944-08-12-the-pluto-pipeline-fuel-to-normandy.html  The PLUTO pipeline, fuel to Normandy
+  duplicate   /on-this-day/1944-08-12-a-pipe-under-the-channel.html  A pipe under the Channel
+
+8-13-1704
+  canonical  /on-this-day/1704-08-13-blenheim.html  Blenheim
+  duplicate   /on-this-day/1704-08-13-a-village-in-bavaria.html  A village in Bavaria
+
+8-14-1947
+  canonical  /on-this-day/1947-08-14-pakistan-independent.html  Pakistan independent
+  duplicate   /on-this-day/1947-08-14-a-midnight-in-karachi.html  A midnight in Karachi
+
+8-15-1057
+  canonical  /on-this-day/1057-08-15-macbeth-killed-at-lumphanan.html  Macbeth killed at Lumphanan
+  duplicate   /on-this-day/1057-08-15-a-field-at-lumphanan.html  A field at Lumphanan
+
+8-16-1977
+  canonical  /on-this-day/1977-08-16-elvis-dies.html  Elvis dies
+  duplicate   /on-this-day/1977-08-16-a-bathroom-in-graceland.html  A bathroom in Graceland
+
+8-17-1424
+  canonical  /on-this-day/1424-08-17-battle-of-verneuil.html  Battle of Verneuil
+  duplicate   /on-this-day/1424-08-17-verneuil.html  Verneuil
+
+8-17-1982
+  canonical  /on-this-day/1982-08-17-the-first-compact-discs-go-on-sale-in-germany.html  The first compact discs go on sale in Germany
+  duplicate   /on-this-day/1982-08-17-a-silver-disc-in-germany.html  A silver disc in Germany
+
+8-18-1587
+  canonical  /on-this-day/1587-08-18-virginia-dare-born.html  Virginia Dare born
+  duplicate   /on-this-day/1587-08-18-a-child-on-roanoke.html  A child on Roanoke
+
+8-19-1692
+  canonical  /on-this-day/1692-08-19-salem-executions-five-more.html  Salem executions, five more
+  duplicate   /on-this-day/1692-08-19-more-hangings-in-salem.html  More hangings in Salem
+
+8-20-917
+  canonical  /on-this-day/917-08-20-battle-of-san-esteban-de-gormaz-the-reconquista-grinding.html  Battle of San Esteban de Gormaz, the Reconquista grinding
+  duplicate   /on-this-day/917-08-20-a-fortress-on-the-duero.html  A fortress on the Duero
+
+8-21-1808
+  canonical  /on-this-day/1808-08-21-vimiero.html  Vimiero
+  duplicate   /on-this-day/1808-08-21-a-ridge-in-portugal.html  A ridge in Portugal
+
+8-22-1485
+  canonical  /on-this-day/1485-08-22-bosworth-field.html  Bosworth Field
+  duplicate   /on-this-day/1485-08-22-richard-iii-dead.html  Richard III dead
+
+8-23-30
+  canonical  /on-this-day/30-08-23-rome-takes-egypt-more-or-less.html  Rome takes Egypt, more or less
+  duplicate   /on-this-day/30-08-23-octavian-in-alexandria-the-season.html  Octavian in Alexandria, the season
+
+8-23-1305
+  canonical  /on-this-day/1305-08-23-wallace-executed.html  Wallace executed
+  duplicate   /on-this-day/1305-08-23-a-scaffold-at-smithfield.html  A scaffold at Smithfield
+
+8-24-1572
+  canonical  /on-this-day/1572-08-24-st-bartholomews-day-massacre-begins.html  St Bartholomew’s Day massacre begins
+  duplicate   /on-this-day/1572-08-24-a-signal-in-paris.html  A signal in Paris
+
+8-25-1830
+  canonical  /on-this-day/1830-08-25-the-belgian-revolution-begins.html  The Belgian Revolution begins
+  duplicate   /on-this-day/1830-08-25-an-opera-in-brussels.html  An opera in Brussels
+
+8-26-1920
+  canonical  /on-this-day/1920-08-26-the-19th-amendment.html  The 19th Amendment
+  duplicate   /on-this-day/1920-08-26-a-certification-in-washington.html  A certification in Washington
+
+8-27-1979
+  canonical  /on-this-day/1979-08-27-mountbatten-killed.html  Mountbatten killed
+  duplicate   /on-this-day/1979-08-27-a-boat-in-mullaghmore.html  A boat in Mullaghmore
+
+8-28-476
+  canonical  /on-this-day/476-08-28-romulus-augustulus-deposed.html  Romulus Augustulus deposed
+  duplicate   /on-this-day/476-08-28-a-boy-in-ravenna.html  A boy in Ravenna
+
+8-29-1949
+  canonical  /on-this-day/1949-08-29-the-first-soviet-atomic-bomb.html  The first Soviet atomic bomb
+  duplicate   /on-this-day/1949-08-29-a-cloud-in-kazakhstan.html  A cloud in Kazakhstan
+
+8-30-1862
+  canonical  /on-this-day/1862-08-30-second-bull-run-ends.html  Second Bull Run ends
+  duplicate   /on-this-day/1862-08-30-a-field-in-virginia.html  A field in Virginia
+
+8-31-1422
+  canonical  /on-this-day/1422-08-31-henry-v-dies.html  Henry V dies
+  duplicate   /on-this-day/1422-08-31-a-castle-at-vincennes.html  A castle at Vincennes
+
+9-1-1715
+  canonical  /on-this-day/1715-09-01-louis-xiv-dies.html  Louis XIV dies
+  duplicate   /on-this-day/1715-09-01-a-bed-at-versailles.html  A bed at Versailles
+
+9-2-31
+  canonical  /on-this-day/31-09-02-actium.html  Actium
+  duplicate   /on-this-day/31-09-02-a-cape-in-greece.html  A cape in Greece
+
+9-3-1658
+  canonical  /on-this-day/1658-09-03-cromwell-dies.html  Cromwell dies
+  duplicate   /on-this-day/1658-09-03-a-storm-over-whitehall.html  A storm over Whitehall
+
+9-4-1998
+  canonical  /on-this-day/1998-09-04-google-founded.html  Google founded
+  duplicate   /on-this-day/1998-09-04-a-garage-in-california.html  A garage in California
+
+9-5-1698
+  canonical  /on-this-day/1698-09-05-peter-the-greats-beard-tax.html  Peter the Great’s beard tax
+  duplicate   /on-this-day/1698-09-05-a-tax-on-beards.html  A tax on beards
+
+9-6-1914
+  canonical  /on-this-day/1914-09-06-the-first-battle-of-the-marne-begins.html  The First Battle of the Marne begins
+  duplicate   /on-this-day/1914-09-06-a-river-in-france.html  A river in France
+
+9-7-1812
+  canonical  /on-this-day/1812-09-07-borodino.html  Borodino
+  duplicate   /on-this-day/1812-09-07-a-village-west-of-moscow.html  A village west of Moscow
+
+9-8-1888
+  canonical  /on-this-day/1888-09-08-the-first-football-league-matches.html  The first Football League matches
+  duplicate   /on-this-day/1888-09-08-twelve-clubs.html  Twelve clubs
+
+9-9-1776
+  canonical  /on-this-day/1776-09-09-the-united-states-gets-its-name-officially.html  The United States gets its name, officially
+  duplicate   /on-this-day/1776-09-09-a-new-name-in-philadelphia.html  A new name in Philadelphia
+
+9-10-1977
+  canonical  /on-this-day/1977-09-10-the-last-execution-by-guillotine-in-france.html  The last execution by guillotine in France
+  duplicate   /on-this-day/1977-09-10-a-machine-in-marseille.html  A machine in Marseille
+
+9-11-1297
+  canonical  /on-this-day/1297-09-11-stirling-bridge.html  Stirling Bridge
+  duplicate   /on-this-day/1297-09-11-a-bridge-near-stirling.html  A bridge near Stirling
+
+9-12-1940
+  canonical  /on-this-day/1940-09-12-lascaux-discovered.html  Lascaux discovered
+  duplicate   /on-this-day/1940-09-12-a-hole-in-a-hill.html  A hole in a hill
+
+9-13-1993
+  canonical  /on-this-day/1993-09-13-the-oslo-accords-handshake.html  The Oslo Accords, handshake
+  duplicate   /on-this-day/1993-09-13-a-lawn-in-washington.html  A lawn in Washington
+
+9-14-1812
+  canonical  /on-this-day/1812-09-14-napoleon-enters-moscow.html  Napoleon enters Moscow
+  duplicate   /on-this-day/1812-09-14-an-empty-city.html  An empty city
+
+9-15-1830
+  canonical  /on-this-day/1830-09-15-the-liverpool-and-manchester-railway-opens.html  The Liverpool and Manchester Railway opens
+  duplicate   /on-this-day/1830-09-15-a-track-in-lancashire.html  A track in Lancashire
+
+9-16-1810
+  canonical  /on-this-day/1810-09-16-grito-de-dolores.html  Grito de Dolores
+  duplicate   /on-this-day/1810-09-16-a-bell-in-dolores.html  A bell in Dolores
+
+9-17-1939
+  canonical  /on-this-day/1939-09-17-the-ussr-invades-poland-from-the-east.html  The USSR invades Poland from the east
+  duplicate   /on-this-day/1939-09-17-a-second-invasion-of-poland.html  A second invasion of Poland
+
+9-18-1931
+  canonical  /on-this-day/1931-09-18-the-mukden-incident.html  The Mukden Incident
+  duplicate   /on-this-day/1931-09-18-a-railway-in-manchuria.html  A railway in Manchuria
+
+9-19-1870
+  canonical  /on-this-day/1870-09-19-the-siege-of-paris-begins.html  The Siege of Paris begins
+  duplicate   /on-this-day/1870-09-19-a-ring-around-paris.html  A ring around Paris
+
+9-20-1792
+  canonical  /on-this-day/1792-09-20-valmy.html  Valmy
+  duplicate   /on-this-day/1792-09-20-a-mill-at-valmy.html  A mill at Valmy
+
+9-21-1937
+  canonical  /on-this-day/1937-09-21-the-hobbit-published.html  The Hobbit published
+  duplicate   /on-this-day/1937-09-21-a-hole-in-the-ground.html  A hole in the ground
+
+9-22-1980
+  canonical  /on-this-day/1980-09-22-iraq-invades-iran.html  Iraq invades Iran
+  duplicate   /on-this-day/1980-09-22-a-river-called-shatt.html  A river called Shatt
+
+9-23-1846
+  canonical  /on-this-day/1846-09-23-neptune-discovered.html  Neptune discovered
+  duplicate   /on-this-day/1846-09-23-a-calculation-in-berlin.html  A calculation in Berlin
+
+9-24-1941
+  canonical  /on-this-day/1941-09-24-the-japanese-war-plan-hardens.html  The Japanese war plan hardens
+  duplicate   /on-this-day/1941-09-24-japans-war-plan-hardens.html  Japan’s war plan hardens
+
+9-24-1960
+  canonical  /on-this-day/1960-09-24-the-first-nuclear-powered-aircraft-carrier-enterprise-launched.html  The first nuclear-powered aircraft carrier, Enterprise, launched
+  duplicate   /on-this-day/1960-09-24-a-hull-in-virginia.html  A hull in Virginia
+
+9-25-1396
+  canonical  /on-this-day/1396-09-25-nicopolis.html  Nicopolis
+  duplicate   /on-this-day/1396-09-25-a-crusade-on-the-danube.html  A crusade on the Danube
+
+9-26-1960
+  canonical  /on-this-day/1960-09-26-the-first-kennedy-nixon-debate.html  The first Kennedy–Nixon debate
+  duplicate   /on-this-day/1960-09-26-a-studio-in-chicago.html  A studio in Chicago
+
+9-27-1540
+  canonical  /on-this-day/1540-09-27-the-society-of-jesus-approved.html  The Society of Jesus approved
+  duplicate   /on-this-day/1540-09-27-a-bull-in-rome.html  A bull in Rome
+
+9-28-1928
+  canonical  /on-this-day/1928-09-28-fleming-notices-penicillin.html  Fleming notices penicillin
+  duplicate   /on-this-day/1928-09-28-a-messy-dish-in-london.html  A messy dish in London
+
+9-29-1916
+  canonical  /on-this-day/1916-09-29-john-d-rockefeller-becomes-a-billionaire-a-date-often-cited.html  John D. Rockefeller becomes a billionaire, a date often cited
+  duplicate   /on-this-day/1916-09-29-a-number-on-a-ledger.html  A number on a ledger
+
+9-30-1399
+  canonical  /on-this-day/1399-09-30-richard-ii-deposed.html  Richard II deposed
+  duplicate   /on-this-day/1399-09-30-a-hall-at-westminster.html  A hall at Westminster
+
+10-1-1890
+  canonical  /on-this-day/1890-10-01-yosemite-national-park-created.html  Yosemite National Park created
+  duplicate   /on-this-day/1890-10-01-a-valley-fenced.html  A valley fenced
+
+10-2-1869
+  canonical  /on-this-day/1869-10-02-mahatma-gandhi-born.html  Mahatma Gandhi born
+  duplicate   /on-this-day/1869-10-02-a-birth-in-porbandar.html  A birth in Porbandar
+
+10-3-1226
+  canonical  /on-this-day/1226-10-03-st-francis-dies.html  St Francis dies
+  duplicate   /on-this-day/1226-10-03-a-death-in-assisi.html  A death in Assisi
+
+10-4-1535
+  canonical  /on-this-day/1535-10-04-the-first-complete-english-bible-printed-coverdale.html  The first complete English Bible printed, Coverdale
+  duplicate   /on-this-day/1535-10-04-a-bible-in-english.html  A Bible in English
+
+10-5-1789
+  canonical  /on-this-day/1789-10-05-the-women-of-paris-march-on-versailles.html  The women of Paris march on Versailles
+  duplicate   /on-this-day/1789-10-05-a-march-of-women.html  A march of women
+
+10-6-1927
+  canonical  /on-this-day/1927-10-06-the-jazz-singer-opens.html  The Jazz Singer opens
+  duplicate   /on-this-day/1927-10-06-a-screen-with-sound.html  A screen with sound
+
+10-7-1763
+  canonical  /on-this-day/1763-10-07-the-royal-proclamation-closing-the-west-to-colonial-settlement.html  The Royal Proclamation, closing the West to colonial settlement
+  duplicate   /on-this-day/1763-10-07-a-line-on-a-map.html  A line on a map
+
+10-8-1952
+  canonical  /on-this-day/1952-10-08-the-harrow-and-wealdstone-rail-crash.html  The Harrow and Wealdstone rail crash
+  duplicate   /on-this-day/1952-10-08-a-fog-in-harrow.html  A fog in Harrow
+
+10-9-1000
+  canonical  /on-this-day/1000-10-09-leif-erikson-in-vinland-traditionally-around-now.html  Leif Erikson in Vinland, traditionally around now
+  duplicate   /on-this-day/1000-10-09-a-shore-in-vinland.html  A shore in Vinland
+
+10-10-1903
+  canonical  /on-this-day/1903-10-10-mrs-pankhursts-wspu.html  Mrs Pankhurst’s WSPU
+  duplicate   /on-this-day/1903-10-10-the-wspu-founded.html  The WSPU founded
+
+10-10-1913
+  canonical  /on-this-day/1913-10-10-the-panama-canals-last-gap-gamboa-dike-blown.html  The Panama Canal’s last gap, Gamboa dike blown
+  duplicate   /on-this-day/1913-10-10-a-dike-at-gamboa.html  A dike at Gamboa
+
+10-11-1899
+  canonical  /on-this-day/1899-10-11-the-second-boer-war-begins.html  The Second Boer War begins
+  duplicate   /on-this-day/1899-10-11-a-telegram-in-africa.html  A telegram in Africa
+
+10-12-1915
+  canonical  /on-this-day/1915-10-12-edith-cavell-executed.html  Edith Cavell executed
+  duplicate   /on-this-day/1915-10-12-a-wall-in-brussels.html  A wall in Brussels
+
+10-13-1792
+  canonical  /on-this-day/1792-10-13-the-white-house-cornerstone.html  The White House cornerstone
+  duplicate   /on-this-day/1792-10-13-a-stone-in-a-swamp.html  A stone in a swamp
+
+10-14-1964
+  canonical  /on-this-day/1964-10-14-king-wins-the-nobel-peace-prize.html  King wins the Nobel Peace Prize
+  duplicate   /on-this-day/1964-10-14-a-prize-in-oslo.html  A prize in Oslo
+
+10-15-1964
+  canonical  /on-this-day/1964-10-15-khrushchev-removed.html  Khrushchev removed
+  duplicate   /on-this-day/1964-10-15-a-holiday-in-sochi.html  A holiday in Sochi
+
+10-16-1934
+  canonical  /on-this-day/1934-10-16-the-long-march-begins.html  The Long March begins
+  duplicate   /on-this-day/1934-10-16-a-column-walking-west.html  A column walking west
+
+10-17-1346
+  canonical  /on-this-day/1346-10-17-david-ii-of-scotland-captured-at-nevilles-cross.html  David II of Scotland captured at Neville’s Cross
+  duplicate   /on-this-day/1346-10-17-a-field-at-durham.html  A field at Durham
+
+10-18-1922
+  canonical  /on-this-day/1922-10-18-the-bbc-founded.html  The BBC founded
+  duplicate   /on-this-day/1922-10-18-a-company-in-london.html  A company in London
+
+10-19-1987
+  canonical  /on-this-day/1987-10-19-black-monday.html  Black Monday
+  duplicate   /on-this-day/1987-10-19-screens-in-red.html  Screens in red
+
+10-20-1805
+  canonical  /on-this-day/1805-10-20-ulm-campaign-mack-surrenders.html  Ulm campaign, Mack surrenders
+  duplicate   /on-this-day/1805-10-20-mack-surrenders-at-ulm.html  Mack surrenders at Ulm
+
+10-20-1973
+  canonical  /on-this-day/1973-10-20-the-sydney-opera-house-opens.html  The Sydney Opera House opens
+  duplicate   /on-this-day/1973-10-20-a-roof-like-sails.html  A roof like sails
+
+10-21-1805
+  canonical  /on-this-day/1805-10-21-trafalgar.html  Trafalgar
+  duplicate   /on-this-day/1805-10-21-nelson-shot.html  Nelson shot
+
+10-21-1966
+  canonical  /on-this-day/1966-10-21-aberfan.html  Aberfan
+  duplicate   /on-this-day/1966-10-21-a-tip-above-a-school.html  A tip above a school
+
+10-22-1797
+  canonical  /on-this-day/1797-10-22-the-first-parachute-jump-garnerin.html  The first parachute jump, Garnerin
+  duplicate   /on-this-day/1797-10-22-a-jump-from-a-balloon.html  A jump from a balloon
+
+10-23-1942
+  canonical  /on-this-day/1942-10-23-el-alamein-second-battle-begins.html  El Alamein, second battle begins
+  duplicate   /on-this-day/1942-10-23-a-ridge-in-egypt.html  A ridge in Egypt
+
+10-24-1945
+  canonical  /on-this-day/1945-10-24-the-un-comes-into-existence.html  The UN comes into existence
+  duplicate   /on-this-day/1945-10-24-a-charter-in-force.html  A charter in force
+
+10-25-1971
+  canonical  /on-this-day/1971-10-25-the-un-seats-the-prc-expels-taiwan.html  The UN seats the PRC, expels Taiwan
+  duplicate   /on-this-day/1971-10-25-a-vote-in-new-york.html  A vote in New York
+
+10-26-1881
+  canonical  /on-this-day/1881-10-26-the-gunfight-at-the-o-k-corral.html  The Gunfight at the O.K. Corral
+  duplicate   /on-this-day/1881-10-26-thirty-seconds-in-tombstone.html  Thirty seconds in Tombstone
+
+10-27-1978
+  canonical  /on-this-day/1978-10-27-john-paul-ii-elected.html  John Paul II elected
+  duplicate   /on-this-day/1978-10-27-a-pole-in-white.html  A Pole in white
+
+10-28-1940
+  canonical  /on-this-day/1940-10-28-greece-says-oxi-to-mussolini.html  Greece says Oxi to Mussolini
+  duplicate   /on-this-day/1940-10-28-a-word-in-athens.html  A word in Athens
+
+10-29-1618
+  canonical  /on-this-day/1618-10-29-raleigh-executed.html  Raleigh executed
+  duplicate   /on-this-day/1618-10-29-a-block-at-westminster.html  A block at Westminster
+
+10-30-1485
+  canonical  /on-this-day/1485-10-30-henry-vii-crowned.html  Henry VII crowned
+  duplicate   /on-this-day/1485-10-30-a-crown-that-looks-official.html  A crown that looks official
+
+10-31-1926
+  canonical  /on-this-day/1926-10-31-houdini-dies.html  Houdini dies
+  duplicate   /on-this-day/1926-10-31-a-hospital-in-detroit.html  A hospital in Detroit
+
+11-1-1922
+  canonical  /on-this-day/1922-11-01-the-ottoman-sultanate-abolished.html  The Ottoman sultanate abolished
+  duplicate   /on-this-day/1922-11-01-a-sultan-leaves.html  A sultan leaves
+
+11-2-1960
+  canonical  /on-this-day/1960-11-02-penguin-wins-the-lady-chatterley-case.html  Penguin wins the Lady Chatterley case
+  duplicate   /on-this-day/1960-11-02-a-jury-in-london.html  A jury in London
+
+11-3-64
+  canonical  /on-this-day/64-11-03-the-great-fire-still-burning.html  The Great Fire still burning
+  duplicate   /on-this-day/64-11-03-rome-still-burning.html  Rome still burning
+
+11-3-1957
+  canonical  /on-this-day/1957-11-03-sputnik-2-laika.html  Sputnik 2, Laika
+  duplicate   /on-this-day/1957-11-03-a-dog-in-a-sphere.html  A dog in a sphere
+
+11-4-1956
+  canonical  /on-this-day/1956-11-04-soviet-tanks-re-enter-budapest.html  Soviet tanks re-enter Budapest
+  duplicate   /on-this-day/1956-11-04-tanks-in-pest.html  Tanks in Pest
+
+11-5-1911
+  canonical  /on-this-day/1911-11-05-calabria-and-sicily-italy-declares-war-on-the-ottoman-tripoli-already-in.html  Calabria and Sicily, Italy declares war on the Ottoman, Tripoli already invaded
+  duplicate   /on-this-day/1911-11-05-a-war-for-tripoli.html  A war for Tripoli
+
+11-6-1429
+  canonical  /on-this-day/1429-11-06-henry-vi-crowned-at-westminster-a-child.html  Henry VI crowned at Westminster, a child
+  duplicate   /on-this-day/1429-11-06-a-child-at-westminster.html  A child at Westminster
+
+11-7-1917
+  canonical  /on-this-day/1917-11-07-the-bolsheviks-take-petrograd.html  The Bolsheviks take Petrograd
+  duplicate   /on-this-day/1917-11-07-the-october-revolution-new-calendar.html  The October Revolution, new calendar
+
+11-7-1918
+  canonical  /on-this-day/1918-11-07-the-false-armistice.html  The false armistice
+  duplicate   /on-this-day/1918-11-07-a-rumour-on-the-front.html  A rumour on the front
+
+11-8-1602
+  canonical  /on-this-day/1602-11-08-the-bodleian-opens.html  The Bodleian opens
+  duplicate   /on-this-day/1602-11-08-a-library-that-will-not-lend.html  A library that will not lend
+
+11-9-1799
+  canonical  /on-this-day/1799-11-09-18-brumaire.html  18 Brumaire
+  duplicate   /on-this-day/1799-11-09-a-coup-in-a-greenhouse.html  A coup in a greenhouse
+
+11-10-1483
+  canonical  /on-this-day/1483-11-10-luther-born.html  Luther born
+  duplicate   /on-this-day/1483-11-10-a-birth-in-eisleben.html  A birth in Eisleben
+
+11-11-1620
+  canonical  /on-this-day/1620-11-11-mayflower-the-compact-already-signed-they-are-still-on-the-ship.html  Mayflower, the Compact already signed, they are still on the ship
+  duplicate   /on-this-day/1620-11-11-a-ship-still-at-anchor.html  A ship still at anchor
+
+11-12-1912
+  canonical  /on-this-day/1912-11-12-the-bodies-of-scotts-party-found.html  The bodies of Scott’s party found
+  duplicate   /on-this-day/1912-11-12-a-tent-on-the-ice.html  A tent on the ice
+
+11-13-1985
+  canonical  /on-this-day/1985-11-13-the-nevado-del-ruiz-lahars-armero.html  The Nevado del Ruiz lahars, Armero
+  duplicate   /on-this-day/1985-11-13-a-town-called-armero.html  A town called Armero
+
+11-14-1851
+  canonical  /on-this-day/1851-11-14-moby-dick-published.html  Moby-Dick published
+  duplicate   /on-this-day/1851-11-14-a-whale-in-two-volumes.html  A whale in two volumes
+
+11-15-1315
+  canonical  /on-this-day/1315-11-15-morgarten.html  Morgarten
+  duplicate   /on-this-day/1315-11-15-a-pass-in-the-alps.html  A pass in the Alps
+
+11-16-1849
+  canonical  /on-this-day/1849-11-16-a-russian-death-sentence-dostoevsky-mock-execution.html  A Russian death sentence, Dostoevsky, mock execution
+  duplicate   /on-this-day/1849-11-16-a-square-in-st-petersburg.html  A square in St Petersburg
+
+11-17-1989
+  canonical  /on-this-day/1989-11-17-the-velvet-revolution-begins.html  The Velvet Revolution begins
+  duplicate   /on-this-day/1989-11-17-a-street-in-prague.html  A street in Prague
+
+11-18-1928
+  canonical  /on-this-day/1928-11-18-steamboat-willie.html  Steamboat Willie
+  duplicate   /on-this-day/1928-11-18-a-mouse-with-sound.html  A mouse with sound
+
+11-19-1942
+  canonical  /on-this-day/1942-11-19-operation-uranus.html  Operation Uranus
+  duplicate   /on-this-day/1942-11-19-a-code-named-uranus.html  A code named Uranus
+
+11-20-1947
+  canonical  /on-this-day/1947-11-20-elizabeth-marries-philip.html  Elizabeth marries Philip
+  duplicate   /on-this-day/1947-11-20-austerity-at-the-abbey.html  Austerity at the Abbey
+
+11-21-1916
+  canonical  /on-this-day/1916-11-21-emperor-franz-joseph-dies.html  Emperor Franz Joseph dies
+  duplicate   /on-this-day/1916-11-21-a-bed-in-schonbrunn.html  A bed in Schönbrunn
+
+11-22-1718
+  canonical  /on-this-day/1718-11-22-blackbeard-killed.html  Blackbeard killed
+  duplicate   /on-this-day/1718-11-22-a-boarding-in-the-carolina-sounds.html  A boarding in the Carolina sounds
+
+11-23-1940
+  canonical  /on-this-day/1940-11-23-romania-joins-the-axis.html  Romania joins the Axis
+  duplicate   /on-this-day/1940-11-23-a-signature-in-bucharest.html  A signature in Bucharest
+
+11-24-1859
+  canonical  /on-this-day/1859-11-24-on-the-origin-of-species.html  On the Origin of Species
+  duplicate   /on-this-day/1859-11-24-origin-of-species-the-same-day-in-some-printings.html  Origin of Species, the same day in some printings
+
+11-24-1963
+  canonical  /on-this-day/1963-11-24-oswald-shot.html  Oswald shot
+  duplicate   /on-this-day/1963-11-24-a-garage-in-dallas.html  A garage in Dallas
+
+11-25-1975
+  canonical  /on-this-day/1975-11-25-suriname-independent.html  Suriname independent
+  duplicate   /on-this-day/1975-11-25-a-flag-in-paramaribo.html  A flag in Paramaribo
+
+11-26-1863
+  canonical  /on-this-day/1863-11-26-lincolns-thanksgiving-proclamation-the-modern-dates-ancestor.html  Lincoln’s Thanksgiving proclamation, the modern date’s ancestor
+  duplicate   /on-this-day/1863-11-26-a-thursday-named.html  A Thursday named
+
+11-27-1895
+  canonical  /on-this-day/1895-11-27-nobels-will-signed.html  Nobel’s will signed
+  duplicate   /on-this-day/1895-11-27-a-will-in-paris.html  A will in Paris
+
+11-28-1943
+  canonical  /on-this-day/1943-11-28-tehran-conference-opens.html  Tehran conference opens
+  duplicate   /on-this-day/1943-11-28-a-room-in-tehran.html  A room in Tehran
+
+11-29-1781
+  canonical  /on-this-day/1781-11-29-the-zong-massacre-the-court-case-is-later.html  The Zong massacre, the court case is later
+  duplicate   /on-this-day/1781-11-29-a-ship-called-zong.html  A ship called Zong
+
+11-30-1995
+  canonical  /on-this-day/1995-11-30-clinton-in-northern-ireland-the-peaces-season.html  Clinton in Northern Ireland, the peace’s season
+  duplicate   /on-this-day/1995-11-30-a-visit-in-belfast.html  A visit in Belfast
+
+12-1-1640
+  canonical  /on-this-day/1640-12-01-the-portuguese-restoration-joao-iv.html  The Portuguese Restoration, João IV
+  duplicate   /on-this-day/1640-12-01-a-restoration-in-lisbon.html  A restoration in Lisbon
+
+12-2-1859
+  canonical  /on-this-day/1859-12-02-john-brown-hanged.html  John Brown hanged
+  duplicate   /on-this-day/1859-12-02-a-scaffold-in-virginia.html  A scaffold in Virginia
+
+12-3-1967
+  canonical  /on-this-day/1967-12-03-the-first-heart-transplant-barnard.html  The first heart transplant, Barnard
+  duplicate   /on-this-day/1967-12-03-a-theatre-in-cape-town.html  A theatre in Cape Town
+
+12-4-1872
+  canonical  /on-this-day/1872-12-04-the-mary-celeste-found.html  The Mary Celeste found
+  duplicate   /on-this-day/1872-12-04-a-brigantine-found-empty.html  A brigantine found empty
+
+12-5-1484
+  canonical  /on-this-day/1484-12-05-innocent-viiis-witch-bull-summis-desiderantes.html  Innocent VIII’s witch bull, Summis desiderantes
+  duplicate   /on-this-day/1484-12-05-a-bull-against-witches.html  A bull against witches
+
+12-6-1921
+  canonical  /on-this-day/1921-12-06-the-anglo-irish-treaty-signed.html  The Anglo-Irish Treaty signed
+  duplicate   /on-this-day/1921-12-06-a-table-in-london.html  A table in London
+
+12-7-43
+  canonical  /on-this-day/43-12-07-cicero-killed.html  Cicero killed
+  duplicate   /on-this-day/43-12-07-a-road-in-italy.html  A road in Italy
+
+12-8-1980
+  canonical  /on-this-day/1980-12-08-lennon-shot.html  Lennon shot
+  duplicate   /on-this-day/1980-12-08-a-doorway-on-72nd-street.html  A doorway on 72nd Street
+
+12-9-1824
+  canonical  /on-this-day/1824-12-09-battle-of-ayacucho.html  Battle of Ayacucho
+  duplicate   /on-this-day/1824-12-09-a-high-field-in-peru.html  A high field in Peru
+
+12-10-1688
+  canonical  /on-this-day/1688-12-10-james-iis-son-is-smuggled-to-france.html  James II’s son is smuggled to France
+  duplicate   /on-this-day/1688-12-10-james-iis-son-smuggled-to-france.html  James II’s son smuggled to France
+
+12-10-1898
+  canonical  /on-this-day/1898-12-10-the-treaty-of-paris-spanish-american-war.html  The Treaty of Paris, Spanish–American War
+  duplicate   /on-this-day/1898-12-10-a-treaty-in-paris.html  A treaty in Paris
+
+12-11-1816
+  canonical  /on-this-day/1816-12-11-indiana-becomes-a-state.html  Indiana becomes a state
+  duplicate   /on-this-day/1816-12-11-a-star-on-a-flag.html  A star on a flag
+
+12-12-1901
+  canonical  /on-this-day/1901-12-12-marconis-transatlantic-signal.html  Marconi’s transatlantic signal
+  duplicate   /on-this-day/1901-12-12-a-letter-s-in-morse.html  A letter S in Morse
+
+12-13-1642
+  canonical  /on-this-day/1642-12-13-abel-tasman-sights-new-zealand.html  Abel Tasman sights New Zealand
+  duplicate   /on-this-day/1642-12-13-a-coast-of-islands.html  A coast of islands
+
+12-14-1861
+  canonical  /on-this-day/1861-12-14-albert-dies.html  Albert dies
+  duplicate   /on-this-day/1861-12-14-a-blue-room-at-windsor.html  A blue room at Windsor
+
+12-15-1890
+  canonical  /on-this-day/1890-12-15-sitting-bull-killed.html  Sitting Bull killed
+  duplicate   /on-this-day/1890-12-15-a-cabin-on-a-reservation.html  A cabin on a reservation
+
+12-16-1653
+  canonical  /on-this-day/1653-12-16-cromwell-becomes-lord-protector.html  Cromwell becomes Lord Protector
+  duplicate   /on-this-day/1653-12-16-a-single-person-in-charge.html  A single person in charge
+
+12-17-1538
+  canonical  /on-this-day/1538-12-17-henry-viii-excommunicated-finally-and-firmly.html  Henry VIII excommunicated, finally and firmly
+  duplicate   /on-this-day/1538-12-17-a-bull-against-henry.html  A bull against Henry
+
+12-18-1865
+  canonical  /on-this-day/1865-12-18-the-13th-amendment-slavery-abolished-certified.html  The 13th Amendment, slavery abolished, certified
+  duplicate   /on-this-day/1865-12-18-a-certification-in-washington.html  A certification in Washington
+
+12-19-1732
+  canonical  /on-this-day/1732-12-19-benjamin-franklins-poor-richard.html  Benjamin Franklin’s Poor Richard
+  duplicate   /on-this-day/1732-12-19-poor-richards-almanack.html  Poor Richard’s Almanack
+
+12-19-1984
+  canonical  /on-this-day/1984-12-19-the-sino-british-joint-declaration.html  The Sino-British Joint Declaration
+  duplicate   /on-this-day/1984-12-19-a-signature-in-beijing.html  A signature in Beijing
+
+12-20-1606
+  canonical  /on-this-day/1606-12-20-the-virginia-company-ships-leave-london.html  The Virginia Company ships leave London
+  duplicate   /on-this-day/1606-12-20-three-ships-in-the-thames.html  Three ships in the Thames
+
+12-21-1988
+  canonical  /on-this-day/1988-12-21-lockerbie.html  Lockerbie
+  duplicate   /on-this-day/1988-12-21-a-town-in-scotland.html  A town in Scotland
+
+12-22-1894
+  canonical  /on-this-day/1894-12-22-dreyfus-convicted.html  Dreyfus convicted
+  duplicate   /on-this-day/1894-12-22-a-verdict-in-paris.html  A verdict in Paris
+
+12-23-1948
+  canonical  /on-this-day/1948-12-23-tojo-and-others-executed.html  Tojo and others executed
+  duplicate   /on-this-day/1948-12-23-a-gallows-in-tokyo.html  A gallows in Tokyo
+
+12-24-1979
+  canonical  /on-this-day/1979-12-24-the-ussr-invades-afghanistan.html  The USSR invades Afghanistan
+  duplicate   /on-this-day/1979-12-24-a-column-into-kabul.html  A column into Kabul
+
+12-25-800
+  canonical  /on-this-day/800-12-25-charlemagne-crowned-emperor.html  Charlemagne crowned emperor
+  duplicate   /on-this-day/800-12-25-a-surprise-in-st-peters.html  A surprise in St Peter’s
+
+12-26-1791
+  canonical  /on-this-day/1791-12-26-the-constitutional-act-upper-and-lower-canada.html  The Constitutional Act, Upper and Lower Canada
+  duplicate   /on-this-day/1791-12-26-an-act-for-two-canadas.html  An act for two Canadas
+
+12-26-1943
+  canonical  /on-this-day/1943-12-26-the-battle-of-north-cape.html  The Battle of North Cape
+  duplicate   /on-this-day/1943-12-26-the-battle-of-the-north-cape.html  The Battle of the North Cape
+
+12-27-1945
+  canonical  /on-this-day/1945-12-27-the-imf-and-world-bank-articles-in-force.html  The IMF and World Bank, articles in force
+  duplicate   /on-this-day/1945-12-27-articles-in-force.html  Articles in force
+
+12-28-1895
+  canonical  /on-this-day/1895-12-28-the-first-commercial-cinema-screening-the-lumiere-brothers.html  The first commercial cinema screening, the Lumière brothers
+  duplicate   /on-this-day/1895-12-28-a-cafe-in-paris.html  A café in Paris
+
+12-29-1890
+  canonical  /on-this-day/1890-12-29-wounded-knee.html  Wounded Knee
+  duplicate   /on-this-day/1890-12-29-a-creek-in-the-snow.html  A creek in the snow
+
+12-30-1916
+  canonical  /on-this-day/1916-12-30-rasputin-murdered.html  Rasputin murdered
+  duplicate   /on-this-day/1916-12-30-a-palace-on-the-moika.html  A palace on the Moika
+
+12-31-1600
+  canonical  /on-this-day/1600-12-31-the-east-india-company-chartered.html  The East India Company chartered
+  duplicate   /on-this-day/1600-12-31-a-charter-in-london.html  A charter in London
+
+12-31-1923
+  canonical  /on-this-day/1923-12-31-the-chimes-of-big-ben-on-the-wireless.html  The chimes of Big Ben on the wireless
+  duplicate   /on-this-day/1923-12-31-big-ben-on-the-wireless.html  Big Ben on the wireless
+
+430 duplicate pages point at a canonical page.
+
+Same day and year, different events (not canonicalised): 5
+
+3-15-44
+  /on-this-day/bce-44-03-15-the-ides-of-march.html  The Ides of March
+    Twenty-three daggers. A republic that thought it was saving itself. Shakespeare does the rewrite; history does the sequel — more emperors.
+  /on-this-day/44-03-15-caesars-funeral-days-away.html  Caesar’s funeral, days away
+    Antony has a speech to write. The mob has a list.
+
+3-16-1917
+  /on-this-day/1917-03-16-the-tsar-abdicates.html  The Tsar abdicates
+    Nicholas II signs away a dynasty in a railway carriage. The Romanovs have months. Russia has a revolution.
+  /on-this-day/1917-03-16-grand-duke-michael-declines-the-throne.html  Grand Duke Michael declines the throne
+    The dynasty ends in a signed refusal. Russia is a republic by default.
+
+5-9-1502
+  /on-this-day/1502-05-09-columbus-sails-on-his-fourth-voyage.html  Columbus sails on his fourth voyage
+    The last try. He still thinks it is Asia.
+  /on-this-day/1502-05-09-a-speck-in-the-atlantic.html  A speck in the Atlantic
+    Sighted. Napoleon’s last address is already on the chart.
+
+8-20-1940
+  /on-this-day/1940-08-20-never-in-the-field-of-human-conflict.html  Never in the field of human conflict
+    Churchill names The Few. The Battle of Britain is still being fought. The sentence is already immortal.
+  /on-this-day/1940-08-20-trotsky-assassinated.html  Trotsky assassinated
+    An ice axe. Stalin’s reach is long.
+
+11-11-1918
+  /on-this-day/1918-11-11-armistice.html  Armistice
+    Eleven o’clock. The guns stop. The peace will be badly written; the silence, for a morning, is enough.
+  /on-this-day/1918-11-11-poland-independent-again.html  Poland independent, again
+    Piłsudski. The map of 1919 has a country that had been missing.
+
+Same title and year on different days (not canonicalised): 3
+
+1859  On the Origin of Species
+  11-23  /on-this-day/1859-11-23-on-the-origin-of-species.html
+  11-24  /on-this-day/1859-11-24-on-the-origin-of-species.html
+
+1918  The Romanovs murdered
+  7-16  /on-this-day/1918-07-16-the-romanovs-murdered.html
+  7-17  /on-this-day/1918-07-17-the-romanovs-murdered.html
+
+1917  The Tsar abdicates
+  3-15  /on-this-day/1917-03-15-the-tsar-abdicates.html
+  3-16  /on-this-day/1917-03-16-the-tsar-abdicates.html

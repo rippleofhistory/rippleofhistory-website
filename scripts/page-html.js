@@ -9,7 +9,11 @@ import {
   youtubeThumb,
 } from "../src/js/site.js";
 import { eraLabel } from "../src/js/events.js";
+import { formatYear } from "../src/js/dates.js";
+import { canonicalEvent } from "../src/js/duplicates.js";
 import { shortFor } from "../src/js/shorts.js";
+import contentDates from "../src/data/content-dates.json" with { type: "json" };
+import uploadDates from "../src/data/video-upload-dates.json" with { type: "json" };
 import {
   dayPath,
   eventCatalogue,
@@ -42,14 +46,16 @@ function metaDesc(text) {
   return `${cut}…`;
 }
 
-function yearLabel(year) {
-  if (year < 0) return `${Math.abs(year)} BC`;
-  return String(year);
+function dayHeading(month, day) {
+  return `${formatOrdinal(day)} ${monthName(month)}`;
 }
 
-function dateLabel(month, day, year) {
-  const date = `${formatOrdinal(day)} ${monthName(month)}`;
-  return year === undefined ? date : `${date} ${yearLabel(year)}`;
+function whenLabel(event) {
+  return `${dayHeading(event.m, event.d)} ${formatYear(event)}`;
+}
+
+function pageDates(route) {
+  return contentDates.routes[route] || null;
 }
 
 function absolute(path) {
@@ -67,8 +73,9 @@ const NAV = [
   ["/about.html", "About"],
 ];
 
-function shell({ title, description, path, image, imageAlt, body, json }) {
+function shell({ title, description, path, canonical, image, imageAlt, body, json }) {
   const url = absolute(path);
+  const canonicalUrl = absolute(canonical || path);
   const nav = NAV.map(
     ([href, label]) =>
       `<a class="border-b border-transparent py-1 font-sans text-[0.98rem] text-ink hover:border-ink" href="${href}">${label}</a>`,
@@ -83,13 +90,13 @@ function shell({ title, description, path, image, imageAlt, body, json }) {
     <meta name="author" content="Daniel Sellings">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <meta name="theme-color" content="#050403">
-    <link rel="canonical" href="${esc(url)}">
+    <link rel="canonical" href="${esc(canonicalUrl)}">
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="64x64">
     <link rel="stylesheet" href="${CSS}">
     <meta property="og:locale" content="en_GB">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Ripple of History">
-    <meta property="og:url" content="${esc(url)}">
+    <meta property="og:url" content="${esc(canonicalUrl)}">
     <meta property="og:title" content="${esc(title)}">
     <meta property="og:description" content="${esc(description)}">
     <meta property="og:image" content="${esc(image)}">
@@ -149,6 +156,8 @@ function shell({ title, description, path, image, imageAlt, body, json }) {
 
 function videoObject(film, pageUrl) {
   const duration = parseDuration(film.length);
+  const uploadDate = uploadDates[film.id];
+  const dates = pageDates(film.path);
   return {
     "@type": "VideoObject",
     name: film.title,
@@ -156,6 +165,8 @@ function videoObject(film, pageUrl) {
     thumbnailUrl: youtubeThumb(film.id, true),
     embedUrl: `https://www.youtube-nocookie.com/embed/${film.id}?rel=0`,
     url: pageUrl,
+    ...(uploadDate ? { uploadDate, datePublished: uploadDate } : {}),
+    ...(dates?.modified ? { dateModified: dates.modified } : {}),
     publisher: { "@type": "Organization", name: "Ripple of History", url: SITE_URL },
     isFamilyFriendly: true,
     ...(duration ? { duration } : {}),
@@ -171,7 +182,7 @@ function parseDuration(length) {
 function shortBlock(month, day) {
   const short = shortFor(month, day);
   if (!short) return "";
-  const title = short.title || `Daily short, ${dateLabel(month, day)}`;
+  const title = short.title || `Daily short, ${dayHeading(month, day)}`;
   return `
     <figure class="entry-short">
       <div class="entry-frame is-short">
@@ -185,36 +196,41 @@ function entryList(events, { showYear = true } = {}) {
   if (!events.length) return "<p class=\"entry-blurb\">Nothing filed for this date yet.</p>";
   return `<ul class="entry-list">${events
     .map((event) => {
-      const year = showYear ? `<span class="entry-year">${esc(yearLabel(event.y))}</span> ` : "";
+      const year = showYear ? `<span class="entry-year">${esc(formatYear(event))}</span> ` : "";
       return `<li><a href="${esc(event.path)}">${year}${esc(event.title)}</a><p>${esc(event.blurb)}</p></li>`;
     })
     .join("")}</ul>`;
 }
 
 export function eventPage(event) {
-  const when = dateLabel(event.m, event.d, event.y);
+  const when = whenLabel(event);
+  const day = dayHeading(event.m, event.d);
   const title = `${event.title}, ${when} | Ripple of History`;
-  const description = metaDesc(event.blurb);
+  const description = metaDesc(`${when}. ${event.blurb}`);
   const hub = hubForEvent(event) || (eventNeedsHubDay(event) ? hubDayLink(event.m, event.d) : null);
+  const canonical = canonicalEvent(event);
   const siblings = (eventCatalogue().byDay.get(`${String(event.m).padStart(2, "0")}-${String(event.d).padStart(2, "0")}`) || [])
     .filter((item) => item.path !== event.path);
   const film = event.video ? filmById(event.video) : null;
+  const dates = pageDates(event.path);
+  const canonicalPath = canonical?.path || event.path;
   const crumbs = {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: absolute("/") },
       { "@type": "ListItem", position: 2, name: "On This Day", item: absolute("/on-this-day.html") },
-      { "@type": "ListItem", position: 3, name: dateLabel(event.m, event.d), item: absolute(dayPath(event.m, event.d)) },
+      { "@type": "ListItem", position: 3, name: day, item: absolute(dayPath(event.m, event.d)) },
       { "@type": "ListItem", position: 4, name: event.title, item: absolute(event.path) },
     ],
   };
   const body = `
     <article class="entry">
-      <p class="entry-kicker"><a href="/on-this-day.html#${esc(String(event.m).padStart(2, "0"))}-${esc(String(event.d).padStart(2, "0"))}">Calendar</a> · <a href="${esc(dayPath(event.m, event.d))}">${esc(dateLabel(event.m, event.d))}</a></p>
+      <p class="entry-kicker"><a href="/on-this-day.html#${esc(String(event.m).padStart(2, "0"))}-${esc(String(event.d).padStart(2, "0"))}">Calendar</a> · <a href="${esc(dayPath(event.m, event.d))}">${esc(day)}</a></p>
       <h1>${esc(event.title)}</h1>
       <p class="entry-meta">${esc(when)}${event.loc ? ` · ${esc(event.loc)}` : ""} · ${esc(eraLabel(event.era))}</p>
       <p class="entry-blurb">${esc(event.blurb)}</p>
       ${event.more ? `<p class="entry-blurb">${esc(event.more)}</p>` : ""}
+      ${canonical ? `<p class="entry-hub">The same event is written up on <a href="${esc(canonical.path)}">${esc(canonical.title)}, ${esc(whenLabel(canonical))}</a>.</p>` : ""}
       ${shortBlock(event.m, event.d)}
       ${film ? `<p class="entry-hub"><a href="${esc(film.path)}">${esc(film.title)}</a></p>` : ""}
       ${event.video && !film ? `<p class="entry-hub"><a href="https://www.youtube.com/watch?v=${esc(event.video)}">Watch the long-form take</a></p>` : ""}
@@ -226,6 +242,7 @@ export function eventPage(event) {
     title,
     description,
     path: event.path,
+    canonical: canonicalPath,
     image: `${SITE_URL}/images/on-this-day.jpg`,
     imageAlt: `${event.title}, ${when}`,
     body,
@@ -238,9 +255,11 @@ export function eventPage(event) {
           headline: `${event.title}, ${when}`,
           description,
           inLanguage: "en-GB",
+          ...(dates?.published ? { datePublished: dates.published } : {}),
+          ...(dates?.modified ? { dateModified: dates.modified } : {}),
           author: { "@type": "Person", name: "Daniel Sellings" },
           publisher: { "@type": "Organization", name: "Ripple of History", url: SITE_URL },
-          mainEntityOfPage: absolute(event.path),
+          mainEntityOfPage: absolute(canonicalPath),
         },
       ],
     },
@@ -251,8 +270,9 @@ export function dayPage(month, day) {
   const key = `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const events = eventCatalogue().byDay.get(key) || [];
   const path = dayPath(month, day);
-  const heading = dateLabel(month, day);
+  const heading = dayHeading(month, day);
   const title = `On this day, ${heading} | Ripple of History`;
+  const dates = pageDates(path);
   const description = metaDesc(
     events[0]?.blurb || `Entries for ${heading} from the Ripple of History calendar.`,
   );
@@ -282,6 +302,8 @@ export function dayPage(month, day) {
       name: title,
       description,
       url: absolute(path),
+      ...(dates?.published ? { datePublished: dates.published } : {}),
+      ...(dates?.modified ? { dateModified: dates.modified } : {}),
       isPartOf: absolute("/on-this-day.html"),
     },
   });
