@@ -110,6 +110,27 @@ function sortRip(products) {
   return [...products].sort((a, b) => rank(a) - rank(b));
 }
 
+const FEATURED_POSTERS = [
+  "england-expects-nelson-trafalgar-1805-quote-poster-1",
+  "nuts-mcauliffe-bastogne-1944-quote-poster-1",
+  "so-much-owed-by-so-many-churchill-the-few-1940-quote-poster-1",
+  "veni-vidi-vici-julius-caesar-quote-poster-1",
+];
+
+function renderFeaturedPosters(products, live) {
+  const mount = document.querySelector("[data-featured-posters]");
+  if (!mount) return;
+  const byHandle = new Map(products.map((product) => [product.handle, product]));
+  const featured = FEATURED_POSTERS.map((handle) => byHandle.get(handle)).filter(Boolean);
+  if (!featured.length) {
+    mount.innerHTML = live
+      ? '<p class="shop-empty">Those quote posters are not listed just now.</p>'
+      : '<p class="shop-empty">Could not load the quote posters just now. Try again in a moment.</p>';
+    return;
+  }
+  mount.innerHTML = featured.map(productCard).join("");
+}
+
 function renderRipGrid(products, live) {
   const mount = document.querySelector("[data-rip-merch]");
   if (!mount) return;
@@ -433,6 +454,7 @@ async function initShop() {
 
   repairCartImages(byId);
   renderCart();
+  renderFeaturedPosters([...catalog.ripple, ...catalog.ww2hub, ...rip], catalog.live);
   renderRipGrid(rip, catalog.live);
   if (catalog.live) applyRipMerchSchema(rip.map(ripSchemaEntry));
   renderCollection("ripple", catalog.ripple);
