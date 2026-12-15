@@ -196,8 +196,7 @@ export async function fetchShopifyCatalog() {
   const rip = [];
   for (const product of products) {
     // RIP In History products go to their own "rip" list with the same full
-    // product shape (variants, options, variantId), so the shop can render them
-    // with the normal Add to basket card instead of a "Buy on Shopify" link.
+    // product shape (variants, options, variantId) as every other card.
     if (ripIds.has(String(product.id)) || isRipProduct(product)) {
       rip.push(mapProduct(product, "rip"));
       continue;
