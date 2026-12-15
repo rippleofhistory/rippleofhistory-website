@@ -64,9 +64,12 @@ const hastingsHtml = page(hastings.path);
 assert(hastingsHtml.includes("14th October 1066"), "Hastings date");
 assert(!hastingsHtml.includes("1066 AD") && !hastingsHtml.includes("1066 BC"), "Hastings should stay bare");
 
-const teutoburgHtml = page(teutoburg.path);
-assert(teutoburgHtml.includes("21st September 19"), "Teutoburg keeps the stored year");
-assert(!teutoburgHtml.includes("19 BC") && !teutoburgHtml.includes("19 AD"), "Teutoburg era left unlabelled");
+// The fact-check pass removed this card. The assertions stay if the card comes back.
+if (teutoburg) {
+  const teutoburgHtml = page(teutoburg.path);
+  assert(teutoburgHtml.includes("21st September 19"), "Teutoburg keeps the stored year");
+  assert(!teutoburgHtml.includes("19 BC") && !teutoburgHtml.includes("19 AD"), "Teutoburg era left unlabelled");
+}
 
 const unclear = [];
 for (let month = 1; month <= 12; month += 1) {
@@ -77,8 +80,12 @@ for (let month = 1; month <= 12; month += 1) {
     }
   }
 }
-assert(unclear.length === UNCLEAR_YEAR.size, `unclear count ${unclear.length}`);
-for (const key of UNCLEAR_YEAR) assert(unclear.some((line) => line.startsWith(`${key} `)), `unclear missing ${key}`);
+// Reserved unclear years may have no live card after the fact-check.
+// A live unlabelled year under 1000 still has to be reserved.
+for (const line of unclear) {
+  const key = line.split(" ")[0];
+  assert(UNCLEAR_YEAR.has(key), `unlabelled year not reserved ${line}`);
+}
 
 const benHtml = page(bigBen.path);
 assert(benHtml.includes('rel="canonical" href="https://www.rippleofhistory.com/on-this-day/1923-12-31-the-chimes-of-big-ben-on-the-wireless.html"'), "Big Ben canonical");

@@ -70,7 +70,7 @@ const organization = {
   "@id": `${SITE_URL}/#organization`,
   name: SITE_NAME,
   alternateName: ["Ripple Of History", "Daniel Sellings"],
-  url: SITE_URL,
+  url: `${SITE_URL}/`,
   email: "rippleofhistory@gmail.com",
   logo: `${SITE_URL}/images/wordmark.png`,
   image: `${SITE_URL}/images/hero-banner.jpg`,
@@ -94,13 +94,21 @@ const organization = {
     availableLanguage: ["en-GB", "en"],
     url: `${SITE_URL}/contact.html`,
   },
-  sameAs: [LINKS.youtube, LINKS.x, LINKS.tiktok, LINKS.substack, LINKS.coffee, `https://www.youtube.com/channel/${CHANNEL_ID}`],
+  sameAs: [
+    LINKS.youtube,
+    LINKS.x,
+    "https://www.facebook.com/profile.php?id=61587473721565",
+    LINKS.tiktok,
+    LINKS.substack,
+    LINKS.coffee,
+    `https://www.youtube.com/channel/${CHANNEL_ID}`,
+  ],
 };
 
 const website = {
   "@type": "WebSite",
   "@id": `${SITE_URL}/#website`,
-  url: SITE_URL,
+  url: `${SITE_URL}/`,
   name: SITE_NAME,
   inLanguage: "en-GB",
   publisher: { "@id": `${SITE_URL}/#organization` },
