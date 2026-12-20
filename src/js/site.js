@@ -138,14 +138,14 @@ export const DEEP_DIVES = [
 
 /** Fallback if the live YouTube feed cannot be reached. Kept current so a failed fetch is not the October list. */
 export const LATEST_VIDEOS = [
+  { id: "zA8hzbVriyU", title: "On this day in history. December 19th. Easy company arrive at Bastogne. John Bodkin Adams arrested.", tag: "Short", length: "20 Dec", kind: "short" },
+  { id: "idqgqgS2Lv8", title: "On this day in history. December 18th. Battle of Verdun ends. Battle of Heligoland Bight.", tag: "Short", length: "19 Dec", kind: "short" },
   { id: "uH-mCnoUWC4", title: "On this day in history. December 17th. Graf Spee scuttled. Kampfgruppe Peiper Malmedy Massacre.", tag: "Short", length: "18 Dec", kind: "short" },
   { id: "bEBbVafAbeo", title: "On this day in history. December 16th. Boston Tea Party. Battle of the Bulge.", tag: "Short", length: "17 Dec", kind: "short" },
   { id: "_OoPhWEVPHg", title: "On this day in history. December 15th. Sitting Bull killed. Glen Miller plane disappears.", tag: "Short", length: "16 Dec", kind: "short" },
   { id: "Wn2eecn7j6Q", title: "On this day in history. December 14th. Belsen Trials.", tag: "Short", length: "14 Dec", kind: "short" },
   { id: "zovTCEjTRio", title: "New Posters in stock! Visit RippleofHistory Shop now!", tag: "Shop", length: "14 Dec", kind: "short" },
   { id: "6gEihHfNvOo", title: "On this day in history. December 13th. Battle of River Plate. Graf Spee Vs Ajax and Achilles.", tag: "Short", length: "13 Dec", kind: "short" },
-  { id: "c6oZpzeqd94", title: "On this day in history. December 12th. Operation Winter Storm. russia finland", tag: "Short", length: "13 Dec", kind: "short" },
-  { id: "qGapE6FYLlc", title: "On this day in history. December 11th. Germany declares War on USA.", tag: "Short", length: "12 Dec", kind: "short" },
 ];
 
 export const VIDEO_FILTERS = [
