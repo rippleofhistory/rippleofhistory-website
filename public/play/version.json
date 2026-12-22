@@ -1,6 +1,6 @@
 {
-    "minVersionCode":  13,
-    "latestVersionCode":  13,
-    "message":  "Version 1.6 (v13) is out: enemies fight back in every era, sharper sword combos and punchy finishing blows. Update now.",
+    "minVersionCode":  15,
+    "latestVersionCode":  15,
+    "message":  "Version 1.8 (v15) is out: Christmas Santa hat \u0026 snowy menus, freed historical bosses, upgraded parallax and horseback fixes. Update now.",
     "note":  "Android app update check. Players below minVersionCode are blocked behind UPDATE NOW; below latestVersionCode they get a small UPDATE bar. Served at https://www.rippleofhistory.com/play/version.json (copied by scripts/copy-play.js)."
 }
