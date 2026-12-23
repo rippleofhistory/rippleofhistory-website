@@ -138,6 +138,7 @@ export const DEEP_DIVES = [
 
 /** Fallback if the live YouTube feed cannot be reached. Kept current so a failed fetch is not the October list. */
 export const LATEST_VIDEOS = [
+  { id: "mUS6MzSO0Ec", title: "On this day in history. December 22nd. NUTS! Sherman's Christmas Gift. Romanian Revolution.", tag: "Short", length: "23 Dec", kind: "short" },
   { id: "E_npjumls5Y", title: "On this day in history. December 21st. Challenger Expedition. St Vith falls. Lockerbie Bombing", tag: "Short", length: "21 Dec", kind: "short" },
   { id: "4MJlXgCUZzE", title: "On this day in history. December 20th. Charlie Brown Franz Stigler incident. Captain America", tag: "Short", length: "20 Dec", kind: "short" },
   { id: "zA8hzbVriyU", title: "On this day in history. December 19th. Easy company arrive at Bastogne. John Bodkin Adams arrested.", tag: "Short", length: "20 Dec", kind: "short" },
@@ -145,7 +146,6 @@ export const LATEST_VIDEOS = [
   { id: "uH-mCnoUWC4", title: "On this day in history. December 17th. Graf Spee scuttled. Kampfgruppe Peiper Malmedy Massacre.", tag: "Short", length: "18 Dec", kind: "short" },
   { id: "bEBbVafAbeo", title: "On this day in history. December 16th. Boston Tea Party. Battle of the Bulge.", tag: "Short", length: "17 Dec", kind: "short" },
   { id: "_OoPhWEVPHg", title: "On this day in history. December 15th. Sitting Bull killed. Glen Miller plane disappears.", tag: "Short", length: "16 Dec", kind: "short" },
-  { id: "Wn2eecn7j6Q", title: "On this day in history. December 14th. Belsen Trials.", tag: "Short", length: "14 Dec", kind: "short" },
 ];
 
 export const VIDEO_FILTERS = [
