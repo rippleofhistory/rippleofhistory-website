@@ -78,7 +78,7 @@ function shell({ title, description, path, canonical, image, imageAlt, body, jso
   const canonicalUrl = absolute(canonical || path);
   const nav = NAV.map(
     ([href, label]) =>
-      `<a class="border-b border-transparent py-1 font-sans text-[0.98rem] text-ink hover:border-ink" href="${href}">${label}</a>`,
+      `<a class="nav-link" href="${href}">${label}</a>`,
   ).join("\n          ");
   return `<!DOCTYPE html>
 <html lang="en-GB">
@@ -111,40 +111,66 @@ function shell({ title, description, path, canonical, image, imageAlt, body, jso
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <header class="site-header sticky top-0 z-40 border-b border-rule bg-paper">
-      <nav class="relative mx-auto flex h-16 w-full max-w-[72rem] items-center justify-between gap-8 px-5" aria-label="Primary">
-        <a class="font-serif text-[1.7rem] leading-none text-ink" href="/">Ripple of History</a>
-        <button class="menu-toggle h-11 w-11 place-items-center border border-rule text-ink" type="button" aria-expanded="false" aria-label="Open menu">
+      <nav class="site-nav relative mx-auto flex h-16 w-full max-w-[72rem] items-center justify-between gap-6 px-5" aria-label="Primary">
+        <a class="brand" href="/">
+          <img class="brand-mark" src="/images/wordmark.png" alt="Ripple of History" width="148" height="52" decoding="async">
+          <span class="brand-name">Ripple of History</span>
+        </a>
+        <button class="menu-toggle h-11 w-11 place-items-center border border-rule text-ink" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
           <span></span>
         </button>
-        <div class="nav-links gap-7">
+        <div class="nav-links gap-6" id="primary-nav">
           ${nav}
         </div>
       </nav>
     </header>
+    <div class="nav-backdrop" data-nav-backdrop hidden></div>
     <main id="content">
       ${body}
     </main>
     <footer class="site-footer border-t border-rule bg-paper">
-      <div class="mx-auto flex w-full max-w-[72rem] flex-wrap items-end justify-between gap-x-8 gap-y-4 px-5 py-8">
-        <p class="font-serif text-2xl leading-none text-ink">Ripple of History</p>
-        <div class="flex flex-wrap gap-x-5 gap-y-2 font-sans text-sm text-ink">
+      <div class="wrap footer-shell">
+        <div class="footer-brand">
+          <p class="font-serif text-2xl leading-none text-ink">Ripple of History</p>
+          <p class="mt-2 max-w-sm font-sans text-sm leading-relaxed text-ink-soft">Daily shorts, long films, games and the shop — from Daniel Sellings in Eastbourne.</p>
+        </div>
+        <nav class="footer-pillars" aria-label="Explore">
+          <a href="/on-this-day.html">Daily Shorts</a>
+          <a href="/games.html">Play</a>
+          <a href="https://www.ww2hub.net/" target="_blank" rel="noreferrer">WW2 Hub</a>
+          <a href="/shop.html">Shop</a>
+        </nav>
+        <div class="footer-links">
           <a href="https://www.youtube.com/@RippleOfHistory" target="_blank" rel="noreferrer">YouTube</a>
           <a href="/contact.html">Contact</a>
           <a href="/about.html">About</a>
+          <a href="/privacy.html">Privacy</a>
         </div>
       </div>
-      <div class="mx-auto w-full max-w-[72rem] border-t border-rule px-5 py-3 font-sans text-sm text-ink-soft">© <span data-year></span> Daniel Sellings</div>
+      <div class="wrap footer-copy">© <span data-year></span> Daniel Sellings</div>
     </footer>
     <script>
       (function () {
         var toggle = document.querySelector(".menu-toggle");
-        if (toggle) {
-          toggle.addEventListener("click", function () {
-            var open = document.body.classList.toggle("nav-open");
+        var backdrop = document.querySelector("[data-nav-backdrop]");
+        function setOpen(open) {
+          document.body.classList.toggle("nav-open", open);
+          if (toggle) {
             toggle.setAttribute("aria-expanded", open ? "true" : "false");
             toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+          }
+          if (backdrop) backdrop.hidden = !open;
+          document.body.style.overflow = open ? "hidden" : "";
+        }
+        if (toggle) {
+          toggle.addEventListener("click", function () {
+            setOpen(!document.body.classList.contains("nav-open"));
           });
         }
+        if (backdrop) backdrop.addEventListener("click", function () { setOpen(false); });
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") setOpen(false);
+        });
         var year = document.querySelector("[data-year]");
         if (year) year.textContent = String(new Date().getFullYear());
       })();
@@ -454,7 +480,7 @@ export function rippleCards(videos) {
       return `
             <article class="ripple-card">
               ${playButton(video, "ripple-still")}
-                <img src="${src}" alt="${esc(video.title)}" width="480" height="640" onerror="this.onerror=null;this.src='${fallback}'">
+                <img src="${src}" alt="${esc(video.title)}" width="480" height="640" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'">
               </button>
               <p class="ripple-date"><a href="${href}">${esc(date)}</a></p>
               <h3><a href="${href}">${esc(headline)}</a></h3>
@@ -477,7 +503,7 @@ export function videoCards(videos, { large = false } = {}) {
       return `
         <article class="video-card${large ? " is-featured" : ""}${isShort ? " is-short" : ""}">
           ${playButton(video, "thumb")}
-            <img src="${src}" alt="${esc(video.title)}" width="${isShort ? 480 : large ? 1280 : 640}" height="${isShort ? 854 : large ? 720 : 400}" onerror="this.onerror=null;this.src='${fallback}'">
+            <img src="${src}" alt="${esc(video.title)}" width="${isShort ? 480 : large ? 1280 : 640}" height="${isShort ? 854 : large ? 720 : 400}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -497,7 +523,7 @@ function spotStill(video, large) {
   const size = large ? 11 : 8;
   return `
     <span class="spot-still">
-      <img src="${src}" alt="${esc(video.title)}" width="${large ? 1280 : 480}" height="${large ? 720 : 270}" onerror="this.onerror=null;this.src='${fallback}'">
+      <img src="${src}" alt="${esc(video.title)}" width="${large ? 1280 : 480}" height="${large ? 720 : 270}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'">
       <span class="spot-mark${large ? "" : " is-compact"}" aria-hidden="true"><svg width="${size}" height="${size}" viewBox="0 0 12 12" fill="currentColor"><path d="M2.2 1.1v9.8L10.6 6 2.2 1.1z"/></svg></span>
     </span>`;
 }

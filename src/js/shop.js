@@ -58,7 +58,7 @@ function productCard(product) {
   return `
     <article class="product-card" data-product-id="${escapeHtml(product.id)}" data-variant-id="${escapeHtml(product.variantId || "")}">
       <button class="product-media" type="button" data-open-product="${escapeHtml(product.id)}" aria-label="View ${escapeHtml(product.title)}">
-        <img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.title)}" width="640" height="640">
+        <img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.title)}" width="640" height="640" loading="lazy" decoding="async">
         <span class="product-peek">${views > 1 ? `${views} views` : "Details"}</span>
       </button>
       <div class="product-copy">
@@ -117,6 +117,31 @@ const FEATURED_POSTERS = [
   "veni-vidi-vici-julius-caesar-quote-poster-1",
 ];
 
+function isPoster(product) {
+  return /quote-poster/i.test(product.handle || "") || /quote poster/i.test(product.title || "");
+}
+
+function shopCategory(product) {
+  if (product.collection === "rip") return "rip";
+  if (isPoster(product)) return "posters";
+  if (product.collection === "ww2hub") return "ww2hub";
+  return "ripple";
+}
+
+function matchesSearch(product, query) {
+  if (!query) return true;
+  const blob = [product.title, product.blurb, product.handle, brandTag(product)].join(" ").toLowerCase();
+  return blob.includes(query);
+}
+
+function sortProducts(products, sort) {
+  const list = [...products];
+  if (sort === "price-asc") return list.sort((a, b) => Number(a.amount) - Number(b.amount));
+  if (sort === "price-desc") return list.sort((a, b) => Number(b.amount) - Number(a.amount));
+  if (sort === "name") return list.sort((a, b) => String(a.title).localeCompare(String(b.title), "en-GB"));
+  return list;
+}
+
 function renderFeaturedPosters(products, live) {
   const mount = document.querySelector("[data-featured-posters]");
   if (!mount) return;
@@ -171,25 +196,32 @@ function renderStatus(live) {
 
 function renderCart() {
   const items = readCart();
-  const countEl = document.querySelector("[data-cart-count]");
+  const count = cartCount(items);
+  const currency = items[0]?.currency || "GBP";
+  const total = formatMoney(cartTotal(items), currency);
+  document.querySelectorAll("[data-cart-count]").forEach((el) => {
+    el.textContent = String(count);
+  });
+  document.querySelectorAll("[data-cart-total]").forEach((el) => {
+    el.textContent = total;
+  });
   const list = document.querySelector("[data-cart-list]");
-  const totalEl = document.querySelector("[data-cart-total]");
   const pay = document.querySelector("[data-checkout]");
   const note = document.querySelector("[data-cart-note]");
-  if (countEl) countEl.textContent = String(cartCount(items));
-  if (totalEl) {
-    const currency = items[0]?.currency || "GBP";
-    totalEl.textContent = formatMoney(cartTotal(items), currency);
+  const fab = document.querySelector("[data-cart-fab]");
+  if (fab) {
+    fab.classList.toggle("has-items", count > 0);
+    fab.classList.toggle("is-visible", window.scrollY > 180 || count > 0);
   }
   if (list) {
     if (!items.length) {
-      list.innerHTML = `<p class="shop-empty">Basket is empty.</p>`;
+      list.innerHTML = `<div class="cart-empty"><p class="shop-empty">Basket is empty.</p><p>Add a poster, a shirt or a mug, then checkout on Shopify.</p></div>`;
     } else {
       list.innerHTML = items
         .map((item) => {
           const image = storedImage(item.image);
           const thumb = image
-            ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(item.title)}" width="72" height="72">`
+            ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(item.title)}" width="72" height="72" decoding="async">`
             : `<span class="cart-thumb" role="img" aria-label="${escapeHtml(item.title)}"></span>`;
           return `
         <article class="cart-line">
@@ -201,6 +233,7 @@ function renderCart() {
               <button type="button" data-qty="${escapeHtml(item.key)}" data-delta="-1" aria-label="Fewer">−</button>
               <span>${item.quantity}</span>
               <button type="button" data-qty="${escapeHtml(item.key)}" data-delta="1" aria-label="More">+</button>
+              <button class="cart-remove" type="button" data-remove="${escapeHtml(item.key)}">Remove</button>
             </div>
           </div>
         </article>`;
@@ -221,8 +254,12 @@ function setCartOpen(open) {
   if (!drawer) return;
   drawer.classList.toggle("is-open", open);
   drawer.setAttribute("aria-hidden", String(!open));
-  if (open) document.body.style.overflow = "hidden";
-  else if (!document.querySelector("[data-product-dialog].is-open")) document.body.style.overflow = "";
+  if (open) {
+    document.body.style.overflow = "hidden";
+    drawer.querySelector("[data-cart-close]")?.focus();
+  } else if (!document.querySelector("[data-product-dialog].is-open")) {
+    document.body.style.overflow = "";
+  }
 }
 
 function selectedOptions(scope) {
@@ -287,7 +324,7 @@ function renderThumbs() {
     .map(
       (src, index) =>
         `<button type="button" class="product-thumb${index === galleryIndex ? " is-active" : ""}" data-thumb="${index}" aria-label="View ${index + 1}">
-          <img src="${escapeHtml(src)}" alt="${escapeHtml(galleryAlt)}">
+          <img src="${escapeHtml(src)}" alt="${escapeHtml(galleryAlt)}" width="96" height="96" loading="lazy" decoding="async">
         </button>`,
     )
     .join("");
@@ -453,30 +490,113 @@ async function initShop() {
   }
 
   repairCartImages(byId);
-  renderCart();
-  renderFeaturedPosters([...catalog.ripple, ...catalog.ww2hub, ...rip], catalog.live);
-  renderRipGrid(rip, catalog.live);
-  if (catalog.live) applyRipMerchSchema(rip.map(ripSchemaEntry));
-  renderCollection("ripple", catalog.ripple);
-  renderCollection("ww2hub", catalog.ww2hub);
-  renderStatus(catalog.live);
+  const allProducts = [...catalog.ripple, ...catalog.ww2hub, ...rip];
+  const rippleOnly = catalog.ripple.filter((product) => !isPoster(product));
+  const shopState = { tab: "all", query: "", sort: "featured" };
 
-  root.querySelectorAll(".product-card").forEach((card) => {
-    const product = byId.get(card.getAttribute("data-product-id"));
-    if (product) applyVariant(card, product);
-  });
-
-  const tabs = document.querySelectorAll("[data-shop-tab]");
-  const panes = document.querySelectorAll("[data-shop-pane]");
-  tabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const id = tab.getAttribute("data-shop-tab");
-      tabs.forEach((t) => t.classList.toggle("is-active", t === tab));
-      panes.forEach((pane) => {
-        const show = id === "all" || pane.getAttribute("data-shop-pane") === id;
-        pane.hidden = !show;
-      });
+  function applyCardVariants(scope = root) {
+    scope.querySelectorAll(".product-card").forEach((card) => {
+      const product = byId.get(card.getAttribute("data-product-id"));
+      if (product) applyVariant(card, product);
     });
+  }
+
+  function setSectionHidden(name, hidden) {
+    document.querySelectorAll(`[data-shop-section="${name}"]`).forEach((el) => {
+      el.hidden = hidden;
+    });
+  }
+
+  function renderResults(list, heading, copy) {
+    const results = document.querySelector("[data-shop-results]");
+    const grid = document.querySelector("[data-shop-results-grid]");
+    const title = document.querySelector("[data-shop-results-heading]");
+    const blurb = document.querySelector("[data-shop-results-copy]");
+    const countEl = document.querySelector("[data-shop-count]");
+    if (title) title.textContent = heading;
+    if (blurb) blurb.textContent = copy;
+    if (grid) {
+      grid.innerHTML = list.length
+        ? list.map(productCard).join("")
+        : '<p class="shop-empty">Nothing matches that search just now.</p>';
+      applyCardVariants(grid);
+    }
+    if (results) results.hidden = false;
+    if (countEl) {
+      countEl.hidden = false;
+      countEl.textContent = `${list.length} ${list.length === 1 ? "piece" : "pieces"}`;
+    }
+  }
+
+  function applyShopView() {
+    const query = shopState.query.trim().toLowerCase();
+    const browse = shopState.tab === "all" && !query && shopState.sort === "featured";
+    const results = document.querySelector("[data-shop-results]");
+    const countEl = document.querySelector("[data-shop-count]");
+    const tabs = document.querySelectorAll("[data-shop-tab]");
+    tabs.forEach((tab) => {
+      const on = tab.getAttribute("data-shop-tab") === shopState.tab;
+      tab.classList.toggle("is-active", on);
+      tab.setAttribute("aria-selected", String(on));
+    });
+
+    if (browse) {
+      ["posters", "rip", "unboxings", "catalog", "ripple", "ww2hub"].forEach((name) => setSectionHidden(name, false));
+      if (results) results.hidden = true;
+      const resultsGrid = document.querySelector("[data-shop-results-grid]");
+      if (resultsGrid) resultsGrid.innerHTML = "";
+      if (countEl) countEl.hidden = true;
+      renderFeaturedPosters(allProducts, catalog.live);
+      renderRipGrid(rip, catalog.live);
+      renderCollection("ripple", rippleOnly);
+      renderCollection("ww2hub", catalog.ww2hub);
+      applyCardVariants();
+      return;
+    }
+
+    ["posters", "rip", "unboxings", "catalog", "ripple", "ww2hub"].forEach((name) => setSectionHidden(name, true));
+    let list = allProducts.filter((product) => {
+      if (shopState.tab !== "all" && shopCategory(product) !== shopState.tab) return false;
+      return matchesSearch(product, query);
+    });
+    list = sortProducts(list, shopState.sort);
+    const labels = {
+      all: "All pieces",
+      posters: "Quote Posters",
+      rip: "RIP In History",
+      ripple: "Ripple of History",
+      ww2hub: "WW2Hub",
+    };
+    const heading = query ? "Search results" : labels[shopState.tab] || "Results";
+    renderResults(list, heading, `${list.length} ${list.length === 1 ? "piece" : "pieces"} from the catalogue.`);
+  }
+
+  function syncFab() {
+    const fab = document.querySelector("[data-cart-fab]");
+    if (!fab) return;
+    fab.classList.toggle("is-visible", window.scrollY > 180 || cartCount() > 0);
+  }
+
+  renderCart();
+  syncFab();
+  window.addEventListener("scroll", syncFab, { passive: true });
+  if (catalog.live) applyRipMerchSchema(rip.map(ripSchemaEntry));
+  renderStatus(catalog.live);
+  applyShopView();
+
+  document.querySelectorAll("[data-shop-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      shopState.tab = tab.getAttribute("data-shop-tab") || "all";
+      applyShopView();
+    });
+  });
+  document.querySelector("[data-shop-search]")?.addEventListener("input", (event) => {
+    shopState.query = event.target.value || "";
+    applyShopView();
+  });
+  document.querySelector("[data-shop-sort]")?.addEventListener("change", (event) => {
+    shopState.sort = event.target.value || "featured";
+    applyShopView();
   });
 
   const stage = document.querySelector("[data-zoom-stage]");
@@ -573,6 +693,13 @@ async function initShop() {
         setCartQty(key, item.quantity + delta);
         renderCart();
       }
+      return;
+    }
+
+    const remove = event.target.closest("[data-remove]");
+    if (remove) {
+      setCartQty(remove.getAttribute("data-remove"), 0);
+      renderCart();
       return;
     }
 

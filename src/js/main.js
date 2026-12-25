@@ -29,6 +29,8 @@ inject();
 
 const header = document.querySelector(".site-header");
 const toggle = document.querySelector(".menu-toggle");
+const navLinks = document.querySelector(".nav-links");
+const navBackdrop = document.querySelector("[data-nav-backdrop]");
 const yearEl = document.querySelector("[data-year]");
 const lightbox = document.querySelector("[data-lightbox]");
 const lightboxFrame = document.querySelector("[data-lightbox-frame]");
@@ -41,11 +43,24 @@ const onScroll = () => {
 onScroll();
 window.addEventListener("scroll", onScroll, { passive: true });
 
+function setNavOpen(open) {
+  document.body.classList.toggle("nav-open", open);
+  toggle?.setAttribute("aria-expanded", String(open));
+  toggle?.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  if (navBackdrop) navBackdrop.hidden = !open;
+  const cartOpen = document.querySelector("[data-cart].is-open");
+  const productOpen = document.querySelector("[data-product-dialog].is-open");
+  const lightboxOpen = lightbox?.classList.contains("is-open");
+  if (open) document.body.style.overflow = "hidden";
+  else if (!cartOpen && !productOpen && !lightboxOpen) document.body.style.overflow = "";
+  if (open) navLinks?.querySelector("a")?.focus();
+}
+
 toggle?.addEventListener("click", () => {
-  const open = document.body.classList.toggle("nav-open");
-  toggle.setAttribute("aria-expanded", String(open));
-  toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  setNavOpen(!document.body.classList.contains("nav-open"));
 });
+
+navBackdrop?.addEventListener("click", () => setNavOpen(false));
 
 function pathKey(pathname) {
   const clean = pathname.replace(/index\.html$/, "").replace(/\/$/, "");
@@ -72,9 +87,7 @@ window.addEventListener("hashchange", markNav);
 
 function closeNav() {
   if (!document.body.classList.contains("nav-open")) return;
-  document.body.classList.remove("nav-open");
-  toggle?.setAttribute("aria-expanded", "false");
-  toggle?.setAttribute("aria-label", "Open menu");
+  setNavOpen(false);
 }
 
 document.addEventListener("click", (event) => {
@@ -210,7 +223,7 @@ function videoCard(video, large = false) {
   return `
     <article class="video-card${large ? " is-featured" : ""}${isShort ? " is-short" : ""}">
       <button class="thumb" data-play="${video.id}"${kindAttr} aria-label="Play ${title}">
-        <img src="${src}" alt="${title}" width="${isShort ? 480 : large ? 1280 : 640}" height="${isShort ? 854 : large ? 720 : 400}" onerror="this.onerror=null;this.src='${fallback}'">
+        <img src="${src}" alt="${title}" width="${isShort ? 480 : large ? 1280 : 640}" height="${isShort ? 854 : large ? 720 : 400}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'">
         <span class="play" aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg>
         </span>
@@ -248,7 +261,7 @@ function spotStill(video, large) {
   const fallback = youtubeThumb(video.id, false);
   return `
     <span class="spot-still">
-      <img src="${src}" alt="${escapeHtml(video.title)}" width="${large ? 1280 : 480}" height="${large ? 720 : 270}" onerror="this.onerror=null;this.src='${fallback}'">
+      <img src="${src}" alt="${escapeHtml(video.title)}" width="${large ? 1280 : 480}" height="${large ? 720 : 270}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'">
       ${spotMark(!large)}
     </span>
   `;
@@ -396,7 +409,13 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeLightbox();
+  if (event.key !== "Escape") return;
+  if (document.body.classList.contains("nav-open")) {
+    setNavOpen(false);
+    toggle?.focus();
+    return;
+  }
+  closeLightbox();
 });
 
 document.querySelectorAll("[data-external]").forEach((node) => {

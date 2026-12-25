@@ -90,37 +90,82 @@
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <header class="site-header sticky top-0 z-40 border-b border-rule bg-paper">
-      <nav class="relative mx-auto flex h-16 w-full max-w-[72rem] items-center justify-between gap-8 px-5" aria-label="Primary">
-        <a class="font-serif text-[1.7rem] leading-none text-ink" href="index.html" data-nav>Ripple of History</a>
-        <button class="menu-toggle h-11 w-11 place-items-center border border-rule text-ink" type="button" aria-expanded="false" aria-label="Open menu">
+      <nav class="site-nav relative mx-auto flex h-16 w-full max-w-[72rem] items-center justify-between gap-6 px-5" aria-label="Primary">
+        <a class="brand" href="index.html" data-nav>
+          <img class="brand-mark" src="/images/wordmark.png" alt="Ripple of History" width="148" height="52" decoding="async">
+          <span class="brand-name">Ripple of History</span>
+        </a>
+        <button class="menu-toggle h-11 w-11 place-items-center border border-rule text-ink" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
           <span></span>
         </button>
-        <div class="nav-links gap-7">
-          <a class="border-b border-transparent py-1 font-sans text-[0.98rem] text-ink hover:border-ink" href="index.html" data-nav>Home</a>
-          <a class="border-b border-transparent py-1 font-sans text-[0.98rem] text-ink hover:border-ink" href="on-this-day.html" data-nav>Daily Shorts</a>
-          <a class="border-b border-transparent py-1 font-sans text-[0.98rem] text-ink hover:border-ink" href="index.html#deep-dives" data-nav data-section="deep-dives">Deep Dives</a>
-          <a class="border-b border-transparent py-1 font-sans text-[0.98rem] text-ink hover:border-ink" href="index.html#airshows" data-nav data-section="airshows">Airshows</a>
-          <a class="border-b border-transparent py-1 font-sans text-[0.98rem] text-ink hover:border-ink" href="games.html" data-nav>Play</a>
-          <a class="border-b border-transparent py-1 font-sans text-[0.98rem] text-ink hover:border-ink" href="shop.html" data-nav>Shop</a>
-          <a class="border-b border-transparent py-1 font-sans text-[0.98rem] text-ink hover:border-ink" href="support.html" data-nav>Support</a>
-          <a class="border-b border-transparent py-1 font-sans text-[0.98rem] text-ink hover:border-ink" href="about.html" data-nav>About</a>
+        <div class="nav-links gap-6" id="primary-nav">
+          <a class="nav-link" href="index.html" data-nav>Home</a>
+          <a class="nav-link" href="on-this-day.html" data-nav>Daily Shorts</a>
+          <a class="nav-link" href="index.html#deep-dives" data-nav data-section="deep-dives">Deep Dives</a>
+          <a class="nav-link" href="index.html#airshows" data-nav data-section="airshows">Airshows</a>
+          <a class="nav-link" href="games.html" data-nav>Play</a>
+          <a class="nav-link" href="shop.html" data-nav>Shop</a>
+          <a class="nav-link" href="support.html" data-nav>Support</a>
+          <a class="nav-link" href="about.html" data-nav>About</a>
         </div>
       </nav>
     </header>
+    <div class="nav-backdrop" data-nav-backdrop hidden></div>
 
     <main id="content">
-      <section class="border-b border-rule" aria-labelledby="hero-title">
-        <div class="home-hero mx-auto grid w-full max-w-[72rem] items-end gap-8 px-5 py-10 md:gap-12 md:py-14">
+      <section class="home-hero-band border-b border-rule" aria-labelledby="hero-title">
+        <div class="home-hero mx-auto grid w-full max-w-[72rem] items-end gap-8 px-5 py-10 md:gap-12 md:py-16">
           <button class="hero-frame" type="button" data-play="mK0XAP6jM2U" aria-label="Play Airbourne 2026, Sunday at Eastbourne">
-            <img src="https://i.ytimg.com/vi/mK0XAP6jM2U/maxresdefault.jpg" alt="The Sunday Airbourne display over the Eastbourne seafront." width="1280" height="720" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/mK0XAP6jM2U/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/mK0XAP6jM2U/maxresdefault.jpg" alt="The Sunday Airbourne display over the Eastbourne seafront." width="1280" height="720" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/mK0XAP6jM2U/hqdefault.jpg'">
           </button>
-          <div class="md:border-l md:border-rule md:pb-2 md:pl-10">
-            <p class="ripple-date">Eastbourne</p>
+          <div class="home-hero-copy md:border-l md:border-rule md:pb-2 md:pl-10">
+            <p class="ripple-date">Eastbourne · Daily history</p>
             <h1 id="hero-title" class="mt-4 font-serif text-[clamp(2.7rem,4.6vw,4.4rem)] font-medium leading-[0.96] text-ink">On this day</h1>
             <p class="mt-4 font-sans text-lg leading-relaxed text-ink">A short for the date, and the longer films when there is time to sit down.</p>
             <h2 class="hero-sub"><a href="/films/airbourne-2026-sunday-eastbourne.html">Sunday on the seafront</a></h2>
             <p class="hero-note">Merlins over the Channel, the crowd along the shingle, and the last day of Airbourne.</p>
-            <button class="btn btn-gold mt-6" type="button" data-play="mK0XAP6jM2U">Watch the Sunday film</button>
+            <div class="hero-actions mt-6">
+              <button class="btn btn-gold" type="button" data-play="mK0XAP6jM2U">Watch the Sunday film</button>
+              <a class="btn btn-ghost" href="on-this-day.html" data-nav>Open the calendar</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="home-pillars" id="pillars" aria-labelledby="pillars-heading">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">The four pillars</p>
+              <h2 id="pillars-heading">Watch, play, look it up, wear it</h2>
+            </div>
+            <p>YouTube films, the two browser games, the WW2 Hub archive, and the merch shop.</p>
+          </div>
+          <div class="pillar-grid">
+            <a class="pillar-card" href="on-this-day.html" data-nav>
+              <span class="pillar-kicker">YouTube</span>
+              <h3>Documentaries &amp; Shorts</h3>
+              <p>Daily On This Day films, Churchill in full, Airbourne on the seafront, and the long sit-downs.</p>
+              <span class="pillar-go">Open the calendar</span>
+            </a>
+            <a class="pillar-card" href="games.html" data-nav>
+              <span class="pillar-kicker">Play</span>
+              <h3>RIP In History &amp; Wings of WW2</h3>
+              <p>Walk the gold rift from Alexander to today, or take a Spitfire up over the Channel.</p>
+              <span class="pillar-go">Choose a game</span>
+            </a>
+            <a class="pillar-card" href="https://www.ww2hub.net/" target="_blank" rel="noreferrer">
+              <span class="pillar-kicker">Archive</span>
+              <h3>WW2 Hub</h3>
+              <p>Battles, units, people and medals — the Second World War index that sits beside the films.</p>
+              <span class="pillar-go">Visit WW2 Hub</span>
+            </a>
+            <a class="pillar-card" href="shop.html" data-nav>
+              <span class="pillar-kicker">Shop</span>
+              <h3>Merch</h3>
+              <p>History quote posters, RIP In History kit, and the channel on a shirt, mug or print.</p>
+              <span class="pillar-go">Browse the shop</span>
+            </a>
           </div>
         </div>
       </section>
@@ -128,7 +173,10 @@
       <section class="section" id="daily-ripples" aria-labelledby="ripples-heading">
         <div class="wrap">
           <div class="section-head">
-            <h2 id="ripples-heading">Daily ripples</h2>
+            <div>
+              <p class="eyebrow">YouTube shorts</p>
+              <h2 id="ripples-heading">Daily ripples</h2>
+            </div>
             <p>On this day. Five dates from the shorts.</p>
           </div>
           <div class="ripple-rail" tabindex="0" aria-label="Daily ripples">
@@ -136,35 +184,35 @@
 
             <article class="ripple-card">
               <button class="ripple-still" type="button" data-play="s6RLaHd8TAE" data-kind="short" aria-label="Play On this day in history. December 23rd. Twas the night before Xmas. Wake island. Robert Palmer VC">
-                <img src="https://i.ytimg.com/vi/s6RLaHd8TAE/oar2.jpg" alt="On this day in history. December 23rd. Twas the night before Xmas. Wake island. Robert Palmer VC" width="480" height="640" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/s6RLaHd8TAE/hqdefault.jpg'">
+                <img src="https://i.ytimg.com/vi/s6RLaHd8TAE/oar2.jpg" alt="On this day in history. December 23rd. Twas the night before Xmas. Wake island. Robert Palmer VC" width="480" height="640" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/s6RLaHd8TAE/hqdefault.jpg'" loading="lazy" decoding="async">
               </button>
               <p class="ripple-date"><a href="/on-this-day/12-23.html">23 Dec</a></p>
               <h3><a href="/on-this-day/12-23.html">Twas the night before Xmas. Wake island. Robert Palmer VC</a></h3>
             </article>
             <article class="ripple-card">
               <button class="ripple-still" type="button" data-play="mUS6MzSO0Ec" data-kind="short" aria-label="Play On this day in history. December 22nd. NUTS! Sherman's Christmas Gift. Romanian Revolution.">
-                <img src="https://i.ytimg.com/vi/mUS6MzSO0Ec/oar2.jpg" alt="On this day in history. December 22nd. NUTS! Sherman's Christmas Gift. Romanian Revolution." width="480" height="640" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/mUS6MzSO0Ec/hqdefault.jpg'">
+                <img src="https://i.ytimg.com/vi/mUS6MzSO0Ec/oar2.jpg" alt="On this day in history. December 22nd. NUTS! Sherman's Christmas Gift. Romanian Revolution." width="480" height="640" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/mUS6MzSO0Ec/hqdefault.jpg'" loading="lazy" decoding="async">
               </button>
               <p class="ripple-date"><a href="/on-this-day/12-22.html">22 Dec</a></p>
               <h3><a href="/on-this-day/12-22.html">NUTS! Sherman's Christmas Gift. Romanian Revolution.</a></h3>
             </article>
             <article class="ripple-card">
               <button class="ripple-still" type="button" data-play="E_npjumls5Y" data-kind="short" aria-label="Play On this day in history. December 21st. Challenger Expedition. St Vith falls. Lockerbie Bombing">
-                <img src="https://i.ytimg.com/vi/E_npjumls5Y/oar2.jpg" alt="On this day in history. December 21st. Challenger Expedition. St Vith falls. Lockerbie Bombing" width="480" height="640" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/E_npjumls5Y/hqdefault.jpg'">
+                <img src="https://i.ytimg.com/vi/E_npjumls5Y/oar2.jpg" alt="On this day in history. December 21st. Challenger Expedition. St Vith falls. Lockerbie Bombing" width="480" height="640" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/E_npjumls5Y/hqdefault.jpg'" loading="lazy" decoding="async">
               </button>
               <p class="ripple-date"><a href="/on-this-day/12-21.html">21 Dec</a></p>
               <h3><a href="/on-this-day/12-21.html">Challenger Expedition. St Vith falls. Lockerbie Bombing</a></h3>
             </article>
             <article class="ripple-card">
               <button class="ripple-still" type="button" data-play="4MJlXgCUZzE" data-kind="short" aria-label="Play On this day in history. December 20th. Charlie Brown Franz Stigler incident. Captain America">
-                <img src="https://i.ytimg.com/vi/4MJlXgCUZzE/oar2.jpg" alt="On this day in history. December 20th. Charlie Brown Franz Stigler incident. Captain America" width="480" height="640" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/4MJlXgCUZzE/hqdefault.jpg'">
+                <img src="https://i.ytimg.com/vi/4MJlXgCUZzE/oar2.jpg" alt="On this day in history. December 20th. Charlie Brown Franz Stigler incident. Captain America" width="480" height="640" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/4MJlXgCUZzE/hqdefault.jpg'" loading="lazy" decoding="async">
               </button>
               <p class="ripple-date"><a href="/on-this-day/12-20.html">20 Dec</a></p>
               <h3><a href="/on-this-day/12-20.html">Charlie Brown Franz Stigler incident. Captain America</a></h3>
             </article>
             <article class="ripple-card">
               <button class="ripple-still" type="button" data-play="zA8hzbVriyU" data-kind="short" aria-label="Play On this day in history. December 19th. Easy company arrive at Bastogne. John Bodkin Adams arrested.">
-                <img src="https://i.ytimg.com/vi/zA8hzbVriyU/oar2.jpg" alt="On this day in history. December 19th. Easy company arrive at Bastogne. John Bodkin Adams arrested." width="480" height="640" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/zA8hzbVriyU/hqdefault.jpg'">
+                <img src="https://i.ytimg.com/vi/zA8hzbVriyU/oar2.jpg" alt="On this day in history. December 19th. Easy company arrive at Bastogne. John Bodkin Adams arrested." width="480" height="640" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/zA8hzbVriyU/hqdefault.jpg'" loading="lazy" decoding="async">
               </button>
               <p class="ripple-date"><a href="/on-this-day/12-19.html">19 Dec</a></p>
               <h3><a href="/on-this-day/12-19.html">Easy company arrive at Bastogne. John Bodkin Adams arrested.</a></h3>
@@ -177,7 +225,10 @@
       <section class="section" id="latest">
         <div class="wrap">
           <div class="section-head">
-            <h2>The latest</h2>
+            <div>
+              <p class="eyebrow">Just uploaded</p>
+              <h2>The latest</h2>
+            </div>
             <p>The newest shorts and films, as they go up.</p>
           </div>
           <div class="video-rail" data-latest>
@@ -185,7 +236,7 @@
 
         <article class="video-card">
           <button class="thumb" type="button" data-play="wzykIJQKBRQ" aria-label="Play Bastogne: Seven Days in the Snow (20–26 December 1944)">
-            <img src="https://i.ytimg.com/vi/wzykIJQKBRQ/hqdefault.jpg" alt="Bastogne: Seven Days in the Snow (20–26 December 1944)" width="640" height="400" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/wzykIJQKBRQ/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/wzykIJQKBRQ/hqdefault.jpg" alt="Bastogne: Seven Days in the Snow (20–26 December 1944)" width="640" height="400" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/wzykIJQKBRQ/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -197,7 +248,7 @@
         </article>
         <article class="video-card is-short">
           <button class="thumb" type="button" data-play="s6RLaHd8TAE" data-kind="short" aria-label="Play On this day in history. December 23rd. Twas the night before Xmas. Wake island. Robert Palmer VC">
-            <img src="https://i.ytimg.com/vi/s6RLaHd8TAE/oar2.jpg" alt="On this day in history. December 23rd. Twas the night before Xmas. Wake island. Robert Palmer VC" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/s6RLaHd8TAE/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/s6RLaHd8TAE/oar2.jpg" alt="On this day in history. December 23rd. Twas the night before Xmas. Wake island. Robert Palmer VC" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/s6RLaHd8TAE/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -209,7 +260,7 @@
         </article>
         <article class="video-card is-short">
           <button class="thumb" type="button" data-play="5BkU4vVILJ4" data-kind="short" aria-label="Play RIP in History Christmas update! Download Free at Google play store. No Ads!">
-            <img src="https://i.ytimg.com/vi/5BkU4vVILJ4/oar2.jpg" alt="RIP in History Christmas update! Download Free at Google play store. No Ads!" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/5BkU4vVILJ4/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/5BkU4vVILJ4/oar2.jpg" alt="RIP in History Christmas update! Download Free at Google play store. No Ads!" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/5BkU4vVILJ4/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -221,7 +272,7 @@
         </article>
         <article class="video-card is-short">
           <button class="thumb" type="button" data-play="mUS6MzSO0Ec" data-kind="short" aria-label="Play On this day in history. December 22nd. NUTS! Sherman's Christmas Gift. Romanian Revolution.">
-            <img src="https://i.ytimg.com/vi/mUS6MzSO0Ec/oar2.jpg" alt="On this day in history. December 22nd. NUTS! Sherman's Christmas Gift. Romanian Revolution." width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/mUS6MzSO0Ec/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/mUS6MzSO0Ec/oar2.jpg" alt="On this day in history. December 22nd. NUTS! Sherman's Christmas Gift. Romanian Revolution." width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/mUS6MzSO0Ec/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -233,7 +284,7 @@
         </article>
         <article class="video-card is-short">
           <button class="thumb" type="button" data-play="E_npjumls5Y" data-kind="short" aria-label="Play On this day in history. December 21st. Challenger Expedition. St Vith falls. Lockerbie Bombing">
-            <img src="https://i.ytimg.com/vi/E_npjumls5Y/oar2.jpg" alt="On this day in history. December 21st. Challenger Expedition. St Vith falls. Lockerbie Bombing" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/E_npjumls5Y/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/E_npjumls5Y/oar2.jpg" alt="On this day in history. December 21st. Challenger Expedition. St Vith falls. Lockerbie Bombing" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/E_npjumls5Y/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -245,7 +296,7 @@
         </article>
         <article class="video-card is-short">
           <button class="thumb" type="button" data-play="4MJlXgCUZzE" data-kind="short" aria-label="Play On this day in history. December 20th. Charlie Brown Franz Stigler incident. Captain America">
-            <img src="https://i.ytimg.com/vi/4MJlXgCUZzE/oar2.jpg" alt="On this day in history. December 20th. Charlie Brown Franz Stigler incident. Captain America" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/4MJlXgCUZzE/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/4MJlXgCUZzE/oar2.jpg" alt="On this day in history. December 20th. Charlie Brown Franz Stigler incident. Captain America" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/4MJlXgCUZzE/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -257,7 +308,7 @@
         </article>
         <article class="video-card is-short">
           <button class="thumb" type="button" data-play="zA8hzbVriyU" data-kind="short" aria-label="Play On this day in history. December 19th. Easy company arrive at Bastogne. John Bodkin Adams arrested.">
-            <img src="https://i.ytimg.com/vi/zA8hzbVriyU/oar2.jpg" alt="On this day in history. December 19th. Easy company arrive at Bastogne. John Bodkin Adams arrested." width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/zA8hzbVriyU/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/zA8hzbVriyU/oar2.jpg" alt="On this day in history. December 19th. Easy company arrive at Bastogne. John Bodkin Adams arrested." width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/zA8hzbVriyU/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -269,7 +320,7 @@
         </article>
         <article class="video-card is-short">
           <button class="thumb" type="button" data-play="idqgqgS2Lv8" data-kind="short" aria-label="Play On this day in history. December 18th. Battle of Verdun ends. Battle of Heligoland Bight.">
-            <img src="https://i.ytimg.com/vi/idqgqgS2Lv8/oar2.jpg" alt="On this day in history. December 18th. Battle of Verdun ends. Battle of Heligoland Bight." width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/idqgqgS2Lv8/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/idqgqgS2Lv8/oar2.jpg" alt="On this day in history. December 18th. Battle of Verdun ends. Battle of Heligoland Bight." width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/idqgqgS2Lv8/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -287,7 +338,10 @@
       <section class="section" id="airshows">
         <div class="wrap">
           <div class="section-head">
-            <h2>Airshows</h2>
+            <div>
+              <p class="eyebrow">Site visits</p>
+              <h2>Airshows</h2>
+            </div>
             <p>Eastbourne seafront. Friday, Saturday, Sunday — Typhoon, Mustang, Memorial Flight, Black Cats. <a href="/films/airbourne-2026.html">The Airbourne films</a>.</p>
           </div>
           <div class="featured-video" data-airshow-featured>
@@ -295,7 +349,7 @@
 
         <article class="video-card is-featured">
           <button class="thumb" type="button" data-play="mK0XAP6jM2U" aria-label="Play Airbourne 2026 — Sunday, Eastbourne">
-            <img src="https://i.ytimg.com/vi/mK0XAP6jM2U/maxresdefault.jpg" alt="Airbourne 2026 — Sunday, Eastbourne" width="1280" height="720" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/mK0XAP6jM2U/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/mK0XAP6jM2U/maxresdefault.jpg" alt="Airbourne 2026 — Sunday, Eastbourne" width="1280" height="720" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/mK0XAP6jM2U/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -312,7 +366,7 @@
 
         <article class="video-card">
           <button class="thumb" type="button" data-play="GT6g3jvULNo" aria-label="Play Airbourne 2026 — Saturday, Eastbourne">
-            <img src="https://i.ytimg.com/vi/GT6g3jvULNo/hqdefault.jpg" alt="Airbourne 2026 — Saturday, Eastbourne" width="640" height="400" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/GT6g3jvULNo/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/GT6g3jvULNo/hqdefault.jpg" alt="Airbourne 2026 — Saturday, Eastbourne" width="640" height="400" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/GT6g3jvULNo/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -324,7 +378,7 @@
         </article>
         <article class="video-card">
           <button class="thumb" type="button" data-play="6dqgh0vaGZk" aria-label="Play Airbourne 2026 — Friday, Eastbourne">
-            <img src="https://i.ytimg.com/vi/6dqgh0vaGZk/hqdefault.jpg" alt="Airbourne 2026 — Friday, Eastbourne" width="640" height="400" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/6dqgh0vaGZk/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/6dqgh0vaGZk/hqdefault.jpg" alt="Airbourne 2026 — Friday, Eastbourne" width="640" height="400" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/6dqgh0vaGZk/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -336,7 +390,7 @@
         </article>
         <article class="video-card">
           <button class="thumb" type="button" data-play="oxGRUTzv3gY" aria-label="Play RAF Typhoon — Airbourne 2026">
-            <img src="https://i.ytimg.com/vi/oxGRUTzv3gY/hqdefault.jpg" alt="RAF Typhoon — Airbourne 2026" width="640" height="400" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/oxGRUTzv3gY/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/oxGRUTzv3gY/hqdefault.jpg" alt="RAF Typhoon — Airbourne 2026" width="640" height="400" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/oxGRUTzv3gY/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -348,7 +402,7 @@
         </article>
         <article class="video-card is-short">
           <button class="thumb" type="button" data-play="0gLS8f7Rojw" data-kind="short" aria-label="Play Battle of Britain Memorial Flight at Airbourne">
-            <img src="https://i.ytimg.com/vi/0gLS8f7Rojw/oar2.jpg" alt="Battle of Britain Memorial Flight at Airbourne" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/0gLS8f7Rojw/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/0gLS8f7Rojw/oar2.jpg" alt="Battle of Britain Memorial Flight at Airbourne" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/0gLS8f7Rojw/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -360,7 +414,7 @@
         </article>
         <article class="video-card is-short">
           <button class="thumb" type="button" data-play="I_yZaQN9EGw" data-kind="short" aria-label="Play P-51D Mustang Marinell">
-            <img src="https://i.ytimg.com/vi/I_yZaQN9EGw/oar2.jpg" alt="P-51D Mustang Marinell" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/I_yZaQN9EGw/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/I_yZaQN9EGw/oar2.jpg" alt="P-51D Mustang Marinell" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/I_yZaQN9EGw/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -372,7 +426,7 @@
         </article>
         <article class="video-card is-short">
           <button class="thumb" type="button" data-play="9wIpbs8VH4g" data-kind="short" aria-label="Play Royal Navy Black Cats">
-            <img src="https://i.ytimg.com/vi/9wIpbs8VH4g/oar2.jpg" alt="Royal Navy Black Cats" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/9wIpbs8VH4g/hqdefault.jpg'">
+            <img src="https://i.ytimg.com/vi/9wIpbs8VH4g/oar2.jpg" alt="Royal Navy Black Cats" width="480" height="854" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/9wIpbs8VH4g/hqdefault.jpg'" loading="lazy" decoding="async">
             <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg></span>
           </button>
           <div class="video-meta">
@@ -390,7 +444,10 @@
       <section class="section" id="long-form">
         <div class="wrap">
           <div class="section-head">
-            <h2>The long films</h2>
+            <div>
+              <p class="eyebrow">Documentaries</p>
+              <h2>The long films</h2>
+            </div>
             <p>Churchill for half an hour. A Norman church with a plague pit. A row about tanks. The ones you sit down for. <a href="/films.html">The film pages</a>.</p>
           </div>
           <div data-long-films>
@@ -401,7 +458,7 @@
         <button class="spot-hit" type="button" data-play="BcU5deW_Nys" aria-label="Play Churchill: Their Finest Hour">
           
     <span class="spot-still">
-      <img src="https://i.ytimg.com/vi/BcU5deW_Nys/maxresdefault.jpg" alt="Churchill: Their Finest Hour" width="1280" height="720" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/BcU5deW_Nys/hqdefault.jpg'">
+      <img src="https://i.ytimg.com/vi/BcU5deW_Nys/maxresdefault.jpg" alt="Churchill: Their Finest Hour" width="1280" height="720" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/BcU5deW_Nys/hqdefault.jpg'" loading="lazy" decoding="async">
       <span class="spot-mark" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><path d="M2.2 1.1v9.8L10.6 6 2.2 1.1z"/></svg></span>
     </span>
         </button>
@@ -414,7 +471,7 @@
         <button class="spot-hit" type="button" data-play="KtxDaEX3-Sc" aria-label="Play Churchill: &quot;The Few&quot;">
           
     <span class="spot-still">
-      <img src="https://i.ytimg.com/vi/KtxDaEX3-Sc/hqdefault.jpg" alt="Churchill: &quot;The Few&quot;" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/KtxDaEX3-Sc/hqdefault.jpg'">
+      <img src="https://i.ytimg.com/vi/KtxDaEX3-Sc/hqdefault.jpg" alt="Churchill: &quot;The Few&quot;" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/KtxDaEX3-Sc/hqdefault.jpg'" loading="lazy" decoding="async">
       <span class="spot-mark is-compact" aria-hidden="true"><svg width="8" height="8" viewBox="0 0 12 12" fill="currentColor"><path d="M2.2 1.1v9.8L10.6 6 2.2 1.1z"/></svg></span>
     </span>
           <span class="spot-row-copy">
@@ -427,7 +484,7 @@
         <button class="spot-hit" type="button" data-play="NZzgGn0Icx8" aria-label="Play Oldest Norman Church in England">
           
     <span class="spot-still">
-      <img src="https://i.ytimg.com/vi/NZzgGn0Icx8/hqdefault.jpg" alt="Oldest Norman Church in England" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/NZzgGn0Icx8/hqdefault.jpg'">
+      <img src="https://i.ytimg.com/vi/NZzgGn0Icx8/hqdefault.jpg" alt="Oldest Norman Church in England" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/NZzgGn0Icx8/hqdefault.jpg'" loading="lazy" decoding="async">
       <span class="spot-mark is-compact" aria-hidden="true"><svg width="8" height="8" viewBox="0 0 12 12" fill="currentColor"><path d="M2.2 1.1v9.8L10.6 6 2.2 1.1z"/></svg></span>
     </span>
           <span class="spot-row-copy">
@@ -440,7 +497,7 @@
         <button class="spot-hit" type="button" data-play="4H6sNVihsQw" aria-label="Play Best WW2 Tank? Me vs Grok">
           
     <span class="spot-still">
-      <img src="https://i.ytimg.com/vi/4H6sNVihsQw/hqdefault.jpg" alt="Best WW2 Tank? Me vs Grok" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/4H6sNVihsQw/hqdefault.jpg'">
+      <img src="https://i.ytimg.com/vi/4H6sNVihsQw/hqdefault.jpg" alt="Best WW2 Tank? Me vs Grok" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/4H6sNVihsQw/hqdefault.jpg'" loading="lazy" decoding="async">
       <span class="spot-mark is-compact" aria-hidden="true"><svg width="8" height="8" viewBox="0 0 12 12" fill="currentColor"><path d="M2.2 1.1v9.8L10.6 6 2.2 1.1z"/></svg></span>
     </span>
           <span class="spot-row-copy">
@@ -458,7 +515,10 @@
       <section class="section" id="deep-dives">
         <div class="wrap">
           <div class="section-head">
-            <h2>Forgotten Voices of WW2</h2>
+            <div>
+              <p class="eyebrow">Deep dives</p>
+              <h2>Forgotten Voices of WW2</h2>
+            </div>
             <p>They were there. Outbreak to the Battle of Britain, told in order. <a href="/films/forgotten-voices.html">All six parts</a>.</p>
           </div>
           <div data-voices>
@@ -469,7 +529,7 @@
         <button class="spot-hit" type="button" data-play="K-Y2gQodq6I" aria-label="Play Forgotten Voices of WW2, Part 1 — 1939 Outbreak">
           
     <span class="spot-still">
-      <img src="https://i.ytimg.com/vi/K-Y2gQodq6I/maxresdefault.jpg" alt="Forgotten Voices of WW2, Part 1 — 1939 Outbreak" width="1280" height="720" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/K-Y2gQodq6I/hqdefault.jpg'">
+      <img src="https://i.ytimg.com/vi/K-Y2gQodq6I/maxresdefault.jpg" alt="Forgotten Voices of WW2, Part 1 — 1939 Outbreak" width="1280" height="720" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/K-Y2gQodq6I/hqdefault.jpg'" loading="lazy" decoding="async">
       <span class="spot-mark" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><path d="M2.2 1.1v9.8L10.6 6 2.2 1.1z"/></svg></span>
     </span>
         </button>
@@ -482,7 +542,7 @@
         <button class="spot-hit" type="button" data-play="3Cd0_aBSK8w" aria-label="Play Forgotten Voices of WW2, Part 2 — Phoney War">
           
     <span class="spot-still">
-      <img src="https://i.ytimg.com/vi/3Cd0_aBSK8w/hqdefault.jpg" alt="Forgotten Voices of WW2, Part 2 — Phoney War" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/3Cd0_aBSK8w/hqdefault.jpg'">
+      <img src="https://i.ytimg.com/vi/3Cd0_aBSK8w/hqdefault.jpg" alt="Forgotten Voices of WW2, Part 2 — Phoney War" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/3Cd0_aBSK8w/hqdefault.jpg'" loading="lazy" decoding="async">
       <span class="spot-mark is-compact" aria-hidden="true"><svg width="8" height="8" viewBox="0 0 12 12" fill="currentColor"><path d="M2.2 1.1v9.8L10.6 6 2.2 1.1z"/></svg></span>
     </span>
           <span class="spot-row-copy">
@@ -495,7 +555,7 @@
         <button class="spot-hit" type="button" data-play="QVxGPC4LUT8" aria-label="Play Forgotten Voices of WW2, Part 3 — Norway 1940">
           
     <span class="spot-still">
-      <img src="https://i.ytimg.com/vi/QVxGPC4LUT8/hqdefault.jpg" alt="Forgotten Voices of WW2, Part 3 — Norway 1940" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/QVxGPC4LUT8/hqdefault.jpg'">
+      <img src="https://i.ytimg.com/vi/QVxGPC4LUT8/hqdefault.jpg" alt="Forgotten Voices of WW2, Part 3 — Norway 1940" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/QVxGPC4LUT8/hqdefault.jpg'" loading="lazy" decoding="async">
       <span class="spot-mark is-compact" aria-hidden="true"><svg width="8" height="8" viewBox="0 0 12 12" fill="currentColor"><path d="M2.2 1.1v9.8L10.6 6 2.2 1.1z"/></svg></span>
     </span>
           <span class="spot-row-copy">
@@ -508,7 +568,7 @@
         <button class="spot-hit" type="button" data-play="O7klZ8fY2MA" aria-label="Play Forgotten Voices of WW2, Part 4 — Fall of France">
           
     <span class="spot-still">
-      <img src="https://i.ytimg.com/vi/O7klZ8fY2MA/hqdefault.jpg" alt="Forgotten Voices of WW2, Part 4 — Fall of France" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/O7klZ8fY2MA/hqdefault.jpg'">
+      <img src="https://i.ytimg.com/vi/O7klZ8fY2MA/hqdefault.jpg" alt="Forgotten Voices of WW2, Part 4 — Fall of France" width="480" height="270" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/O7klZ8fY2MA/hqdefault.jpg'" loading="lazy" decoding="async">
       <span class="spot-mark is-compact" aria-hidden="true"><svg width="8" height="8" viewBox="0 0 12 12" fill="currentColor"><path d="M2.2 1.1v9.8L10.6 6 2.2 1.1z"/></svg></span>
     </span>
           <span class="spot-row-copy">
@@ -525,12 +585,18 @@
     </main>
 
     <footer class="site-footer border-t border-rule bg-paper">
-      <div class="mx-auto flex w-full max-w-[72rem] flex-wrap items-end justify-between gap-x-8 gap-y-4 px-5 py-8">
-        <div>
+      <div class="wrap footer-shell">
+        <div class="footer-brand">
           <p class="font-serif text-2xl leading-none text-ink">Ripple of History</p>
-          <p class="mt-2 max-w-sm font-sans text-sm leading-relaxed text-ink-soft">Daily shorts and long films from Daniel Sellings in Eastbourne.</p>
+          <p class="mt-2 max-w-sm font-sans text-sm leading-relaxed text-ink-soft">Daily shorts, long films, games and the shop — from Daniel Sellings in Eastbourne.</p>
         </div>
-        <div class="flex flex-wrap gap-x-5 gap-y-2 font-sans text-sm text-ink">
+        <nav class="footer-pillars" aria-label="Explore">
+          <a href="on-this-day.html" data-nav>Daily Shorts</a>
+          <a href="games.html" data-nav>Play</a>
+          <a href="https://www.ww2hub.net/" target="_blank" rel="noreferrer">WW2 Hub</a>
+          <a href="shop.html" data-nav>Shop</a>
+        </nav>
+        <div class="footer-links">
           <a data-external="youtube" href="https://www.youtube.com/@RippleOfHistory" target="_blank" rel="noreferrer">YouTube</a>
           <a data-external="x" href="https://x.com/RippleOfHistory" target="_blank" rel="noreferrer">X</a>
           <a data-external="substack" href="https://rippleofhistory.substack.com/" target="_blank" rel="noreferrer">Substack</a>
@@ -541,7 +607,7 @@
           <a href="terms.html" data-nav>Terms</a>
         </div>
       </div>
-      <div class="mx-auto w-full max-w-[72rem] border-t border-rule px-5 py-3 font-sans text-sm text-ink-soft">
+      <div class="wrap footer-copy">
         © <span data-year></span> Daniel Sellings
       </div>
     </footer>
