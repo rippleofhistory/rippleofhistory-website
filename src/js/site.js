@@ -138,14 +138,14 @@ export const DEEP_DIVES = [
 
 /** Fallback if the live YouTube feed cannot be reached. Kept current so a failed fetch is not the October list. */
 export const LATEST_VIDEOS = [
+  { id: "CfA4vZWUW0Y", title: "26 December 1944: Patton's 4th Armored Breaks Into Bastogne", tag: "Short", length: "26 Dec", kind: "short" },
+  { id: "W_QPzePrZks", title: "On this day in history. December 24th. Christmas Day. William the Conqueror crowned.", tag: "Short", length: "26 Dec", kind: "short" },
+  { id: "iQ3qOD4vz9Q", title: "Christmas Day 1944: The Tank Assault on Bastogne", tag: "Short", length: "25 Dec", kind: "short" },
   { id: "Z4O7aqlanuM", title: "On this day in history. December 24th. Christmas eve. Christmas Truce WW1. Silent night debut", tag: "Short", length: "24 Dec", kind: "short" },
   { id: "0SJdAg5WTwY", title: "They Told Bastogne to Surrender. The Reply Was One Word: \"NUTS!\"", tag: "Short", length: "24 Dec", kind: "short" },
   { id: "wzykIJQKBRQ", title: "Bastogne: Seven Days in the Snow (20–26 December 1944)", tag: "Long-form", length: "24 Dec", kind: "video" },
   { id: "s6RLaHd8TAE", title: "On this day in history. December 23rd. Twas the night before Xmas. Wake island. Robert Palmer VC", tag: "Short", length: "24 Dec", kind: "short" },
   { id: "5BkU4vVILJ4", title: "RIP in History Christmas update! Download Free at Google play store. No Ads!", tag: "Short", length: "23 Dec", kind: "short" },
-  { id: "mUS6MzSO0Ec", title: "On this day in history. December 22nd. NUTS! Sherman's Christmas Gift. Romanian Revolution.", tag: "Short", length: "23 Dec", kind: "short" },
-  { id: "E_npjumls5Y", title: "On this day in history. December 21st. Challenger Expedition. St Vith falls. Lockerbie Bombing", tag: "Short", length: "21 Dec", kind: "short" },
-  { id: "4MJlXgCUZzE", title: "On this day in history. December 20th. Charlie Brown Franz Stigler incident. Captain America", tag: "Short", length: "20 Dec", kind: "short" },
 ];
 
 export const VIDEO_FILTERS = [
