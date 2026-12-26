@@ -22,6 +22,7 @@ export default defineConfig({
         disclaimer: resolve(__dirname, "disclaimer.html"),
         privacy: resolve(__dirname, "privacy.html"),
         terms: resolve(__dirname, "terms.html"),
+        notFound: resolve(__dirname, "404.html"),
       },
     },
   },

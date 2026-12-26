@@ -129,7 +129,7 @@ function shortBlock(month, day) {
   return `
     <article class="short-card">
       <button class="thumb" type="button" data-play="${escapeHtml(short.id)}" data-kind="short" aria-label="Play ${escapeHtml(short.title)}">
-        <img src="${thumb}" alt="${escapeHtml(short.title)}" width="1080" height="1920" onerror="this.onerror=null;this.src='${fallback}'">
+        <img src="${thumb}" alt="${escapeHtml(short.title)}" width="1080" height="1920" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'">
         <span class="play" aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l10-5.5L3 1.5z"/></svg>
         </span>
