@@ -17,6 +17,9 @@
       "permanent": true
     },
     { "source": "/play", "destination": "/play/", "permanent": true },
+    { "source": "/games.html", "destination": "/games/", "permanent": true },
+    { "source": "/games", "destination": "/games/", "permanent": true },
+    { "source": "/shows", "destination": "/shows/", "permanent": true },
     { "source": "/on-this-day/46-01-04-caesars-last-triumphs-more-or-less.html", "destination": "/on-this-day/bce-46-01-04-the-fight-near-ruspina.html", "permanent": true },
     { "source": "/on-this-day/1349-01-09-the-black-death-in-england-raging.html", "destination": "/on-this-day/1349-01-09-parliament-prorogued-because-of-the-plague.html", "permanent": true },
     { "source": "/on-this-day/278-02-14-valentine-beheaded-traditionally.html", "destination": "/on-this-day/269-02-14-st-valentine-traditionally-c-269.html", "permanent": true },

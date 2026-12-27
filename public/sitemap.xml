@@ -91,13 +91,41 @@
     </image:image>
   </url>
   <url>
-    <loc>https://www.rippleofhistory.com/games.html</loc>
+    <loc>https://www.rippleofhistory.com/games/</loc>
     <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <image:image>
       <image:loc>https://www.rippleofhistory.com/images/the-rip-title.png</image:loc>
       <image:title>The Rip in History</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.rippleofhistory.com/films.html</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.rippleofhistory.com/shows/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.rippleofhistory.com/shows/rip-in-history/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.rippleofhistory.com/games/rip-in-history/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://www.rippleofhistory.com/images/rip-poster.png</image:loc>
+      <image:title>RIP In History</image:title>
     </image:image>
   </url>
   <url>

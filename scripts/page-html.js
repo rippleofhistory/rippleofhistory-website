@@ -63,13 +63,11 @@ function absolute(path) {
 }
 
 const NAV = [
-  ["/", "Home"],
-  ["/on-this-day.html", "Daily Shorts"],
-  ["/#deep-dives", "Deep Dives"],
-  ["/#airshows", "Airshows"],
-  ["/games.html", "Play"],
+  ["/films.html", "Documentaries"],
+  ["/shows/", "Shows"],
+  ["/games/", "Games"],
+  ["/on-this-day.html", "On This Day"],
   ["/shop.html", "Shop"],
-  ["/support.html", "Support"],
   ["/about.html", "About"],
 ];
 
@@ -135,13 +133,16 @@ function shell({ title, description, path, canonical, image, imageAlt, body, jso
           <p class="mt-2 max-w-sm font-sans text-sm leading-relaxed text-ink-soft">Daily shorts, long films, games and the shop — from Daniel Sellings in Eastbourne.</p>
         </div>
         <nav class="footer-pillars" aria-label="Explore">
-          <a href="/on-this-day.html">Daily Shorts</a>
-          <a href="/games.html">Play</a>
+          <a href="/films.html">Documentaries</a>
+          <a href="/shows/">Shows</a>
+          <a href="/games/">Games</a>
+          <a href="/on-this-day.html">On This Day</a>
           <a href="https://www.ww2hub.net/" target="_blank" rel="noreferrer">WW2 Hub</a>
           <a href="/shop.html">Shop</a>
         </nav>
         <div class="footer-links">
           <a href="https://www.youtube.com/@RippleOfHistory" target="_blank" rel="noreferrer">YouTube</a>
+          <a href="/support.html">Support</a>
           <a href="/contact.html">Contact</a>
           <a href="/about.html">About</a>
           <a href="/privacy.html">Privacy</a>
@@ -349,7 +350,7 @@ export function filmPage(film) {
   const pageUrl = absolute(film.path);
   const body = `
     <article class="entry">
-      <p class="entry-kicker"><a href="/films.html">Films</a> · <a href="${esc(film.seriesPath)}">${esc(film.seriesTitle)}</a></p>
+      <p class="entry-kicker"><a href="/films.html">Documentaries</a> · <a href="${esc(film.seriesPath)}">${esc(film.seriesTitle)}</a></p>
       <h1>${esc(film.title)}</h1>
       <p class="entry-meta">${esc([film.tag, film.length].filter(Boolean).join(" · "))}</p>
       <p class="entry-blurb">${esc(film.blurb)}</p>
@@ -374,7 +375,7 @@ export function seriesPage(group) {
   const pageUrl = absolute(group.path);
   const body = `
     <article class="entry">
-      <p class="entry-kicker"><a href="/films.html">Films</a></p>
+      <p class="entry-kicker"><a href="/films.html">Documentaries</a></p>
       <h1>${esc(group.title)}</h1>
       <p class="entry-blurb">${esc(group.blurb)}</p>
       <ul class="entry-list">${group.films
@@ -407,28 +408,179 @@ export function seriesPage(group) {
   });
 }
 
+const WEEKLY_DOCUMENTARY = {
+  id: "wzykIJQKBRQ",
+  title: "Bastogne: Seven Days in the Snow (20–26 December 1944)",
+  tag: "Weekly documentary",
+  length: "Long-form",
+  blurb: "The weekly history documentary. Seven days in the snow around Bastogne, 20–26 December 1944.",
+  era: "ww2",
+  href: "https://www.youtube.com/watch?v=wzykIJQKBRQ",
+};
+
+function filmEra(film) {
+  const hay = `${film.title} ${film.blurb || ""} ${film.tag || ""} ${film.seriesSlug || ""}`.toLowerCase();
+  if (/\bvietnam\b/.test(hay)) return "vietnam";
+  if (/\bnapoleon\b|\bwaterloo\b/.test(hay)) return "napoleon";
+  if (/\bcivil war\b/.test(hay)) return "civil-war";
+  if (/\bromans?\b|\bcaesar\b/.test(hay)) return "romans";
+  if (/\btudors?\b/.test(hay)) return "tudors";
+  if (/\bnorman\b|\b1066\b/.test(hay)) return "medieval";
+  if (/\bnelson\b/.test(hay)) return "napoleonic";
+  if (
+    film.seriesSlug === "forgotten-voices" ||
+    film.seriesSlug === "churchill-speeches" ||
+    film.seriesSlug === "airbourne-2026" ||
+    /\bww2\b|\bwwii\b|\b1940\b|\b1944\b|\bchurchill\b|\bbastogne\b|\bdunkirk\b|\bspitfire\b|\bbritain\b/.test(hay)
+  ) {
+    return "ww2";
+  }
+  return "britain";
+}
+
+function documentaryCard({ href, title, blurb, image, fallback, era, meta, external = false }) {
+  const extra = external ? ` target="_blank" rel="noreferrer"` : "";
+  const onerror = fallback ? ` onerror="this.onerror=null;this.src='${esc(fallback)}'"` : "";
+  return `
+        <article class="doc-card" data-era="${esc(era)}">
+          <a class="doc-still" href="${esc(href)}"${extra}>
+            <img src="${esc(image)}" alt="${esc(title)}" width="640" height="360" loading="lazy" decoding="async"${onerror}>
+          </a>
+          <p class="doc-meta">${esc(meta)}</p>
+          <h3><a href="${esc(href)}"${extra}>${esc(title)}</a></h3>
+          ${blurb ? `<p>${esc(blurb)}</p>` : ""}
+        </article>`;
+}
+
+function filmCard(film) {
+  return documentaryCard({
+    href: film.path,
+    title: film.title,
+    blurb: film.blurb,
+    image: youtubeThumb(film.id, true),
+    fallback: youtubeThumb(film.id),
+    era: filmEra(film),
+    meta: [film.tag, film.length].filter(Boolean).join(" · "),
+  });
+}
+
+function documentaryShelf({ id, kicker, title, blurb, cards, link }) {
+  return `
+      <section class="doc-shelf" id="${esc(id)}" aria-labelledby="${esc(id)}-heading">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">${esc(kicker)}</p>
+            <h2 id="${esc(id)}-heading">${esc(title)}</h2>
+          </div>
+          <p>${blurb}${link ? ` <a href="${esc(link.href)}">${esc(link.label)}</a>` : ""}</p>
+        </div>
+        <div class="doc-grid">${cards}</div>
+      </section>`;
+}
+
 export function cataloguePage() {
   const { series } = filmsCatalogue();
-  const title = "Films | Ripple of History";
-  const description = "Forgotten Voices, the Churchill speeches, Airbourne 2026, and the site visits.";
+  const bySlug = Object.fromEntries(series.map((group) => [group.slug, group]));
+  const weeklyFilms = [
+    ...(bySlug["churchill-speeches"]?.films || []),
+    ...(bySlug["site-visits"]?.films || []),
+  ];
+  const eras = [...new Set(["ww2", ...weeklyFilms.map(filmEra), WEEKLY_DOCUMENTARY.era])];
+  const eraLabels = {
+    ww2: "WW2",
+    napoleon: "Napoleon",
+    napoleonic: "Napoleonic",
+    vietnam: "Vietnam",
+    "civil-war": "Civil War",
+    romans: "Romans",
+    tudors: "Tudors",
+    medieval: "Medieval",
+    britain: "Britain",
+  };
+  const title = "Documentaries | Ripple of History";
+  const description = "Weekly history documentaries, Airshows from the Eastbourne seafront, and Forgotten Voices of WW2.";
+  const weeklyCards = [
+    documentaryCard({
+      href: WEEKLY_DOCUMENTARY.href,
+      title: WEEKLY_DOCUMENTARY.title,
+      blurb: WEEKLY_DOCUMENTARY.blurb,
+      image: youtubeThumb(WEEKLY_DOCUMENTARY.id, true),
+      fallback: youtubeThumb(WEEKLY_DOCUMENTARY.id),
+      era: WEEKLY_DOCUMENTARY.era,
+      meta: `${WEEKLY_DOCUMENTARY.tag} · ${WEEKLY_DOCUMENTARY.length}`,
+      external: true,
+    }),
+    ...weeklyFilms.map(filmCard),
+  ].join("");
+  const airshowCards = (bySlug["airbourne-2026"]?.films || []).map(filmCard).join("");
+  const voiceCards = (bySlug["forgotten-voices"]?.films || []).map(filmCard).join("");
+  const eraTabs = [`<button class="chip is-active" type="button" data-era-filter="all" aria-pressed="true">All</button>`]
+    .concat(
+      eras.map(
+        (era) =>
+          `<button class="chip" type="button" data-era-filter="${esc(era)}" aria-pressed="false">${esc(eraLabels[era] || era)}</button>`,
+      ),
+    )
+    .join("");
   const body = `
-    <article class="entry">
-      <p class="entry-kicker"><a href="/">Home</a></p>
-      <h1>Films</h1>
-      <p class="entry-blurb">Four series. The write-up stays short. The picture is the point.</p>
-      <ul class="entry-list">${series
-        .map(
-          (group) =>
-            `<li><a href="${esc(group.path)}">${esc(group.title)}</a><p>${esc(group.blurb)}</p></li>`,
-        )
-        .join("")}</ul>
-    </article>`;
+    <article class="docs-hub">
+      <header class="docs-hero wrap">
+        <p class="eyebrow">Watch</p>
+        <h1>Documentaries</h1>
+        <p class="docs-lede">Weekly history documentaries first. Airshows stay on their own shelf. Forgotten Voices stays in order.</p>
+        <div class="era-tabs" role="toolbar" aria-label="Filter by era">${eraTabs}</div>
+      </header>
+      ${documentaryShelf({
+        id: "weekly-docs",
+        kicker: "This week and the long films",
+        title: "Weekly History Documentaries",
+        blurb: "Bastogne is the weekly film. Churchill, the site visits, and the sit-down pieces sit with it until the library grows.",
+        cards: weeklyCards,
+      })}
+      ${documentaryShelf({
+        id: "airshows",
+        kicker: "Site visits",
+        title: "Airshows",
+        blurb: "Eastbourne seafront. Friday, Saturday, Sunday, and the aircraft that made the noise.",
+        link: { href: "/films/airbourne-2026.html", label: "The Airbourne films" },
+        cards: airshowCards,
+      })}
+      ${documentaryShelf({
+        id: "voices",
+        kicker: "Deep dives",
+        title: "Forgotten Voices of WW2",
+        blurb: "They were there. Outbreak to the Battle of Britain, told in order.",
+        link: { href: "/films/forgotten-voices.html", label: "All six parts" },
+        cards: voiceCards,
+      })}
+    </article>
+    <script>
+      (function () {
+        var tabs = document.querySelectorAll("[data-era-filter]");
+        var cards = document.querySelectorAll(".doc-card[data-era]");
+        function apply(era) {
+          tabs.forEach(function (tab) {
+            var on = tab.getAttribute("data-era-filter") === era;
+            tab.classList.toggle("is-active", on);
+            tab.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          cards.forEach(function (card) {
+            card.hidden = era !== "all" && card.getAttribute("data-era") !== era;
+          });
+        }
+        tabs.forEach(function (tab) {
+          tab.addEventListener("click", function () {
+            apply(tab.getAttribute("data-era-filter") || "all");
+          });
+        });
+      })();
+    </script>`;
   return shell({
     title,
     description,
     path: "/films.html",
     image: `${SITE_URL}/images/hero-banner.jpg`,
-    imageAlt: "Ripple of History films",
+    imageAlt: "Ripple of History documentaries",
     body,
     json: {
       "@context": "https://schema.org",
