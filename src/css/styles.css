@@ -4078,3 +4078,239 @@ body.is-entering {
     transform: none;
   }
 }
+
+/* Hubs, homepage flow, documentaries */
+
+.home-band {
+  padding: 3.2rem 0;
+}
+
+.hub-hero,
+.docs-hero {
+  padding: 2.4rem 0 0.4rem;
+}
+
+.hub-hero h1,
+.docs-hero h1,
+.game-landing h1 {
+  font-size: clamp(2.4rem, 5vw, 4rem);
+}
+
+.docs-lede,
+.game-note,
+.home-game-more {
+  margin-top: 0.7rem;
+  max-width: 40rem;
+  color: var(--ink-soft);
+}
+
+.game-tagline {
+  margin-top: 0.55rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+  color: var(--gold-soft);
+}
+
+.free-badge {
+  display: inline-flex;
+  margin-top: 0.7rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--gold);
+  color: var(--gold-soft);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+}
+
+.home-game-grid,
+.home-show-grid,
+.doc-grid,
+.highlight-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.home-game-grid,
+.home-show-grid {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+.home-game-card,
+.show-card,
+.doc-card,
+.episode-card,
+.game-banner,
+.capture-strip {
+  border: 1px solid var(--rule);
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.06), transparent 62%);
+}
+
+.home-game-card,
+.show-card,
+.doc-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.9rem;
+}
+
+.home-game-art,
+.doc-still,
+.show-card > a,
+.show-card > img,
+.home-game-art img,
+.doc-still img,
+.show-card img,
+.episode-card img,
+.game-banner > img,
+.game-landing-art,
+.highlight-grid img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--rule);
+}
+
+.home-game-art img,
+.game-landing-art,
+.game-banner > img,
+.episode-card img,
+.show-card.is-teaser img {
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.home-game-art img,
+.show-card.is-teaser img {
+  max-height: 20rem;
+  aspect-ratio: auto;
+  object-fit: contain;
+  background: #0c0a08;
+}
+
+.show-card.is-featured img,
+.doc-still img,
+.highlight-grid img {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.home-game-copy,
+.show-card h2,
+.show-card h3,
+.doc-card h3 {
+  margin-top: 0.75rem;
+}
+
+.home-game-copy .hero-actions,
+.show-card .btn,
+.episode-card .btn {
+  margin-top: 0.9rem;
+}
+
+.doc-grid,
+.highlight-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.doc-card p,
+.show-card p,
+.episode-card p,
+.highlight-grid figcaption {
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+}
+
+.doc-meta {
+  margin-top: 0.65rem;
+  color: var(--gold);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.era-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.1rem 0 0.4rem;
+}
+
+.docs-hub .doc-shelf {
+  padding: 2.2rem 0 0.4rem;
+}
+
+.docs-hub .wrap,
+.docs-hub .docs-hero,
+.docs-hub .doc-shelf {
+  width: min(1180px, calc(100% - 2.4rem));
+  margin-inline: auto;
+}
+
+.episode-card,
+.game-banner,
+.game-landing,
+.capture-strip {
+  display: grid;
+  gap: 1.2rem;
+  align-items: center;
+  padding: 1rem;
+}
+
+.episode-card,
+.game-banner {
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto;
+}
+
+.game-landing {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 16rem) auto;
+  padding: 2rem 0 1rem;
+}
+
+.qr-panel {
+  margin: 0;
+  text-align: center;
+}
+
+.play-qr {
+  width: 9.5rem;
+  height: 9.5rem;
+  background: #f6e7a8;
+  border: 1px solid var(--rule);
+}
+
+.qr-panel figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.btn-download {
+  min-height: 52px;
+  padding-inline: 1.2rem;
+  font-size: 1.02rem;
+}
+
+.capture-strip {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.highlight-grid figure {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .home-game-grid,
+  .home-show-grid,
+  .doc-grid,
+  .highlight-grid,
+  .episode-card,
+  .game-banner,
+  .game-landing,
+  .capture-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .qr-panel {
+    display: none;
+  }
+}

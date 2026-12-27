@@ -72,10 +72,11 @@ function markNav() {
   const hash = location.hash.replace(/^#/, "");
   document.querySelectorAll("a[data-nav]").forEach((link) => {
     const section = link.dataset.section || "";
-    const same = pathKey(link.pathname) === here;
+    const linkPath = pathKey(link.pathname);
+    const same = linkPath === here || (linkPath !== "/" && here.startsWith(`${linkPath}/`));
     const active = section
       ? same && hash === section
-      : same && !link.hash && hash !== "airshows" && hash !== "deep-dives";
+      : same && !link.hash;
     link.classList.toggle("is-active", active);
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
