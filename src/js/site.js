@@ -138,14 +138,14 @@ export const DEEP_DIVES = [
 
 /** Fallback if the live YouTube feed cannot be reached. Kept current so a failed fetch is not the October list. */
 export const LATEST_VIDEOS = [
+  { id: "ytDbhzK_AwM", title: "The worst history lesson ever | RIP In History Ep 1", tag: "Short", length: "29 Dec", kind: "short" },
+  { id: "YXLvB7n_CDg", title: "On this day in history. December 28th. Floofy Tail attacks my nose!", tag: "Short", length: "28 Dec", kind: "short" },
   { id: "pswuqu5z6XE", title: "On this day in history. December 27th. Operation Archery.", tag: "Short", length: "27 Dec", kind: "short" },
   { id: "pzmHp-Aekbc", title: "On this boxing day. December 26th.", tag: "Short", length: "27 Dec", kind: "short" },
   { id: "CfA4vZWUW0Y", title: "26 December 1944: Patton's 4th Armored Breaks Into Bastogne", tag: "Short", length: "26 Dec", kind: "short" },
   { id: "W_QPzePrZks", title: "On this day in history. December 24th. Christmas Day. William the Conqueror crowned.", tag: "Short", length: "26 Dec", kind: "short" },
   { id: "iQ3qOD4vz9Q", title: "Christmas Day 1944: The Tank Assault on Bastogne", tag: "Short", length: "25 Dec", kind: "short" },
   { id: "Z4O7aqlanuM", title: "On this day in history. December 24th. Christmas eve. Christmas Truce WW1. Silent night debut", tag: "Short", length: "24 Dec", kind: "short" },
-  { id: "0SJdAg5WTwY", title: "They Told Bastogne to Surrender. The Reply Was One Word: \"NUTS!\"", tag: "Short", length: "24 Dec", kind: "short" },
-  { id: "wzykIJQKBRQ", title: "Bastogne: Seven Days in the Snow (20–26 December 1944)", tag: "Long-form", length: "24 Dec", kind: "video" },
 ];
 
 export const VIDEO_FILTERS = [
