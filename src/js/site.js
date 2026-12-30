@@ -138,6 +138,7 @@ export const DEEP_DIVES = [
 
 /** Fallback if the live YouTube feed cannot be reached. Kept current so a failed fetch is not the October list. */
 export const LATEST_VIDEOS = [
+  { id: "5YI3QH6cscY", title: "On this day in history. December 29th. Great fire of London 1940. london", tag: "Short", length: "29 Dec", kind: "short" },
   { id: "ytDbhzK_AwM", title: "The worst history lesson ever | RIP In History Ep 1", tag: "Short", length: "29 Dec", kind: "short" },
   { id: "YXLvB7n_CDg", title: "On this day in history. December 28th. Floofy Tail attacks my nose!", tag: "Short", length: "28 Dec", kind: "short" },
   { id: "pswuqu5z6XE", title: "On this day in history. December 27th. Operation Archery.", tag: "Short", length: "27 Dec", kind: "short" },
@@ -145,7 +146,6 @@ export const LATEST_VIDEOS = [
   { id: "CfA4vZWUW0Y", title: "26 December 1944: Patton's 4th Armored Breaks Into Bastogne", tag: "Short", length: "26 Dec", kind: "short" },
   { id: "W_QPzePrZks", title: "On this day in history. December 24th. Christmas Day. William the Conqueror crowned.", tag: "Short", length: "26 Dec", kind: "short" },
   { id: "iQ3qOD4vz9Q", title: "Christmas Day 1944: The Tank Assault on Bastogne", tag: "Short", length: "25 Dec", kind: "short" },
-  { id: "Z4O7aqlanuM", title: "On this day in history. December 24th. Christmas eve. Christmas Truce WW1. Silent night debut", tag: "Short", length: "24 Dec", kind: "short" },
 ];
 
 export const VIDEO_FILTERS = [
