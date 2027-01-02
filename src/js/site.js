@@ -138,6 +138,7 @@ export const DEEP_DIVES = [
 
 /** Fallback if the live YouTube feed cannot be reached. Kept current so a failed fetch is not the October list. */
 export const LATEST_VIDEOS = [
+  { id: "bPfhutWSby4", title: "On this day in history. January 1st. Happy New Year!", tag: "Short", length: "1 Jan", kind: "short" },
   { id: "-U4_ye5XoaU", title: "Operation Bodenplatte: The Luftwaffe's Final Gamble (1 January 1945)", tag: "Long-form", length: "1 Jan", kind: "video" },
   { id: "JcOQTsrd5gg", title: "On this new year's eve in history. December 31st. nye", tag: "Short", length: "31 Dec", kind: "short" },
   { id: "gqAw5UgwQ-0", title: "On this day in history. December 30th. Some Chicken Some Neck Churchill. Jock Lewes KIA. SAS", tag: "Short", length: "31 Dec", kind: "short" },
@@ -145,7 +146,6 @@ export const LATEST_VIDEOS = [
   { id: "ytDbhzK_AwM", title: "The worst history lesson ever | RIP In History Ep 1", tag: "Short", length: "29 Dec", kind: "short" },
   { id: "YXLvB7n_CDg", title: "On this day in history. December 28th. Floofy Tail attacks my nose!", tag: "Short", length: "28 Dec", kind: "short" },
   { id: "pswuqu5z6XE", title: "On this day in history. December 27th. Operation Archery.", tag: "Short", length: "27 Dec", kind: "short" },
-  { id: "pzmHp-Aekbc", title: "On this boxing day. December 26th.", tag: "Short", length: "27 Dec", kind: "short" },
 ];
 
 export const VIDEO_FILTERS = [
